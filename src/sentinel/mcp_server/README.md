@@ -22,7 +22,7 @@ include an `error` code and either a `message` or captured command output.
 `slither` returns `findings` with `check`, `impact`, `confidence`, `function`,
 `lines`, and `description`. File ranges are inclusive and one-based.
 `git_diff(rev)` compares tracked working-tree content with a commit.
-`forge_test(match_test)` matches a Solidity test name exactly.
+`forge_test(match_test)` matches a Solidity test name exactly and succeeds only if Forge printed a `[PASS]` line for it (Forge itself exits 0 when no test matched). Put `forge` on PATH or in `.venv/Scripts`; tested with 1.11.0.
 
 Install trusted compiler artifacts before using the tools. The offline tests
 use Solidity 0.4.25 and 0.8.28. Each Slither run picks an installed compiler

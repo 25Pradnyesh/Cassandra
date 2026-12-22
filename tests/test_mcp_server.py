@@ -157,8 +157,8 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
         assert cwd != tmp_path and not (cwd / ".env").exists()
         assert env["FOUNDRY_FFI"] == "false"
         assert "SENTINEL_TEST_SECRET" not in env
-        assert args[0] == "test" and args[-2:] == ["--match-test", "^testWithdraw$"]
-        return {"ok": True}
+        assert args[0] == "test" and args[-2:] == ["--match-test", r"^testWithdraw\("]
+        return {"ok": True, "stdout": "[PASS] testWithdraw() (gas: 1)"}
 
     monkeypatch.setattr(_process, "run", verify)
     assert tools.forge_test("testWithdraw", workspace=tmp_path)["ok"]
@@ -210,3 +210,18 @@ def test_real_stdio_mcp_round_trip():
                 assert rejection.structured_content["error"] == "invalid_path"
 
     anyio.run(round_trip)
+
+
+@pytest.mark.skipif(tools._executable("forge", REPO / "tests") is None, reason="forge not installed")
+def test_forge_confirms_only_a_working_exploit():
+    exploit = REPO / "tests/fixtures/exploit"
+    build = tools.forge_build(workspace=exploit)
+    assert build["ok"], build
+    drained = tools.forge_test("test_drain", workspace=exploit)
+    assert drained["ok"] and "[PASS] test_drain()" in drained["stdout"], drained
+    assert not tools.forge_test("test_wrong_claim", workspace=exploit)["ok"]
+    # The fixture's foundry.toml asks for shell access; the server must override it.
+    blocked = tools.forge_test("test_shell_is_blocked", workspace=exploit)
+    assert not blocked["ok"] and "ffi" in blocked["stdout"].lower(), blocked
+    for name in ("test_nothing", "test_dra"):  # forge exits 0 here although nothing ran
+        assert tools.forge_test(name, workspace=exploit)["error"] == "test_not_run"

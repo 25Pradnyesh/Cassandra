@@ -509,8 +509,15 @@ def _forge(root: Path, command: str, match_test: str | None = None) -> dict:
         env.update(FOUNDRY_CONFIG=str(generated), FOUNDRY_FFI="false", FOUNDRY_FS_PERMISSIONS="[]")
         args = [command, "--root", str(project), "--offline", "--use", str(solc)]
         if match_test is not None:
-            args.extend(("--match-test", f"^{re.escape(match_test)}$"))
-        return _process.run(exe, args, project, env)
+            # Forge matches the full signature, e.g. test_drain().
+            args.extend(("--match-test", f"^{re.escape(match_test)}\\("))
+        result = _process.run(exe, args, project, env)
+        # Forge exits 0 when nothing matched, which must never read as a passing exploit.
+        if match_test is not None and result["ok"] and not re.search(
+                rf"\[PASS\] {re.escape(match_test)}\(", result["stdout"]):
+            return {**result, "ok": False, "error": "test_not_run",
+                    "message": f"No passing result for {match_test}"}
+        return result
 
 
 def forge_build(*, workspace: str | Path) -> dict:

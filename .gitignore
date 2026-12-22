@@ -8,3 +8,4 @@ wandb/
 out/
 cache/
 node_modules/
+.tools/
