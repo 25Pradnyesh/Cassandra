@@ -1,0 +1,212 @@
+import os
+import shutil
+import sys
+import textwrap
+import time
+import tomllib
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+
+import anyio
+import pytest
+from mcp.client.session import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
+from solc_select.constants import SOLC_SELECT_DIR
+
+from sentinel.mcp_server import _process, tools
+
+
+REPO = Path(__file__).resolve().parents[1]
+VAULT = REPO / "tests" / "fixtures" / "vault"
+UV = shutil.which("uv.exe" if os.name == "nt" else "uv")
+
+
+@pytest.mark.parametrize("path", [
+    "/elsewhere/Vault.sol", "\\elsewhere\\Vault.sol", "C:\\elsewhere\\Vault.sol",
+    "C:Vault.sol", "//host/share/Vault.sol", "../Vault.sol", "nested/../Vault.sol",
+    "nested\\..\\Vault.sol", ".. /Vault.sol", "Vault.sol:stream",
+])
+def test_reject_path_escapes(tmp_path, path):
+    assert not tools.read_file(path, workspace=tmp_path)["ok"]
+    assert not tools.list_files(path, workspace=tmp_path)["ok"]
+    assert not tools.slither(path, workspace=tmp_path)["ok"]
+    assert not tools.git_log(path, workspace=tmp_path)["ok"]
+
+
+def test_reject_resolved_link_escape(tmp_path):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (elsewhere / "Secret.sol").write_text("secret", encoding="utf-8")
+    link = root / "link"
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(elsewhere), str(link))
+    else:
+        link.symlink_to(elsewhere, target_is_directory=True)
+
+    assert not tools.read_file("link/Secret.sol", workspace=root)["ok"]
+    assert not tools.slither("link/Secret.sol", workspace=root)["ok"]
+    assert not tools.git_log("link/Secret.sol", workspace=root)["ok"]
+    assert not tools.list_files("link/*.sol", workspace=root)["ok"]
+    assert tools.list_files("**/*.sol", workspace=root) == {"ok": True, "files": []}
+
+
+@pytest.mark.parametrize("value", ["--help", "-n", "HEAD --help", "HEAD:foo", "HEAD..main", "test.*"])
+def test_reject_flag_injection(tmp_path, monkeypatch, value):
+    def unexpected(*args, **kwargs):
+        pytest.fail("Rejected inputs must never launch a tool")
+
+    monkeypatch.setattr(_process, "run", unexpected)
+    assert not tools.git_diff(value, workspace=tmp_path)["ok"]
+    assert not tools.forge_test(value, workspace=tmp_path)["ok"]
+
+
+def test_read_and_glob(tmp_path):
+    (tmp_path / "nested").mkdir()
+    (tmp_path / "nested" / "Other.sol").touch()
+    (tmp_path / "Vault.sol").write_bytes(b"first\r\nsecond\r\nthird\r\n")
+    assert tools.list_files("**/*.sol", workspace=tmp_path) == {
+        "ok": True, "files": ["Vault.sol", "nested/Other.sol"],
+    }
+    assert tools.read_file("Vault.sol", 2, 2, workspace=tmp_path)["content"] == "second\r\n"
+    assert tools.read_file("Vault.sol", 3, 2, workspace=tmp_path)["error"] == "invalid_range"
+
+
+def test_process_timeout_kills_descendant(tmp_path, monkeypatch):
+    started = tmp_path / "started"
+    survived = tmp_path / "survived"
+    child = (
+        "from pathlib import Path; import sys, time; "
+        "Path(sys.argv[1]).touch(); time.sleep(2); Path(sys.argv[2]).touch()"
+    )
+    parent = textwrap.dedent("""
+        import subprocess
+        import sys
+        import time
+
+        subprocess.Popen([sys.executable, '-c', *sys.argv[1:]])
+        time.sleep(30)
+    """)
+    startup_deadline = time.monotonic() + 20
+
+    def clock():
+        return 2 if started.exists() or time.monotonic() >= startup_deadline else 0
+
+    monkeypatch.setattr(_process, "monotonic", clock)
+    monkeypatch.setattr(_process, "TIMEOUT", 1)
+    args = ["-c", parent, child, str(started), str(survived)]
+    result = _process.run(Path(sys.executable), args, REPO, dict(os.environ))
+    assert result["error"] == "timeout", result
+    assert started.exists()
+    time.sleep(2.5)
+    assert not survived.exists()
+
+
+def test_process_output_cap(monkeypatch):
+    monkeypatch.setattr(_process, "OUTPUT_LIMIT", 256)
+    args = ["--no-cache", "run", "--no-sync", "python", "-B", "-c", "import sys; sys.stderr.write('x'*8192)"]
+    result = _process.run(Path(UV), args, REPO, dict(os.environ))
+    assert result["error"] == "output_limit", result
+
+
+def test_forge_missing(tmp_path, monkeypatch):
+    monkeypatch.setattr(tools, "_executable", lambda *_: None)
+    result = tools.forge_build(workspace=tmp_path)
+    assert result["error"] == "tool_missing"
+    assert "forge" in result["message"]
+
+
+def test_reject_external_solidity_import(tmp_path, monkeypatch):
+    root = tmp_path / "workspace"
+    root.mkdir()
+    (tmp_path / "Other.sol").write_text("contract Other {}", encoding="utf-8")
+    (root / "Example.sol").write_text('import "../Other.sol";', encoding="utf-8")
+    monkeypatch.setattr(tools, "_executable", lambda *_: Path("tool"))
+
+    def unexpected(*args, **kwargs):
+        pytest.fail("An escaping import must be rejected before invoking the tool")
+
+    monkeypatch.setattr(_process, "run", unexpected)
+    for result in (tools.slither("Example.sol", workspace=root), tools.forge_build(workspace=root)):
+        assert not result["ok"]
+        assert "outside the workspace" in result["message"]
+
+
+def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
+    (tmp_path / "contracts").mkdir()
+    (tmp_path / "contracts" / "Example.sol").write_text("pragma solidity ^0.8.0;", encoding="utf-8")
+    (tmp_path / "foundry.toml").write_text(
+        '[profile.default]\nffi = true\nsrc = "contracts"\nout = "../escape"\n'
+        'fs_permissions = [{access = "read-write", path = "/"}]\n',
+        encoding="utf-8",
+    )
+    (tmp_path / ".env").write_text("WORKSPACE_TOKEN=test-value", encoding="utf-8")
+    monkeypatch.setenv("SENTINEL_TEST_SECRET", "parent-only")
+    monkeypatch.setenv("FOUNDRY_FFI", "true")
+    monkeypatch.setattr(tools, "_executable", lambda *_: Path("forge"))
+    monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
+
+    def verify(exe, args, cwd, env):
+        config = tomllib.loads((cwd / "foundry.toml").read_text(encoding="utf-8"))["profile"]["default"]
+        assert config["ffi"] is False and config["fs_permissions"] == []
+        assert "out" not in config
+        assert (cwd / config["src"] / "Example.sol").is_file()
+        assert cwd != tmp_path and not (cwd / ".env").exists()
+        assert env["FOUNDRY_FFI"] == "false"
+        assert "SENTINEL_TEST_SECRET" not in env
+        assert args[0] == "test" and args[-2:] == ["--match-test", "^testWithdraw$"]
+        return {"ok": True}
+
+    monkeypatch.setattr(_process, "run", verify)
+    assert tools.forge_test("testWithdraw", workspace=tmp_path)["ok"]
+
+
+def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):
+    global_version = SOLC_SELECT_DIR / "global-version"
+    initial = global_version.read_bytes() if global_version.exists() else None
+    (tmp_path / "Modern.sol").write_text(
+        'pragma solidity >=0.8.0 <0.9.0; import "./Dependency.sol"; contract Modern is Dependency {}',
+        encoding="utf-8",
+    )
+    (tmp_path / "Dependency.sol").write_text(
+        "pragma solidity ^0.8.28; contract Dependency {}",
+        encoding="utf-8",
+    )
+    with ThreadPoolExecutor() as pool:
+        legacy = pool.submit(tools.slither, "Vault.sol", workspace=VAULT)
+        modern = pool.submit(tools.slither, "Modern.sol", workspace=tmp_path)
+        result = legacy.result()
+        modern_result = modern.result()
+    assert result["ok"], result
+    reentrancy = next(finding for finding in result["findings"] if finding["check"] == "reentrancy-eth")
+    assert set(reentrancy) == {"check", "impact", "confidence", "function", "lines", "description"}
+    assert reentrancy["function"] == "withdraw" and 13 in reentrancy["lines"]
+    assert modern_result["ok"], modern_result
+    assert (global_version.read_bytes() if global_version.exists() else None) == initial
+
+
+def test_real_stdio_mcp_round_trip():
+    async def round_trip():
+        params = StdioServerParameters(
+            command=UV,
+            args=["--no-cache", "run", "--no-sync", "python", "-B", "-m", "sentinel.mcp_server", str(VAULT)],
+            cwd=REPO,
+        )
+        with anyio.fail_after(30):
+            async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
+                await session.initialize()
+                listed = await session.list_tools()
+                assert {tool.name for tool in listed.tools} == {
+                    "slither", "forge_build", "forge_test", "git_log", "git_diff", "list_files", "read_file",
+                }
+                assert all("workspace" not in tool.input_schema.get("properties", {}) for tool in listed.tools)
+                response = await session.call_tool("read_file", {"path": "Vault.sol", "start": 1, "end": 1})
+                assert not response.is_error
+                assert response.structured_content["content"].strip() == "pragma solidity 0.4.25;"
+                rejection = await session.call_tool("read_file", {"path": "../Vault.sol"})
+                assert rejection.structured_content["error"] == "invalid_path"
+
+    anyio.run(round_trip)
