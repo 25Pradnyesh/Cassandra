@@ -1,0 +1,3988 @@
+{
+  "query_count": 47,
+  "chunk_count": 287,
+  "summary": {
+    "dense": {
+      "recall@1": 0.40425531914893614,
+      "recall@3": 0.574468085106383,
+      "recall@5": 0.6808510638297872,
+      "mrr@10": 0.5214792299898683,
+      "latency_ms": 55.16399787221088,
+      "median_latency_ms": 53.783900000780704
+    },
+    "bm25": {
+      "recall@1": 0.425531914893617,
+      "recall@3": 0.574468085106383,
+      "recall@5": 0.6808510638297872,
+      "mrr@10": 0.5225177304964539,
+      "latency_ms": 1.830742553446474,
+      "median_latency_ms": 1.6993000008369563
+    },
+    "hybrid": {
+      "recall@1": 0.5106382978723404,
+      "recall@3": 0.6382978723404256,
+      "recall@5": 0.6808510638297872,
+      "mrr@10": 0.5923083417764269,
+      "latency_ms": 57.10289361690848,
+      "median_latency_ms": 55.735599999025
+    },
+    "hybrid_rerank": {
+      "recall@1": 0.48936170212765956,
+      "recall@3": 0.6595744680851063,
+      "recall@5": 0.7021276595744681,
+      "mrr@10": 0.5881796690307328,
+      "latency_ms": 1316.3408042551926,
+      "median_latency_ms": 1350.0837000010506
+    }
+  },
+  "queries": [
+    {
+      "query": "Can callers invoke this administrative helper in our Solidity 0.4 contract? It has no visibility modifier.",
+      "relevant_ids": [
+        "SWC-100"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 56.76609999864013,
+          "top_ids": [
+            "SWC-100",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f20:description:1",
+            "audit:dapphub:f1:description:2",
+            "SWC-118",
+            "SWC-135",
+            "SWC-119",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:aave:f4:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.125,
+          "latency_ms": 1.7141000007541152,
+          "top_ids": [
+            "audit:set-protocol:f4:description:1",
+            "audit:compound-2:f20:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-3:f28:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "SWC-118",
+            "SWC-123",
+            "SWC-100",
+            "SWC-108",
+            "audit:compound-3:f28:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 58.60479999864765,
+          "top_ids": [
+            "audit:compound-2:f20:description:1",
+            "audit:compound-2:f22:description:1",
+            "SWC-100",
+            "SWC-118",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:set-protocol:f4:description:1",
+            "SWC-135",
+            "audit:aave:f2:recommendation:1",
+            "audit:aave:f1:description:1",
+            "audit:compound-3:f28:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1457.6749999996537,
+          "top_ids": [
+            "audit:compound-2:f20:description:1",
+            "audit:dapphub:f1:description:2",
+            "audit:compound-2:f22:description:1",
+            "SWC-135",
+            "SWC-123",
+            "audit:maker-mcd:f2:description:1",
+            "SWC-118",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:set-protocol:f4:description:1",
+            "audit:compound-2:f22:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "When this old token subtracts a larger debit from a small unsigned balance, the resulting balance becomes huge.",
+      "relevant_ids": [
+        "SWC-101"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 53.6854999991192,
+          "top_ids": [
+            "audit:compound-2:f15:description:2",
+            "audit:balancer:f9:recommendation:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "audit:uniswap-v3:f5:description:1",
+            "SWC-101",
+            "audit:balancer:f9:description:1",
+            "audit:balancer:f15:description:1",
+            "audit:balancer:f15:description:2",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:balancer:f11:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1.6337000015482772,
+          "top_ids": [
+            "audit:balancer:f14:description:1",
+            "SWC-101",
+            "audit:maker-sai:f12:description:1",
+            "SWC-132",
+            "audit:compound-2:f18:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "SWC-112",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f15:description:1",
+            "audit:set-protocol:f3:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 55.411900000763126,
+          "top_ids": [
+            "SWC-101",
+            "audit:balancer:f15:description:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f15:description:2",
+            "audit:compound-2:f18:description:1",
+            "audit:balancer:f9:description:1",
+            "audit:balancer:f14:description:1",
+            "audit:compound-2:f15:description:2",
+            "audit:balancer:f9:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1527.0213000003423,
+          "top_ids": [
+            "audit:balancer:f14:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "audit:balancer:f15:description:2",
+            "audit:maker-sai:f12:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f9:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The build still uses a solc binary from years ago with known code generation bugs.",
+      "relevant_ids": [
+        "SWC-102"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 49.866500001371605,
+          "top_ids": [
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:set-protocol:f12:description:1",
+            "SWC-102",
+            "audit:maker-mcd:f2:description:1",
+            "audit:dapphub:f1:description:1",
+            "audit:compound-2:f17:description:2",
+            "audit:set-protocol:f12:recommendation:1",
+            "audit:aave:f1:description:2",
+            "audit:maker-sai:f2:description:2"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.5555999998468906,
+          "top_ids": [
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1",
+            "SWC-103",
+            "audit:maker-mcd:f2:description:1",
+            "SWC-112",
+            "SWC-131",
+            "audit:dapphub:f2:description:1",
+            "audit:aave:f14:recommendation:1",
+            "SWC-127"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 51.521299999876646,
+          "top_ids": [
+            "audit:aave:f1:description:1",
+            "audit:set-protocol:f12:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:maker-mcd:f2:description:1",
+            "SWC-131",
+            "SWC-102",
+            "SWC-103",
+            "SWC-112",
+            "audit:dapphub:f1:description:1",
+            "audit:compound-2:f17:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.125,
+          "latency_ms": 1025.336900000184,
+          "top_ids": [
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:maker-mcd:f2:description:1",
+            "SWC-103",
+            "audit:aave:f1:description:2",
+            "audit:dapphub:f2:description:1",
+            "SWC-102",
+            "audit:compound-2:f17:description:2",
+            "SWC-131"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Source accepts any compiler from 0.6 to 0.9 despite deployment having been tested with a single build.",
+      "relevant_ids": [
+        "SWC-103"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 47.679299999799696,
+          "top_ids": [
+            "SWC-102",
+            "audit:maker-mcd:f2:description:1",
+            "audit:maker-sai:f5:recommendation:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:aave:f1:recommendation:1",
+            "audit:set-protocol:f12:recommendation:1",
+            "audit:compound-2:f17:recommendation:1",
+            "audit:aave:f1:description:2",
+            "audit:compound-2:f17:description:2",
+            "audit:compound-2:f17:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 1.6997000002447749,
+          "top_ids": [
+            "audit:compound-2:f17:description:1",
+            "audit:aave:f1:description:1",
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:set-protocol:f6:description:1",
+            "SWC-103",
+            "audit:set-protocol:f12:description:1",
+            "audit:set-protocol:f6:recommendation:1",
+            "SWC-119",
+            "SWC-109",
+            "audit:maker-mcd:f6:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.1,
+          "latency_ms": 49.467799999547424,
+          "top_ids": [
+            "audit:compound-2:f17:description:1",
+            "audit:aave:f1:description:1",
+            "audit:maker-mcd:f2:description:1",
+            "audit:set-protocol:f12:description:1",
+            "audit:set-protocol:f6:description:1",
+            "SWC-102",
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:maker-sai:f5:recommendation:1",
+            "audit:maker-sai:f5:description:2",
+            "SWC-103"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 940.2845000004163,
+          "top_ids": [
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:set-protocol:f6:description:1",
+            "SWC-103",
+            "audit:maker-mcd:f2:description:1",
+            "audit:set-protocol:f12:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:set-protocol:f6:recommendation:1",
+            "SWC-102",
+            "audit:aave:f1:description:2"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The bridge marks a payout complete even when the recipient's low-level call returns false.",
+      "relevant_ids": [
+        "SWC-104"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 51.80540000037581,
+          "top_ids": [
+            "audit:uniswap-v3:f9:description:1",
+            "SWC-132",
+            "audit:maker-sai:f10:description:2",
+            "SWC-104",
+            "audit:maker-sai:f3:description:2",
+            "audit:maker-sai:f12:description:2",
+            "SWC-105",
+            "audit:maker-sai:f10:description:1",
+            "audit:dapphub:f1:description:1",
+            "SWC-135"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.5859999984968454,
+          "top_ids": [
+            "SWC-104",
+            "audit:uniswap-v3:f9:recommendation:1",
+            "audit:set-protocol:f16:description:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:compound-3:f28:description:2",
+            "audit:dapphub:f1:description:2",
+            "audit:compound-3:f26:description:1",
+            "audit:compound-3:f26:description:2",
+            "SWC-113",
+            "audit:balancer:f9:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 53.48909999884199,
+          "top_ids": [
+            "SWC-104",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:dapphub:f1:description:2",
+            "audit:compound-3:f28:description:2",
+            "audit:maker-sai:f12:description:2",
+            "audit:dapphub:f1:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "SWC-113",
+            "SWC-132",
+            "audit:uniswap-v3:f9:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1402.4908999999752,
+          "top_ids": [
+            "SWC-104",
+            "audit:dapphub:f1:description:2",
+            "audit:uniswap-v3:f9:recommendation:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f9:description:1",
+            "SWC-113",
+            "audit:compound-3:f28:description:2",
+            "audit:compound-3:f26:description:1",
+            "audit:dapphub:f1:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "There is no caller or balance check on the entry point that releases the treasury's ETH.",
+      "relevant_ids": [
+        "SWC-105"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 54.829000000609085,
+          "top_ids": [
+            "audit:aave:f3:description:1",
+            "audit:dapphub:f1:description:2",
+            "audit:aave:f7:recommendation:1",
+            "SWC-105",
+            "audit:balancer:f7:description:1",
+            "audit:aave:f2:description:1",
+            "audit:aave:f7:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:aave:f9:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.665399999183137,
+          "top_ids": [
+            "SWC-112",
+            "audit:balancer:f14:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:aave:f11:description:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:maker-sai:f6:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:maker-sai:f9:description:1",
+            "audit:aave:f9:description:1",
+            "audit:compound-3:f25:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.1,
+          "latency_ms": 56.59240000022692,
+          "top_ids": [
+            "audit:aave:f9:description:1",
+            "audit:aave:f7:recommendation:1",
+            "audit:aave:f11:description:1",
+            "audit:aave:f7:description:1",
+            "SWC-112",
+            "audit:aave:f3:description:1",
+            "audit:balancer:f14:description:1",
+            "audit:dapphub:f1:description:2",
+            "audit:compound-2:f22:description:1",
+            "SWC-105"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1575.2315999998245,
+          "top_ids": [
+            "audit:aave:f7:description:1",
+            "audit:aave:f7:recommendation:1",
+            "audit:compound-2:f22:description:1",
+            "SWC-112",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:balancer:f7:description:1",
+            "audit:aave:f11:description:1",
+            "audit:maker-sai:f6:description:1",
+            "audit:aave:f2:description:1",
+            "audit:dapphub:f1:description:2"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The legacy treasury has an entry point that destroys the contract without checking a role.",
+      "relevant_ids": [
+        "SWC-106"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 54.64559999927587,
+          "top_ids": [
+            "audit:compound-2:f22:description:1",
+            "audit:uniswap-v3:f9:description:1",
+            "SWC-105",
+            "audit:dapphub:f1:description:2",
+            "audit:uniswap-v3:f9:recommendation:1",
+            "audit:aave:f14:recommendation:1",
+            "audit:maker-sai:f2:description:2",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:balancer:f4:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.6568999999435619,
+          "top_ids": [
+            "audit:compound-2:f18:recommendation:1",
+            "SWC-135",
+            "audit:maker-mcd:f14:recommendation:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "SWC-104",
+            "SWC-121",
+            "audit:dapphub:f6:description:1",
+            "audit:maker-sai:f4:description:1",
+            "SWC-127",
+            "audit:uniswap-v3:f1:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 56.41259999902104,
+          "top_ids": [
+            "audit:uniswap-v3:f9:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:compound-2:f22:description:1",
+            "SWC-135",
+            "SWC-105",
+            "audit:maker-mcd:f14:recommendation:1",
+            "audit:dapphub:f1:description:2",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "SWC-104",
+            "audit:uniswap-v3:f9:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 960.0417999990896,
+          "top_ids": [
+            "audit:uniswap-v3:f9:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "SWC-135",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:dapphub:f1:description:2",
+            "audit:uniswap-v3:f9:recommendation:1",
+            "SWC-104",
+            "SWC-121",
+            "SWC-105"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The recipient gets control of a payout before its credit is cleared. Its callback may still see the old credit.",
+      "relevant_ids": [
+        "SWC-107"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 42.552899998554494,
+          "top_ids": [
+            "audit:aave:f6:description:1",
+            "audit:aave:f6:recommendation:1",
+            "audit:aave:f12:description:1",
+            "audit:compound-2:f15:description:2",
+            "audit:aave:f12:recommendation:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:aave:f4:description:1",
+            "audit:maker-mcd:f8:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 1.5484000014112098,
+          "top_ids": [
+            "audit:uniswap-v3:f5:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:set-protocol:f4:description:1",
+            "SWC-113",
+            "audit:set-protocol:f13:description:1",
+            "SWC-107",
+            "audit:maker-sai:f9:description:2",
+            "SWC-118",
+            "audit:maker-mcd:f1:description:1",
+            "audit:set-protocol:f2:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 44.17759999887494,
+          "top_ids": [
+            "SWC-113",
+            "audit:maker-sai:f10:description:2",
+            "audit:dapphub:f5:description:1",
+            "audit:aave:f6:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:aave:f6:recommendation:1",
+            "audit:compound-2:f18:description:1",
+            "audit:aave:f12:description:1",
+            "audit:set-protocol:f4:description:1",
+            "audit:compound-2:f15:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 1200.7989999983693,
+          "top_ids": [
+            "audit:uniswap-v3:f5:description:1",
+            "audit:aave:f6:description:1",
+            "audit:compound-2:f15:description:2",
+            "SWC-113",
+            "SWC-107",
+            "audit:aave:f6:recommendation:1",
+            "audit:aave:f4:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:aave:f12:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Our storage declarations omit visibility. Which fields should be intentionally accessible to subclasses?",
+      "relevant_ids": [
+        "SWC-108"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 42.30000000097789,
+          "top_ids": [
+            "SWC-109",
+            "SWC-100",
+            "audit:aave:f13:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "SWC-119",
+            "SWC-136",
+            "audit:uniswap-v3:f1:description:1",
+            "SWC-124",
+            "SWC-131",
+            "audit:maker-mcd:f11:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1.1594000006880378,
+          "top_ids": [
+            "SWC-100",
+            "SWC-108",
+            "SWC-124",
+            "audit:maker-sai:f12:recommendation:1",
+            "SWC-109",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:maker-sai:f11:description:2",
+            "audit:set-protocol:f6:description:1",
+            "audit:compound-2:f20:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 43.5354000001098,
+          "top_ids": [
+            "SWC-100",
+            "SWC-109",
+            "audit:compound-2:f23:recommendation:1",
+            "SWC-124",
+            "SWC-108",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:aave:f13:description:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "SWC-119",
+            "SWC-136"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1364.8204000000987,
+          "top_ids": [
+            "SWC-108",
+            "SWC-109",
+            "SWC-100",
+            "SWC-124",
+            "audit:aave:f13:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "SWC-119",
+            "audit:aave:f2:description:1",
+            "audit:compound-2:f20:recommendation:1",
+            "SWC-136"
+          ]
+        }
+      }
+    },
+    {
+      "query": "On a pre-0.5 compiler, a local storage struct is declared without assignment and then updated.",
+      "relevant_ids": [
+        "SWC-109"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 52.891200000885874,
+          "top_ids": [
+            "SWC-109",
+            "audit:aave:f13:description:1",
+            "SWC-124",
+            "audit:aave:f2:description:1",
+            "SWC-127",
+            "audit:maker-sai:f3:description:1",
+            "audit:compound-2:f16:description:1",
+            "audit:set-protocol:f3:description:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:compound-2:f23:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.6281999996863306,
+          "top_ids": [
+            "SWC-109",
+            "audit:aave:f13:description:1",
+            "audit:compound-2:f20:description:1",
+            "audit:maker-mcd:f10:description:1",
+            "audit:maker-sai:f3:description:2",
+            "audit:maker-sai:f3:description:1",
+            "SWC-129",
+            "audit:maker-mcd:f2:description:1",
+            "audit:dapphub:f3:description:1",
+            "SWC-119"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 54.613399999652756,
+          "top_ids": [
+            "SWC-109",
+            "audit:aave:f13:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-124",
+            "audit:compound-2:f16:description:1",
+            "audit:compound-2:f17:description:1",
+            "SWC-112",
+            "audit:compound-2:f20:description:1",
+            "audit:aave:f2:description:1",
+            "audit:maker-mcd:f10:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1753.0134999997244,
+          "top_ids": [
+            "SWC-109",
+            "audit:aave:f13:description:1",
+            "audit:maker-mcd:f2:description:1",
+            "audit:compound-2:f20:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:dapphub:f3:description:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:aave:f2:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "SWC-129"
+          ]
+        }
+      }
+    },
+    {
+      "query": "An assert meant for an impossible state can fail for an ordinary external input.",
+      "relevant_ids": [
+        "SWC-110"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 74.5905000003404,
+          "top_ids": [
+            "SWC-110",
+            "SWC-123",
+            "audit:compound-3:f28:description:2",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:dapphub:f1:description:2",
+            "SWC-113",
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:maker-sai:f8:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.510000000052969,
+          "top_ids": [
+            "SWC-110",
+            "audit:uniswap-v3:f2:description:1",
+            "SWC-123",
+            "audit:dapphub:f7:description:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:aave:f9:description:1",
+            "audit:maker-sai:f5:description:1",
+            "SWC-127",
+            "SWC-104",
+            "audit:uniswap-v3:f6:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 76.20710000082909,
+          "top_ids": [
+            "SWC-110",
+            "SWC-123",
+            "SWC-113",
+            "audit:compound-3:f28:description:2",
+            "audit:maker-sai:f9:description:2",
+            "audit:aave:f10:recommendation:1",
+            "audit:uniswap-v3:f2:description:1",
+            "audit:dapphub:f7:description:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:dapphub:f1:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1395.684600000095,
+          "top_ids": [
+            "SWC-110",
+            "SWC-123",
+            "SWC-113",
+            "audit:maker-sai:f5:description:1",
+            "audit:aave:f9:description:1",
+            "audit:compound-3:f28:description:2",
+            "audit:uniswap-v3:f2:description:1",
+            "audit:dapphub:f7:description:1",
+            "audit:aave:f10:recommendation:1",
+            "SWC-127"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The legacy source uses sha3 and throw. They appear to have been superseded by other language features.",
+      "relevant_ids": [
+        "SWC-111"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 46.95080000055896,
+          "top_ids": [
+            "SWC-111",
+            "audit:maker-sai:f5:description:2",
+            "SWC-102",
+            "audit:compound-2:f15:description:1",
+            "SWC-120",
+            "audit:maker-mcd:f11:recommendation:1",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:uniswap-v3:f3:recommendation:1",
+            "audit:maker-mcd:f2:recommendation:1",
+            "audit:balancer:f4:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1.6214999996009283,
+          "top_ids": [
+            "SWC-130",
+            "SWC-111",
+            "audit:maker-mcd:f2:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-mcd:f9:description:1",
+            "audit:dapphub:f8:description:1",
+            "SWC-103",
+            "SWC-122",
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 48.67510000076436,
+          "top_ids": [
+            "SWC-111",
+            "audit:maker-sai:f5:description:2",
+            "SWC-120",
+            "audit:maker-mcd:f2:recommendation:1",
+            "audit:uniswap-v3:f3:recommendation:1",
+            "SWC-130",
+            "SWC-102",
+            "audit:maker-mcd:f2:description:1",
+            "audit:compound-2:f15:description:1",
+            "audit:maker-mcd:f9:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1436.3267999997333,
+          "top_ids": [
+            "SWC-111",
+            "audit:maker-mcd:f2:description:1",
+            "audit:maker-mcd:f2:recommendation:1",
+            "SWC-120",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-mcd:f9:description:1",
+            "audit:compound-2:f17:description:1",
+            "SWC-130",
+            "audit:aave:f1:description:1",
+            "audit:uniswap-v3:f3:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A plugin runs in the controller's storage context even though its address comes from an unverified argument.",
+      "relevant_ids": [
+        "SWC-112"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 68.69329999972251,
+          "top_ids": [
+            "SWC-109",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:aave:f13:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:uniswap-v3:f2:description:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:maker-mcd:f14:recommendation:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:compound-2:f23:description:1",
+            "audit:maker-sai:f9:description:2"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 2.074500000162516,
+          "top_ids": [
+            "SWC-112",
+            "audit:balancer:f6:description:1",
+            "audit:set-protocol:f16:description:1",
+            "SWC-114",
+            "audit:maker-sai:f4:recommendation:1",
+            "audit:maker-mcd:f12:description:1",
+            "audit:set-protocol:f14:description:1",
+            "audit:balancer:f6:recommendation:1",
+            "audit:balancer:f1:description:1",
+            "audit:compound-2:f23:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 70.8875000000262,
+          "top_ids": [
+            "SWC-112",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "SWC-109",
+            "audit:maker-mcd:f11:description:1",
+            "audit:aave:f13:description:1",
+            "audit:balancer:f6:recommendation:1",
+            "audit:compound-2:f23:description:1",
+            "audit:balancer:f6:description:1",
+            "audit:set-protocol:f16:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1701.7919999998412,
+          "top_ids": [
+            "SWC-112",
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f6:recommendation:1",
+            "audit:balancer:f6:description:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:aave:f13:description:1",
+            "audit:set-protocol:f16:description:1",
+            "SWC-109",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:uniswap-v3:f2:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "One recipient refusing payment causes the entire settlement loop to revert for the other recipients.",
+      "relevant_ids": [
+        "SWC-113"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 54.395600000134436,
+          "top_ids": [
+            "audit:aave:f6:description:1",
+            "audit:balancer:f13:recommendation:1",
+            "audit:compound-2:f15:description:2",
+            "audit:balancer:f13:description:1",
+            "audit:compound-3:f25:description:2",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:compound-2:f15:description:1",
+            "SWC-132",
+            "audit:maker-sai:f10:description:2",
+            "audit:maker-sai:f10:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 1.5543000008619856,
+          "top_ids": [
+            "audit:aave:f5:recommendation:1",
+            "audit:maker-sai:f12:description:1",
+            "SWC-113",
+            "audit:dapphub:f4:description:1",
+            "SWC-128",
+            "audit:maker-sai:f12:recommendation:1",
+            "audit:uniswap-v3:f6:description:1",
+            "audit:dapphub:f4:recommendation:1",
+            "audit:compound-2:f16:description:1",
+            "audit:aave:f6:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.14285714285714285,
+          "latency_ms": 56.048599999485305,
+          "top_ids": [
+            "audit:aave:f6:description:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:uniswap-v3:f6:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:aave:f5:recommendation:1",
+            "audit:balancer:f13:recommendation:1",
+            "SWC-113",
+            "audit:compound-2:f15:description:2",
+            "audit:balancer:f13:description:1",
+            "audit:dapphub:f4:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1319.2847000009351,
+          "top_ids": [
+            "audit:aave:f6:description:1",
+            "SWC-113",
+            "audit:balancer:f13:description:1",
+            "audit:balancer:f13:recommendation:1",
+            "audit:aave:f5:recommendation:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:set-protocol:f13:recommendation:1",
+            "audit:uniswap-v3:f6:description:1",
+            "audit:compound-2:f15:description:1",
+            "audit:dapphub:f4:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A pending purchase gets a different result depending on which other transaction the builder puts before it.",
+      "relevant_ids": [
+        "SWC-114"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 43.50390000035986,
+          "top_ids": [
+            "SWC-114",
+            "audit:maker-mcd:f1:description:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:maker-mcd:f1:description:2",
+            "SWC-132",
+            "audit:compound-2:f15:description:2",
+            "audit:balancer:f11:recommendation:1",
+            "audit:maker-mcd:f1:recommendation:1",
+            "audit:aave:f12:description:1",
+            "SWC-119"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1.4860999999655178,
+          "top_ids": [
+            "audit:maker-mcd:f1:recommendation:1",
+            "SWC-114",
+            "audit:dapphub:f8:description:1",
+            "audit:maker-mcd:f1:description:2",
+            "audit:aave:f6:description:1",
+            "audit:dapphub:f5:description:1",
+            "SWC-126",
+            "audit:maker-sai:f9:description:2",
+            "SWC-122",
+            "SWC-107"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 45.07410000042,
+          "top_ids": [
+            "SWC-114",
+            "audit:maker-mcd:f1:description:2",
+            "audit:maker-mcd:f1:recommendation:1",
+            "audit:compound-2:f19:description:1",
+            "audit:maker-mcd:f1:description:1",
+            "audit:dapphub:f8:description:1",
+            "audit:maker-sai:f10:description:2",
+            "SWC-132",
+            "audit:aave:f6:description:1",
+            "audit:compound-2:f15:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1321.3202999995701,
+          "top_ids": [
+            "SWC-114",
+            "audit:maker-mcd:f1:description:2",
+            "audit:maker-mcd:f1:recommendation:1",
+            "audit:maker-mcd:f1:description:1",
+            "SWC-126",
+            "SWC-107",
+            "audit:compound-2:f15:description:2",
+            "SWC-115",
+            "audit:dapphub:f8:description:1",
+            "audit:dapphub:f5:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The privileged path checks the account that started the transaction instead of checking the immediate message sender.",
+      "relevant_ids": [
+        "SWC-115"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 54.04219999945781,
+          "top_ids": [
+            "audit:compound-2:f22:description:1",
+            "audit:balancer:f6:description:1",
+            "audit:maker-mcd:f6:description:1",
+            "audit:maker-mcd:f4:description:1",
+            "SWC-114",
+            "SWC-115",
+            "audit:aave:f14:description:1",
+            "audit:balancer:f6:recommendation:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:aave:f4:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.6659000011713943,
+          "top_ids": [
+            "SWC-115",
+            "audit:maker-mcd:f6:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "SWC-122",
+            "audit:maker-mcd:f4:description:1",
+            "SWC-104",
+            "audit:balancer:f6:description:1",
+            "SWC-134",
+            "audit:compound-2:f14:description:2"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 55.80469999949855,
+          "top_ids": [
+            "audit:compound-2:f22:description:1",
+            "audit:maker-mcd:f6:description:1",
+            "SWC-115",
+            "audit:balancer:f6:description:1",
+            "audit:maker-mcd:f4:description:1",
+            "SWC-114",
+            "SWC-126",
+            "audit:maker-sai:f7:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "SWC-122"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1413.3166999999958,
+          "top_ids": [
+            "audit:compound-2:f22:description:1",
+            "SWC-115",
+            "audit:maker-mcd:f6:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "SWC-122",
+            "audit:maker-mcd:f4:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:balancer:f6:description:1",
+            "SWC-104",
+            "SWC-134"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The vesting deadline counts a fixed number of blocks as if each one always took the same amount of time.",
+      "relevant_ids": [
+        "SWC-116"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 74.14889999927254,
+          "top_ids": [
+            "audit:compound-governance:f2:description:1",
+            "audit:compound-governance:f2:recommendation:1",
+            "SWC-116",
+            "audit:maker-sai:f2:description:2",
+            "audit:dapphub:f3:description:1",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:dapphub:f10:description:1",
+            "audit:balancer:f13:description:1",
+            "audit:set-protocol:f4:description:1",
+            "audit:set-protocol:f11:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 2.2458000003098277,
+          "top_ids": [
+            "SWC-116",
+            "audit:compound-governance:f2:description:1",
+            "SWC-128",
+            "audit:maker-mcd:f1:description:1",
+            "SWC-120",
+            "audit:compound-governance:f2:recommendation:1",
+            "audit:dapphub:f3:description:1",
+            "SWC-134",
+            "audit:maker-sai:f4:description:1",
+            "audit:maker-sai:f9:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 76.5849999988859,
+          "top_ids": [
+            "audit:compound-governance:f2:description:1",
+            "SWC-116",
+            "audit:compound-governance:f2:recommendation:1",
+            "audit:dapphub:f3:description:1",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:set-protocol:f4:description:1",
+            "SWC-128",
+            "audit:maker-mcd:f1:description:1",
+            "audit:maker-sai:f2:description:2",
+            "SWC-120"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 1438.2525000000896,
+          "top_ids": [
+            "audit:compound-governance:f2:description:1",
+            "audit:compound-governance:f2:recommendation:1",
+            "SWC-116",
+            "SWC-128",
+            "SWC-120",
+            "audit:dapphub:f3:description:1",
+            "audit:maker-sai:f2:description:2",
+            "audit:maker-sai:f4:description:1",
+            "SWC-134",
+            "audit:balancer:f13:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Could signature-based deduplication accept a second encoding of an approval we've already seen?",
+      "relevant_ids": [
+        "SWC-117"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 51.74299999998766,
+          "top_ids": [
+            "SWC-117",
+            "SWC-121",
+            "SWC-133",
+            "audit:maker-mcd:f8:description:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:maker-sai:f1:recommendation:1",
+            "audit:compound-2:f15:recommendation:1",
+            "SWC-122",
+            "audit:set-protocol:f5:recommendation:1",
+            "audit:maker-sai:f1:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 2.705700000660727,
+          "top_ids": [
+            "audit:maker-mcd:f10:description:1",
+            "SWC-133",
+            "SWC-121",
+            "SWC-117",
+            "SWC-122",
+            "audit:uniswap-v3:f6:description:1",
+            "audit:maker-sai:f11:recommendation:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:compound-2:f19:description:1",
+            "audit:maker-mcd:f8:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 54.60219999986293,
+          "top_ids": [
+            "SWC-117",
+            "SWC-121",
+            "SWC-133",
+            "SWC-122",
+            "audit:set-protocol:f5:description:1",
+            "audit:maker-mcd:f8:description:1",
+            "audit:compound-2:f19:description:1",
+            "audit:maker-sai:f1:description:1",
+            "audit:dapphub:f5:description:1",
+            "audit:maker-mcd:f10:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.125,
+          "latency_ms": 878.9158999989013,
+          "top_ids": [
+            "SWC-133",
+            "audit:maker-mcd:f10:description:1",
+            "audit:maker-mcd:f8:description:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:dapphub:f5:description:1",
+            "audit:maker-sai:f1:description:1",
+            "audit:compound-2:f19:description:1",
+            "SWC-117",
+            "SWC-122",
+            "audit:maker-sai:f1:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "We renamed an old-style Solidity contract but left the initialization method named after the old contract.",
+      "relevant_ids": [
+        "SWC-118"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 58.74299999959476,
+          "top_ids": [
+            "SWC-118",
+            "SWC-111",
+            "SWC-119",
+            "SWC-125",
+            "audit:compound-2:f18:description:1",
+            "audit:maker-mcd:f2:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-135",
+            "audit:maker-mcd:f11:description:1",
+            "audit:compound-2:f18:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.727799999571289,
+          "top_ids": [
+            "audit:compound-2:f18:description:1",
+            "SWC-111",
+            "audit:compound-3:f26:description:2",
+            "SWC-130",
+            "audit:maker-sai:f3:description:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:maker-mcd:f4:description:1",
+            "SWC-123",
+            "audit:maker-sai:f7:description:1",
+            "audit:uniswap-v3:f7:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 60.623800000030315,
+          "top_ids": [
+            "SWC-111",
+            "audit:compound-2:f18:description:1",
+            "SWC-118",
+            "audit:maker-sai:f3:description:1",
+            "audit:compound-2:f20:description:1",
+            "SWC-105",
+            "SWC-119",
+            "audit:compound-3:f26:description:2",
+            "SWC-125",
+            "SWC-130"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1025.725199999215,
+          "top_ids": [
+            "SWC-118",
+            "audit:maker-mcd:f2:description:1",
+            "SWC-125",
+            "SWC-119",
+            "SWC-105",
+            "SWC-111",
+            "audit:compound-2:f18:description:1",
+            "audit:compound-2:f20:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-135"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A child contract defines a field of the same name as its parent. The inherited getter and child setter may use different slots.",
+      "relevant_ids": [
+        "SWC-119"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 49.22420000002603,
+          "top_ids": [
+            "SWC-125",
+            "SWC-119",
+            "SWC-118",
+            "audit:set-protocol:f11:description:1",
+            "audit:aave:f4:recommendation:1",
+            "audit:set-protocol:f2:description:1",
+            "audit:maker-mcd:f12:description:1",
+            "audit:maker-mcd:f5:description:1",
+            "audit:aave:f4:description:1",
+            "audit:balancer:f3:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 2.1254000002954854,
+          "top_ids": [
+            "audit:set-protocol:f11:description:1",
+            "SWC-118",
+            "SWC-125",
+            "audit:aave:f4:recommendation:1",
+            "SWC-124",
+            "audit:aave:f3:recommendation:1",
+            "audit:dapphub:f8:description:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:maker-mcd:f5:description:1",
+            "SWC-107"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 51.43630000020494,
+          "top_ids": [
+            "SWC-125",
+            "audit:set-protocol:f11:description:1",
+            "SWC-118",
+            "audit:aave:f4:recommendation:1",
+            "audit:maker-mcd:f5:description:1",
+            "audit:set-protocol:f2:description:1",
+            "SWC-112",
+            "audit:aave:f3:recommendation:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:compound-2:f19:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 946.9120000012481,
+          "top_ids": [
+            "SWC-125",
+            "SWC-119",
+            "audit:aave:f3:recommendation:1",
+            "audit:aave:f4:recommendation:1",
+            "audit:set-protocol:f11:description:1",
+            "audit:aave:f4:description:1",
+            "SWC-118",
+            "audit:maker-mcd:f5:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:set-protocol:f2:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Winning raffle tickets are picked using data the current block exposes publicly.",
+      "relevant_ids": [
+        "SWC-120"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 50.42619999949238,
+          "top_ids": [
+            "audit:compound-governance:f2:description:1",
+            "SWC-120",
+            "audit:dapphub:f4:description:1",
+            "SWC-116",
+            "audit:balancer:f11:description:1",
+            "audit:aave:f12:recommendation:1",
+            "audit:balancer:f1:recommendation:1",
+            "audit:balancer:f11:recommendation:1",
+            "audit:set-protocol:f5:description:1",
+            "SWC-114"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 1.3255000012577511,
+          "top_ids": [
+            "SWC-102",
+            "SWC-116",
+            "audit:set-protocol:f10:recommendation:1",
+            "SWC-128",
+            "SWC-120",
+            "audit:aave:f14:description:1",
+            "SWC-111",
+            "audit:maker-mcd:f1:recommendation:1",
+            "audit:compound-governance:f2:description:1",
+            "audit:maker-mcd:f1:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 51.84949999966193,
+          "top_ids": [
+            "SWC-116",
+            "SWC-120",
+            "audit:compound-governance:f2:description:1",
+            "audit:aave:f14:description:1",
+            "audit:compound-governance:f2:recommendation:1",
+            "SWC-102",
+            "audit:dapphub:f4:description:1",
+            "audit:set-protocol:f10:recommendation:1",
+            "SWC-128",
+            "audit:balancer:f11:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1410.7906999997795,
+          "top_ids": [
+            "SWC-120",
+            "SWC-116",
+            "audit:aave:f14:description:1",
+            "SWC-102",
+            "audit:compound-governance:f2:description:1",
+            "SWC-114",
+            "audit:aave:f10:description:1",
+            "audit:compound-governance:f2:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:aave:f12:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Withdrawal approvals have neither a consumed nonce nor a deployment identifier. Are they tied to one use and one contract?",
+      "relevant_ids": [
+        "SWC-121"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 53.783900000780704,
+          "top_ids": [
+            "audit:compound-2:f18:recommendation:1",
+            "audit:maker-mcd:f6:description:1",
+            "audit:set-protocol:f8:description:2",
+            "SWC-105",
+            "audit:balancer:f8:description:1",
+            "audit:compound-2:f15:description:1",
+            "audit:maker-sai:f7:description:1",
+            "audit:dapphub:f1:recommendation:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:maker-mcd:f6:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 2.302599999893573,
+          "top_ids": [
+            "audit:maker-mcd:f9:recommendation:1",
+            "SWC-116",
+            "audit:maker-sai:f1:recommendation:1",
+            "audit:maker-mcd:f9:description:1",
+            "audit:set-protocol:f5:recommendation:1",
+            "SWC-119",
+            "audit:maker-mcd:f6:description:1",
+            "SWC-114",
+            "SWC-125",
+            "SWC-123"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 56.27889999959734,
+          "top_ids": [
+            "audit:maker-mcd:f6:description:1",
+            "audit:maker-sai:f1:recommendation:1",
+            "audit:maker-mcd:f9:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:maker-mcd:f9:recommendation:1",
+            "SWC-116",
+            "audit:set-protocol:f8:description:2",
+            "SWC-105",
+            "audit:balancer:f8:description:1",
+            "audit:set-protocol:f5:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1414.32850000092,
+          "top_ids": [
+            "audit:maker-mcd:f9:description:1",
+            "SWC-105",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:maker-sai:f7:description:1",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:set-protocol:f8:description:2",
+            "audit:set-protocol:f5:recommendation:1",
+            "audit:balancer:f8:recommendation:1",
+            "audit:balancer:f8:description:1",
+            "audit:maker-mcd:f6:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The approval check uses ecrecover but appears to accept its zero-address failure result.",
+      "relevant_ids": [
+        "SWC-122"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.14285714285714285,
+          "latency_ms": 77.58859999921697,
+          "top_ids": [
+            "audit:maker-mcd:f10:description:1",
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:dapphub:f1:recommendation:1",
+            "audit:set-protocol:f8:description:2",
+            "SWC-121",
+            "SWC-117",
+            "SWC-122",
+            "audit:aave:f8:recommendation:1",
+            "audit:set-protocol:f8:recommendation:1",
+            "audit:dapphub:f1:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.5863000007811934,
+          "top_ids": [
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:maker-mcd:f10:description:1",
+            "audit:compound-3:f25:description:1",
+            "audit:maker-mcd:f5:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:maker-mcd:f14:description:1",
+            "audit:set-protocol:f1:description:1",
+            "audit:maker-sai:f8:description:1",
+            "audit:set-protocol:f13:description:1",
+            "audit:uniswap-v3:f8:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 79.27919999929145,
+          "top_ids": [
+            "audit:maker-mcd:f10:description:1",
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:set-protocol:f8:description:2",
+            "audit:set-protocol:f1:description:1",
+            "SWC-117",
+            "audit:set-protocol:f8:recommendation:2",
+            "audit:maker-mcd:f6:recommendation:1",
+            "audit:compound-3:f25:description:1",
+            "audit:dapphub:f1:recommendation:1",
+            "audit:maker-mcd:f5:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1635.3091999990284,
+          "top_ids": [
+            "audit:maker-mcd:f10:recommendation:1",
+            "audit:maker-mcd:f10:description:1",
+            "audit:set-protocol:f8:description:2",
+            "audit:compound-3:f25:description:1",
+            "audit:set-protocol:f1:description:1",
+            "SWC-121",
+            "SWC-117",
+            "audit:maker-mcd:f14:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:maker-mcd:f6:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A public caller can submit arguments that fail a require. Is that an expected input precondition or a broken integration?",
+      "relevant_ids": [
+        "SWC-123"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 55.16989999887301,
+          "top_ids": [
+            "SWC-123",
+            "audit:dapphub:f3:recommendation:1",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:compound-2:f14:recommendation:1",
+            "audit:compound-2:f14:description:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "SWC-110",
+            "audit:dapphub:f7:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 2.8720000009343494,
+          "top_ids": [
+            "SWC-123",
+            "audit:compound-3:f26:description:2",
+            "SWC-112",
+            "SWC-100",
+            "audit:set-protocol:f15:description:1",
+            "audit:maker-mcd:f1:description:2",
+            "SWC-133",
+            "audit:dapphub:f6:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "SWC-113"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 58.153399999355315,
+          "top_ids": [
+            "SWC-123",
+            "audit:compound-3:f26:description:2",
+            "audit:dapphub:f3:recommendation:1",
+            "SWC-112",
+            "audit:maker-sai:f9:recommendation:1",
+            "SWC-100",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:compound-2:f14:recommendation:1",
+            "audit:set-protocol:f15:description:1",
+            "audit:compound-2:f14:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1105.6764999993902,
+          "top_ids": [
+            "SWC-123",
+            "SWC-113",
+            "audit:compound-3:f26:description:2",
+            "audit:set-protocol:f15:description:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "SWC-110",
+            "audit:compound-2:f14:description:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "SWC-112"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Legacy Solidity allows caller-controlled array positions for writes with no effective bound. Other state slots could be affected.",
+      "relevant_ids": [
+        "SWC-124"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 48.918000000412576,
+          "top_ids": [
+            "audit:aave:f3:recommendation:1",
+            "SWC-124",
+            "SWC-135",
+            "audit:aave:f1:description:1",
+            "SWC-111",
+            "audit:dapphub:f1:description:2",
+            "audit:aave:f3:description:1",
+            "audit:aave:f13:description:1",
+            "audit:aave:f1:description:2",
+            "SWC-112"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.7117000006692251,
+          "top_ids": [
+            "audit:maker-sai:f5:description:2",
+            "SWC-119",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f1:description:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:dapphub:f8:description:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f14:description:1",
+            "audit:balancer:f11:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.125,
+          "latency_ms": 50.723300000754534,
+          "top_ids": [
+            "audit:aave:f3:description:1",
+            "SWC-135",
+            "audit:aave:f1:description:1",
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:maker-sai:f5:description:2",
+            "SWC-119",
+            "SWC-124",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f1:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1288.6978999995335,
+          "top_ids": [
+            "SWC-135",
+            "audit:dapphub:f1:description:2",
+            "SWC-119",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f1:description:1",
+            "audit:aave:f1:description:2",
+            "SWC-111",
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f1:description:1",
+            "audit:maker-sai:f3:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Two parent mixins override the same hook. The order of bases in the declaration seems to select the wrong implementation.",
+      "relevant_ids": [
+        "SWC-125"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 50.32539999956498,
+          "top_ids": [
+            "audit:set-protocol:f11:description:1",
+            "SWC-125",
+            "audit:balancer:f3:description:1",
+            "audit:set-protocol:f11:recommendation:1",
+            "audit:balancer:f13:description:1",
+            "audit:dapphub:f7:description:1",
+            "audit:compound-2:f14:description:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:uniswap-v3:f6:description:1",
+            "audit:dapphub:f10:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1.4443000000028405,
+          "top_ids": [
+            "audit:compound-2:f23:recommendation:1",
+            "SWC-125",
+            "SWC-130",
+            "audit:dapphub:f7:recommendation:1",
+            "audit:set-protocol:f11:description:1",
+            "SWC-118",
+            "audit:balancer:f3:recommendation:1",
+            "audit:aave:f8:recommendation:1",
+            "audit:balancer:f15:description:1",
+            "audit:set-protocol:f11:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 51.83800000122574,
+          "top_ids": [
+            "SWC-125",
+            "audit:set-protocol:f11:description:1",
+            "audit:set-protocol:f11:recommendation:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:balancer:f3:description:1",
+            "audit:dapphub:f7:description:1",
+            "audit:dapphub:f7:recommendation:1",
+            "audit:balancer:f15:description:1",
+            "audit:compound-3:f25:description:1",
+            "SWC-133"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 1209.1959999997925,
+          "top_ids": [
+            "audit:dapphub:f7:recommendation:1",
+            "audit:dapphub:f7:description:1",
+            "SWC-125",
+            "audit:balancer:f3:description:1",
+            "SWC-130",
+            "audit:set-protocol:f11:description:1",
+            "audit:compound-2:f14:description:1",
+            "audit:balancer:f3:recommendation:1",
+            "audit:aave:f8:recommendation:1",
+            "audit:compound-2:f23:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A relayer may provide only enough gas for bookkeeping, so the inner user operation fails but its nonce is still consumed.",
+      "relevant_ids": [
+        "SWC-126"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 53.389400000014575,
+          "top_ids": [
+            "SWC-126",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:set-protocol:f16:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f7:description:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:balancer:f15:recommendation:1",
+            "SWC-134",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:aave:f3:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.5477000015380327,
+          "top_ids": [
+            "SWC-126",
+            "audit:maker-mcd:f9:description:1",
+            "SWC-117",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:set-protocol:f2:description:1",
+            "SWC-129",
+            "audit:aave:f12:description:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:dapphub:f11:description:1",
+            "SWC-120"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 55.013200000757934,
+          "top_ids": [
+            "SWC-126",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:maker-mcd:f9:description:1",
+            "SWC-117",
+            "audit:set-protocol:f16:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f7:description:1",
+            "audit:set-protocol:f2:description:1",
+            "SWC-129"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1451.5809000004083,
+          "top_ids": [
+            "SWC-126",
+            "audit:compound-2:f20:recommendation:1",
+            "SWC-134",
+            "audit:maker-mcd:f9:description:1",
+            "audit:set-protocol:f16:recommendation:1",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:dapphub:f11:description:1",
+            "audit:aave:f12:description:1",
+            "audit:maker-mcd:f7:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "An internal callable is modified as raw data in inline assembly. I want to verify that the later invocation stays within valid internal functions.",
+      "relevant_ids": [
+        "SWC-127"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 56.05610000020533,
+          "top_ids": [
+            "audit:set-protocol:f1:description:1",
+            "audit:set-protocol:f1:recommendation:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:aave:f13:description:1",
+            "audit:maker-sai:f3:description:2",
+            "audit:maker-sai:f9:description:2",
+            "audit:set-protocol:f17:description:1",
+            "SWC-135",
+            "audit:compound-3:f28:description:2",
+            "SWC-112"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 2.094000001306995,
+          "top_ids": [
+            "audit:set-protocol:f1:recommendation:1",
+            "SWC-107",
+            "audit:set-protocol:f1:description:1",
+            "audit:set-protocol:f16:description:1",
+            "audit:compound-3:f24:description:1",
+            "audit:set-protocol:f17:description:1",
+            "audit:dapphub:f1:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:uniswap-v3:f10:description:1",
+            "audit:balancer:f13:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 58.237799999915296,
+          "top_ids": [
+            "audit:set-protocol:f1:recommendation:1",
+            "audit:set-protocol:f1:description:1",
+            "audit:set-protocol:f17:description:1",
+            "audit:aave:f13:description:1",
+            "audit:dapphub:f1:description:1",
+            "SWC-107",
+            "audit:maker-sai:f3:description:1",
+            "audit:set-protocol:f16:description:1",
+            "audit:compound-3:f24:description:1",
+            "audit:maker-sai:f3:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 1321.901600000274,
+          "top_ids": [
+            "audit:set-protocol:f1:description:1",
+            "audit:set-protocol:f1:recommendation:1",
+            "SWC-107",
+            "audit:aave:f13:description:1",
+            "audit:set-protocol:f17:description:1",
+            "SWC-127",
+            "audit:balancer:f13:description:1",
+            "audit:maker-sai:f3:description:2",
+            "audit:compound-3:f24:description:1",
+            "audit:uniswap-v3:f9:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Clearing an ever-growing list in a single transaction may eventually cost more gas than any block can fit.",
+      "relevant_ids": [
+        "SWC-128"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 53.57670000012149,
+          "top_ids": [
+            "SWC-128",
+            "SWC-134",
+            "audit:balancer:f8:recommendation:1",
+            "audit:maker-mcd:f1:description:2",
+            "audit:balancer:f11:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f1:recommendation:1",
+            "SWC-113",
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f8:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 2.0005999995191814,
+          "top_ids": [
+            "SWC-128",
+            "SWC-113",
+            "SWC-126",
+            "SWC-120",
+            "SWC-134",
+            "audit:compound-2:f16:recommendation:1",
+            "audit:compound-governance:f2:recommendation:1",
+            "audit:compound-governance:f2:description:1",
+            "SWC-119",
+            "SWC-116"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 55.67950000113342,
+          "top_ids": [
+            "SWC-128",
+            "SWC-134",
+            "SWC-113",
+            "SWC-126",
+            "audit:balancer:f8:recommendation:1",
+            "SWC-120",
+            "audit:maker-mcd:f1:description:2",
+            "audit:balancer:f11:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:compound-2:f16:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1397.3645999994915,
+          "top_ids": [
+            "SWC-128",
+            "SWC-113",
+            "SWC-134",
+            "SWC-126",
+            "SWC-120",
+            "audit:compound-2:f16:recommendation:1",
+            "SWC-116",
+            "audit:compound-governance:f2:description:1",
+            "audit:set-protocol:f16:description:1",
+            "audit:balancer:f11:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The payout counter uses =+ where the author appears to have meant +=. It resets when it should accumulate.",
+      "relevant_ids": [
+        "SWC-129"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 50.78470000080415,
+          "top_ids": [
+            "SWC-129",
+            "audit:maker-sai:f10:description:2",
+            "audit:maker-sai:f11:description:2",
+            "audit:balancer:f15:description:2",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:compound-3:f27:description:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-sai:f10:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.5478999994229525,
+          "top_ids": [
+            "audit:maker-mcd:f5:description:1",
+            "audit:balancer:f12:description:1",
+            "audit:maker-sai:f5:description:2",
+            "SWC-110",
+            "SWC-130",
+            "SWC-123",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-sai:f8:recommendation:1",
+            "SWC-127",
+            "audit:maker-mcd:f11:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 52.42729999918083,
+          "top_ids": [
+            "audit:maker-sai:f11:description:1",
+            "SWC-129",
+            "audit:maker-mcd:f5:description:1",
+            "audit:balancer:f12:description:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:maker-sai:f11:description:2",
+            "audit:maker-sai:f5:description:2",
+            "SWC-110",
+            "audit:balancer:f15:description:2",
+            "SWC-130"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 948.9876999996341,
+          "top_ids": [
+            "SWC-129",
+            "audit:uniswap-v3:f5:description:1",
+            "SWC-130",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:compound-3:f27:description:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:balancer:f12:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A bidirectional Unicode marker in the source makes the approval line look different to a reviewer than it does to the compiler.",
+      "relevant_ids": [
+        "SWC-130"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 71.83869999971648,
+          "top_ids": [
+            "SWC-130",
+            "audit:dapphub:f5:recommendation:1",
+            "audit:set-protocol:f8:recommendation:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:maker-mcd:f8:recommendation:1",
+            "audit:maker-mcd:f8:description:1",
+            "audit:compound-2:f19:recommendation:1",
+            "audit:maker-sai:f1:recommendation:1",
+            "audit:set-protocol:f5:recommendation:1",
+            "audit:set-protocol:f7:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 2.248200000394718,
+          "top_ids": [
+            "SWC-130",
+            "audit:maker-mcd:f6:description:1",
+            "audit:dapphub:f8:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-118",
+            "SWC-114",
+            "SWC-135",
+            "audit:maker-mcd:f10:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:maker-mcd:f9:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 74.20850000016799,
+          "top_ids": [
+            "SWC-130",
+            "audit:dapphub:f5:recommendation:1",
+            "audit:maker-mcd:f6:description:1",
+            "audit:dapphub:f8:description:1",
+            "audit:set-protocol:f8:recommendation:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:set-protocol:f5:description:1",
+            "SWC-118",
+            "audit:maker-mcd:f8:recommendation:1",
+            "SWC-114"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 1452.3851000012655,
+          "top_ids": [
+            "audit:maker-mcd:f6:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-130",
+            "audit:maker-mcd:f8:recommendation:1",
+            "SWC-135",
+            "audit:maker-sai:f1:recommendation:1",
+            "audit:maker-mcd:f10:description:1",
+            "audit:compound-2:f19:recommendation:1",
+            "audit:dapphub:f5:recommendation:1",
+            "audit:set-protocol:f5:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A temporary fee amount is written but never read. Is that dead state or missing fee logic?",
+      "relevant_ids": [
+        "SWC-131"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 46.474299999317736,
+          "top_ids": [
+            "audit:uniswap-v3:f9:description:1",
+            "SWC-135",
+            "audit:compound-3:f26:description:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:compound-governance:f3:description:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:aave:f9:description:1",
+            "audit:aave:f4:description:1",
+            "audit:aave:f10:description:1",
+            "audit:dapphub:f1:description:2"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.4995000001363223,
+          "top_ids": [
+            "SWC-136",
+            "audit:maker-sai:f2:description:1",
+            "audit:uniswap-v3:f6:recommendation:1",
+            "SWC-110",
+            "audit:maker-sai:f9:description:1",
+            "audit:aave:f13:description:1",
+            "audit:compound-governance:f3:description:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-106",
+            "SWC-121"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 48.064000000522356,
+          "top_ids": [
+            "audit:compound-governance:f3:description:1",
+            "audit:maker-sai:f9:description:1",
+            "audit:aave:f9:description:1",
+            "SWC-136",
+            "audit:uniswap-v3:f9:description:1",
+            "SWC-135",
+            "audit:maker-sai:f2:description:1",
+            "audit:compound-3:f26:description:1",
+            "audit:uniswap-v3:f6:recommendation:1",
+            "SWC-110"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1345.9407999998803,
+          "top_ids": [
+            "SWC-135",
+            "SWC-136",
+            "audit:maker-sai:f9:description:1",
+            "audit:aave:f13:description:1",
+            "audit:dapphub:f1:description:2",
+            "audit:compound-governance:f3:description:1",
+            "audit:maker-sai:f2:description:1",
+            "audit:aave:f9:description:1",
+            "SWC-121",
+            "audit:compound-3:f27:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The contract assumes that its actual ETH balance equals its internal balance, even though ETH might arrive outside deposits.",
+      "relevant_ids": [
+        "SWC-132"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 71.27960000070743,
+          "top_ids": [
+            "SWC-132",
+            "SWC-114",
+            "audit:compound-2:f18:description:1",
+            "audit:balancer:f9:description:1",
+            "SWC-128",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:aave:f7:recommendation:1",
+            "SWC-105",
+            "audit:balancer:f11:description:1",
+            "audit:compound-2:f19:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.9553999991330784,
+          "top_ids": [
+            "SWC-132",
+            "audit:aave:f7:recommendation:1",
+            "audit:maker-sai:f6:description:1",
+            "audit:maker-sai:f4:recommendation:1",
+            "audit:aave:f7:description:1",
+            "audit:maker-sai:f6:description:2",
+            "audit:balancer:f14:description:1",
+            "audit:balancer:f7:description:1",
+            "SWC-117",
+            "audit:uniswap-v3:f3:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 73.35170000078506,
+          "top_ids": [
+            "SWC-132",
+            "audit:aave:f7:recommendation:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:uniswap-v3:f3:description:1",
+            "audit:aave:f7:description:1",
+            "audit:balancer:f11:description:1",
+            "SWC-114",
+            "audit:compound-2:f18:description:1",
+            "audit:maker-sai:f6:description:1",
+            "audit:balancer:f9:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1608.765200000562,
+          "top_ids": [
+            "SWC-132",
+            "audit:aave:f7:recommendation:1",
+            "audit:aave:f7:description:1",
+            "audit:maker-sai:f6:description:2",
+            "audit:compound-2:f18:description:1",
+            "SWC-117",
+            "audit:maker-sai:f6:description:1",
+            "audit:balancer:f14:description:1",
+            "SWC-114",
+            "audit:uniswap-v3:f10:description:2"
+          ]
+        }
+      }
+    },
+    {
+      "query": "We hash adjacent strings with packed encoding and no boundary markers. Different field splits can yield the same encoded input.",
+      "relevant_ids": [
+        "SWC-133"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 57.15219999910914,
+          "top_ids": [
+            "SWC-133",
+            "audit:maker-sai:f11:description:2",
+            "audit:balancer:f7:description:1",
+            "audit:maker-sai:f11:recommendation:1",
+            "audit:balancer:f10:recommendation:1",
+            "audit:balancer:f8:description:1",
+            "audit:maker-mcd:f2:recommendation:1",
+            "audit:balancer:f9:description:1",
+            "SWC-120",
+            "audit:balancer:f11:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.8959000008180737,
+          "top_ids": [
+            "SWC-133",
+            "SWC-121",
+            "SWC-114",
+            "audit:uniswap-v3:f6:description:1",
+            "SWC-123",
+            "audit:maker-sai:f6:description:1",
+            "SWC-112",
+            "audit:maker-mcd:f2:recommendation:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-mcd:f3:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 59.15849999837519,
+          "top_ids": [
+            "SWC-133",
+            "audit:maker-mcd:f2:recommendation:1",
+            "SWC-121",
+            "audit:maker-sai:f11:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "SWC-117",
+            "audit:maker-sai:f11:description:2",
+            "SWC-114",
+            "audit:balancer:f7:description:1",
+            "audit:maker-sai:f11:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1330.1143999997294,
+          "top_ids": [
+            "SWC-133",
+            "SWC-120",
+            "audit:maker-mcd:f2:recommendation:1",
+            "audit:maker-sai:f11:description:2",
+            "SWC-117",
+            "audit:maker-sai:f11:description:1",
+            "audit:balancer:f7:description:1",
+            "SWC-112",
+            "audit:maker-mcd:f3:description:1",
+            "SWC-123"
+          ]
+        }
+      }
+    },
+    {
+      "query": "ETH transfers rely on a fixed stipend. A change to opcode costs could stop payouts to some contract wallets.",
+      "relevant_ids": [
+        "SWC-134"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 53.871000000071945,
+          "top_ids": [
+            "audit:aave:f7:recommendation:1",
+            "SWC-134",
+            "audit:compound-2:f15:description:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:compound-2:f18:description:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "SWC-132",
+            "audit:maker-mcd:f6:recommendation:1",
+            "SWC-105"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.762399999279296,
+          "top_ids": [
+            "SWC-134",
+            "audit:maker-sai:f6:description:1",
+            "audit:maker-sai:f3:description:2",
+            "SWC-122",
+            "audit:aave:f15:recommendation:1",
+            "audit:set-protocol:f11:description:1",
+            "SWC-116",
+            "audit:maker-sai:f3:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:aave:f15:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 55.735599999025,
+          "top_ids": [
+            "SWC-134",
+            "audit:aave:f7:recommendation:1",
+            "SWC-114",
+            "audit:compound-2:f20:recommendation:1",
+            "audit:maker-sai:f6:description:1",
+            "audit:compound-2:f15:description:1",
+            "audit:maker-sai:f3:description:2",
+            "SWC-122",
+            "audit:balancer:f9:recommendation:1",
+            "audit:aave:f15:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1367.9941999998846,
+          "top_ids": [
+            "SWC-134",
+            "audit:aave:f7:recommendation:1",
+            "audit:compound-2:f18:description:1",
+            "audit:maker-mcd:f6:recommendation:1",
+            "audit:compound-2:f20:recommendation:1",
+            "SWC-114",
+            "SWC-105",
+            "audit:compound-2:f15:description:1",
+            "audit:maker-sai:f6:description:1",
+            "audit:maker-sai:f12:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "A line compares the paused flag to true and discards the result. It seems intended to update state.",
+      "relevant_ids": [
+        "SWC-135"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 67.96509999912814,
+          "top_ids": [
+            "audit:compound-3:f28:description:2",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:aave:f2:description:1",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:maker-sai:f10:description:2",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:maker-sai:f3:description:2",
+            "audit:compound-governance:f3:description:1",
+            "audit:set-protocol:f11:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 2.7614999999059364,
+          "top_ids": [
+            "SWC-119",
+            "SWC-103",
+            "audit:uniswap-v3:f8:description:1",
+            "SWC-135",
+            "audit:compound-2:f22:description:1",
+            "audit:set-protocol:f6:recommendation:1",
+            "audit:aave:f3:description:1",
+            "audit:maker-mcd:f7:description:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:aave:f8:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.1111111111111111,
+          "latency_ms": 70.89889999951993,
+          "top_ids": [
+            "SWC-103",
+            "audit:compound-governance:f3:description:1",
+            "audit:set-protocol:f11:description:1",
+            "SWC-119",
+            "audit:compound-3:f28:description:2",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-mcd:f11:description:1",
+            "audit:uniswap-v3:f8:description:1",
+            "SWC-135",
+            "audit:aave:f2:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 1294.2484999985027,
+          "top_ids": [
+            "audit:aave:f2:description:1",
+            "audit:set-protocol:f11:description:1",
+            "SWC-119",
+            "audit:compound-governance:f3:description:1",
+            "SWC-103",
+            "SWC-135",
+            "audit:compound-3:f28:description:2",
+            "audit:uniswap-v3:f5:recommendation:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:maker-sai:f3:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The secret answer is stored in a private Solidity field and the team expects outside observers to be unable to read it.",
+      "relevant_ids": [
+        "SWC-136"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 46.745600000576815,
+          "top_ids": [
+            "SWC-136",
+            "SWC-124",
+            "audit:set-protocol:f12:description:2",
+            "audit:aave:f3:recommendation:1",
+            "audit:maker-mcd:f14:description:1",
+            "audit:aave:f1:description:1",
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f4:recommendation:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:maker-mcd:f14:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.8861999997170642,
+          "top_ids": [
+            "SWC-136",
+            "SWC-114",
+            "SWC-101",
+            "audit:set-protocol:f10:description:1",
+            "audit:dapphub:f3:description:1",
+            "SWC-124",
+            "audit:set-protocol:f12:description:1",
+            "audit:maker-sai:f3:description:1",
+            "audit:aave:f1:description:1",
+            "audit:compound-2:f17:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 48.7185000001773,
+          "top_ids": [
+            "SWC-136",
+            "SWC-124",
+            "audit:set-protocol:f12:description:1",
+            "audit:aave:f1:description:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:dapphub:f3:description:1",
+            "SWC-114",
+            "audit:aave:f4:recommendation:1",
+            "audit:compound-2:f17:description:1",
+            "SWC-103"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1350.9551000006468,
+          "top_ids": [
+            "SWC-136",
+            "audit:set-protocol:f12:description:2",
+            "audit:set-protocol:f12:description:1",
+            "audit:compound-2:f17:description:1",
+            "audit:aave:f1:description:1",
+            "SWC-127",
+            "audit:set-protocol:f12:recommendation:1",
+            "audit:maker-sai:f3:description:1",
+            "SWC-124",
+            "audit:dapphub:f3:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Balancer single-token deposit and withdrawal methods disagree on where amount arguments go. Callers might put a slippage bound in the wrong slot.",
+      "relevant_ids": [
+        "audit:balancer:f3:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.16666666666666666,
+          "latency_ms": 59.73389999962819,
+          "top_ids": [
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f9:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f10:description:1",
+            "audit:balancer:f3:description:1",
+            "audit:maker-sai:f12:recommendation:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:balancer:f4:recommendation:1",
+            "audit:balancer:f8:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 2.2461999997176463,
+          "top_ids": [
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:maker-mcd:f11:recommendation:1",
+            "SWC-119",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f1:recommendation:1",
+            "audit:balancer:f12:description:1",
+            "audit:uniswap-v3:f3:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.14285714285714285,
+          "latency_ms": 62.10749999991094,
+          "top_ids": [
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f8:recommendation:1",
+            "audit:balancer:f3:description:1",
+            "audit:balancer:f12:description:1",
+            "audit:uniswap-v3:f3:description:1",
+            "audit:balancer:f9:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.1111111111111111,
+          "latency_ms": 1518.5809999984485,
+          "top_ids": [
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f8:description:1",
+            "audit:balancer:f10:description:1",
+            "audit:balancer:f8:recommendation:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f1:recommendation:1",
+            "audit:balancer:f3:description:1",
+            "audit:balancer:f9:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The Balancer pool share token accepts a zero recipient on a regular transfer, which can strand shares without reducing supply.",
+      "relevant_ids": [
+        "audit:balancer:f5:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 58.535600001050625,
+          "top_ids": [
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f7:description:1",
+            "audit:balancer:f9:description:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:set-protocol:f8:description:2",
+            "audit:balancer:f1:description:1",
+            "audit:uniswap-v3:f8:recommendation:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:balancer:f4:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1.8970999990415294,
+          "top_ids": [
+            "audit:balancer:f13:description:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:uniswap-v3:f8:description:1",
+            "audit:uniswap-v3:f8:recommendation:1",
+            "audit:uniswap-v3:f5:description:1",
+            "audit:maker-mcd:f8:description:1",
+            "audit:set-protocol:f5:description:1",
+            "audit:maker-sai:f1:description:1",
+            "audit:compound-2:f19:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 60.539000000062515,
+          "top_ids": [
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:uniswap-v3:f8:recommendation:1",
+            "audit:balancer:f11:description:1",
+            "audit:uniswap-v3:f8:description:1",
+            "audit:balancer:f13:description:1",
+            "audit:uniswap-v3:f9:description:1",
+            "audit:balancer:f1:description:1",
+            "audit:balancer:f4:description:1",
+            "audit:balancer:f14:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 1472.9672000012215,
+          "top_ids": [
+            "audit:uniswap-v3:f5:description:1",
+            "audit:balancer:f7:description:1",
+            "audit:balancer:f11:description:1",
+            "audit:balancer:f13:description:1",
+            "audit:set-protocol:f8:description:2",
+            "audit:uniswap-v3:f8:description:1",
+            "audit:balancer:f9:description:1",
+            "audit:balancer:f10:description:1",
+            "audit:balancer:f9:recommendation:1",
+            "audit:balancer:f14:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Can an Aave borrower move to a stable rate for a reserve that has disabled it?",
+      "relevant_ids": [
+        "audit:aave:f15:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 60.52409999938391,
+          "top_ids": [
+            "audit:aave:f15:description:1",
+            "audit:aave:f9:description:1",
+            "audit:aave:f15:recommendation:1",
+            "audit:aave:f2:description:1",
+            "audit:aave:f13:description:2",
+            "audit:aave:f10:description:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:maker-mcd:f7:description:1",
+            "audit:aave:f6:description:1",
+            "audit:aave:f5:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.2,
+          "latency_ms": 1.6773000006651273,
+          "top_ids": [
+            "audit:aave:f14:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "audit:aave:f15:recommendation:1",
+            "audit:aave:f5:description:1",
+            "audit:aave:f15:description:1",
+            "audit:aave:f9:description:1",
+            "audit:aave:f14:recommendation:1",
+            "audit:aave:f1:description:1",
+            "audit:maker-mcd:f1:recommendation:1",
+            "audit:maker-mcd:f7:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 62.31630000002042,
+          "top_ids": [
+            "audit:aave:f15:description:1",
+            "audit:aave:f15:recommendation:1",
+            "audit:aave:f9:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "audit:aave:f5:description:1",
+            "audit:maker-mcd:f7:recommendation:1",
+            "audit:aave:f13:description:1",
+            "audit:aave:f14:description:1",
+            "audit:aave:f2:description:1",
+            "audit:aave:f13:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1411.6766000006464,
+          "top_ids": [
+            "audit:aave:f9:description:1",
+            "audit:aave:f15:description:1",
+            "audit:aave:f15:recommendation:1",
+            "audit:aave:f5:description:1",
+            "audit:aave:f2:description:1",
+            "audit:aave:f10:description:1",
+            "audit:aave:f13:description:1",
+            "audit:aave:f1:description:1",
+            "audit:aave:f6:description:1",
+            "audit:aave:f14:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "The Compound admin can switch lending markets to a new pricing address without checking that it works as an oracle.",
+      "relevant_ids": [
+        "audit:compound-3:f26:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 57.18609999894397,
+          "top_ids": [
+            "audit:aave:f15:description:1",
+            "audit:compound-3:f26:description:1",
+            "audit:aave:f3:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:compound-3:f26:description:2",
+            "audit:aave:f3:recommendation:1",
+            "audit:compound-3:f26:recommendation:1",
+            "audit:compound-2:f21:description:1",
+            "audit:aave:f15:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.9589000003179535,
+          "top_ids": [
+            "audit:compound-3:f26:description:1",
+            "SWC-135",
+            "audit:compound-2:f18:description:1",
+            "audit:compound-3:f26:description:2",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f21:description:1",
+            "audit:compound-2:f19:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "SWC-120",
+            "audit:compound-3:f25:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 59.24380000033125,
+          "top_ids": [
+            "audit:compound-3:f26:description:1",
+            "audit:compound-2:f18:description:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-3:f26:description:2",
+            "audit:compound-2:f21:description:1",
+            "audit:compound-2:f19:description:1",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:balancer:f6:recommendation:1",
+            "audit:aave:f15:description:1",
+            "SWC-135"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 1294.6807999996963,
+          "top_ids": [
+            "audit:compound-2:f18:description:1",
+            "audit:compound-3:f26:description:1",
+            "audit:compound-3:f26:description:2",
+            "audit:compound-3:f25:description:1",
+            "audit:compound-3:f26:recommendation:1",
+            "audit:compound-2:f18:recommendation:1",
+            "audit:compound-2:f22:description:1",
+            "audit:compound-2:f21:description:1",
+            "audit:compound-2:f23:recommendation:1",
+            "audit:aave:f15:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Canceling a GovernorAlpha proposal before queuing it still sends every action to the timelock's cancel function.",
+      "relevant_ids": [
+        "audit:compound-governance:f3:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 47.21869999957562,
+          "top_ids": [
+            "audit:compound-governance:f3:description:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:compound-governance:f1:description:1",
+            "audit:compound-governance:f1:recommendation:1",
+            "audit:compound-governance:f2:description:1",
+            "audit:set-protocol:f4:description:1",
+            "audit:dapphub:f6:description:1",
+            "SWC-107",
+            "audit:aave:f14:description:1",
+            "audit:dapphub:f6:description:2"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.4632000002166023,
+          "top_ids": [
+            "audit:compound-governance:f3:description:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:compound-governance:f1:description:1",
+            "SWC-114",
+            "audit:compound-governance:f1:recommendation:1",
+            "audit:set-protocol:f7:description:1",
+            "audit:maker-mcd:f8:description:1",
+            "audit:set-protocol:f5:description:1",
+            "SWC-135",
+            "audit:set-protocol:f13:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 48.76759999933711,
+          "top_ids": [
+            "audit:compound-governance:f3:description:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:compound-governance:f1:description:1",
+            "audit:compound-governance:f1:recommendation:1",
+            "audit:dapphub:f6:description:1",
+            "SWC-107",
+            "audit:dapphub:f7:description:1",
+            "SWC-114",
+            "audit:compound-governance:f2:description:1",
+            "audit:set-protocol:f4:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1292.4462999999378,
+          "top_ids": [
+            "audit:compound-governance:f3:description:1",
+            "audit:compound-governance:f3:recommendation:1",
+            "audit:compound-governance:f1:description:1",
+            "audit:compound-governance:f1:recommendation:1",
+            "audit:set-protocol:f4:description:1",
+            "audit:compound-governance:f2:description:1",
+            "audit:set-protocol:f4:recommendation:1",
+            "audit:set-protocol:f13:description:1",
+            "audit:dapphub:f6:description:1",
+            "audit:dapphub:f7:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "In Multi-Collateral Dai, a typo in a selector supplied to file appears to succeed without updating configuration.",
+      "relevant_ids": [
+        "audit:maker-mcd:f11:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 0.0,
+          "mrr@10": 0.0,
+          "latency_ms": 48.760699999547796,
+          "top_ids": [
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-sai:f8:recommendation:1",
+            "audit:maker-mcd:f7:recommendation:1",
+            "audit:compound-3:f27:description:1",
+            "audit:maker-sai:f3:recommendation:1",
+            "audit:aave:f2:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:aave:f9:description:1",
+            "audit:maker-sai:f10:description:2",
+            "SWC-129"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.6443999993498437,
+          "top_ids": [
+            "audit:maker-mcd:f11:description:1",
+            "audit:maker-mcd:f12:description:1",
+            "audit:maker-mcd:f1:description:1",
+            "audit:maker-mcd:f14:description:1",
+            "audit:maker-mcd:f12:recommendation:1",
+            "audit:maker-mcd:f5:description:1",
+            "audit:maker-mcd:f9:recommendation:1",
+            "SWC-129",
+            "audit:compound-2:f21:recommendation:1",
+            "audit:aave:f4:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 50.49499999950058,
+          "top_ids": [
+            "audit:maker-mcd:f7:recommendation:1",
+            "SWC-129",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-mcd:f11:description:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-mcd:f12:description:1",
+            "audit:maker-sai:f8:recommendation:1",
+            "audit:maker-mcd:f1:description:1",
+            "audit:compound-3:f27:description:1",
+            "audit:maker-mcd:f14:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1249.0311999990809,
+          "top_ids": [
+            "audit:maker-mcd:f11:description:1",
+            "SWC-129",
+            "audit:maker-mcd:f14:description:1",
+            "audit:maker-mcd:f9:description:1",
+            "audit:maker-mcd:f1:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-mcd:f7:recommendation:1",
+            "audit:aave:f4:recommendation:1",
+            "audit:maker-mcd:f9:recommendation:1",
+            "audit:aave:f2:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Sai accepts an unchecked tax configuration. Could an invalid rate leave the system in a bad state?",
+      "relevant_ids": [
+        "audit:maker-sai:f9:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 48.349999999118154,
+          "top_ids": [
+            "audit:maker-sai:f9:description:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-sai:f10:description:1",
+            "audit:maker-sai:f5:description:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-sai:f10:recommendation:1",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-sai:f10:description:2"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.3859000009688316,
+          "top_ids": [
+            "audit:maker-sai:f9:description:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:aave:f9:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-sai:f12:description:1",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:maker-mcd:f13:description:1",
+            "audit:maker-sai:f5:recommendation:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-sai:f5:description:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 49.81640000005427,
+          "top_ids": [
+            "audit:maker-sai:f9:description:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-sai:f12:description:1",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-sai:f5:description:1",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:maker-sai:f10:description:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-sai:f5:recommendation:1",
+            "audit:maker-sai:f3:description:2"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 905.8097999986785,
+          "top_ids": [
+            "audit:maker-sai:f9:description:1",
+            "audit:maker-sai:f9:description:2",
+            "audit:maker-sai:f5:description:2",
+            "audit:maker-sai:f5:description:1",
+            "audit:maker-sai:f5:recommendation:1",
+            "audit:maker-sai:f12:description:1",
+            "audit:aave:f9:description:1",
+            "audit:maker-sai:f9:recommendation:1",
+            "audit:maker-sai:f11:description:1",
+            "audit:maker-sai:f3:description:2"
+          ]
+        }
+      }
+    },
+    {
+      "query": "Can a SetToken include its own address in the basket? Issuance might depend on the token being issued.",
+      "relevant_ids": [
+        "audit:set-protocol:f2:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 58.45399999998335,
+          "top_ids": [
+            "audit:set-protocol:f2:description:1",
+            "audit:set-protocol:f2:recommendation:1",
+            "audit:set-protocol:f3:description:1",
+            "audit:balancer:f4:description:1",
+            "audit:aave:f3:recommendation:1",
+            "audit:set-protocol:f3:recommendation:1",
+            "audit:balancer:f3:description:1",
+            "audit:balancer:f6:description:1",
+            "audit:compound-3:f25:description:2",
+            "audit:aave:f4:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 3.3280000006925547,
+          "top_ids": [
+            "audit:set-protocol:f2:description:1",
+            "audit:set-protocol:f3:description:1",
+            "audit:set-protocol:f11:description:1",
+            "audit:set-protocol:f3:recommendation:1",
+            "SWC-132",
+            "audit:balancer:f4:recommendation:1",
+            "audit:uniswap-v3:f3:description:1",
+            "audit:set-protocol:f2:recommendation:1",
+            "audit:set-protocol:f13:description:1",
+            "SWC-117"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 61.97280000014871,
+          "top_ids": [
+            "audit:set-protocol:f2:description:1",
+            "audit:set-protocol:f3:description:1",
+            "audit:set-protocol:f2:recommendation:1",
+            "audit:set-protocol:f3:recommendation:1",
+            "audit:balancer:f4:recommendation:1",
+            "audit:balancer:f3:description:1",
+            "audit:set-protocol:f11:description:1",
+            "audit:balancer:f4:description:1",
+            "SWC-132",
+            "audit:aave:f3:recommendation:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1350.0837000010506,
+          "top_ids": [
+            "audit:set-protocol:f2:description:1",
+            "audit:set-protocol:f3:description:1",
+            "audit:set-protocol:f3:recommendation:1",
+            "audit:set-protocol:f2:recommendation:1",
+            "audit:balancer:f4:description:1",
+            "audit:aave:f12:description:1",
+            "audit:compound-3:f25:description:2",
+            "SWC-114",
+            "audit:aave:f3:recommendation:1",
+            "audit:set-protocol:f11:description:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "One DappHub adapter seems to pass two arguments in the wrong order, so the intended function cannot complete.",
+      "relevant_ids": [
+        "audit:dapphub:f7:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 0.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.25,
+          "latency_ms": 59.702099999412894,
+          "top_ids": [
+            "audit:balancer:f3:description:1",
+            "audit:dapphub:f11:description:1",
+            "audit:dapphub:f7:recommendation:1",
+            "audit:dapphub:f7:description:1",
+            "audit:aave:f3:description:1",
+            "audit:dapphub:f3:description:1",
+            "SWC-133",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:set-protocol:f13:description:1",
+            "audit:balancer:f3:recommendation:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.3333333333333333,
+          "latency_ms": 1.7385000010108342,
+          "top_ids": [
+            "SWC-133",
+            "SWC-125",
+            "audit:dapphub:f7:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:dapphub:f7:recommendation:1",
+            "audit:dapphub:f10:recommendation:1",
+            "SWC-105",
+            "SWC-135",
+            "audit:set-protocol:f17:description:1",
+            "SWC-103"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 61.557400000310736,
+          "top_ids": [
+            "audit:dapphub:f7:description:1",
+            "SWC-133",
+            "audit:dapphub:f7:recommendation:1",
+            "SWC-125",
+            "audit:set-protocol:f17:description:1",
+            "audit:dapphub:f9:description:1",
+            "audit:balancer:f3:description:1",
+            "audit:dapphub:f11:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:aave:f3:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1070.3639999992447,
+          "top_ids": [
+            "audit:dapphub:f7:description:1",
+            "audit:dapphub:f7:recommendation:1",
+            "audit:dapphub:f9:description:1",
+            "SWC-133",
+            "audit:balancer:f3:description:1",
+            "SWC-135",
+            "audit:dapphub:f3:description:1",
+            "audit:compound-2:f22:recommendation:1",
+            "audit:set-protocol:f17:description:1",
+            "audit:dapphub:f3:recommendation:1"
+          ]
+        }
+      }
+    },
+    {
+      "query": "An ownership event can attribute an update to the wrong account if its owner argument has not been validated.",
+      "relevant_ids": [
+        "audit:uniswap-v3:f2:description:1"
+      ],
+      "results": {
+        "dense": {
+          "recall@1": 0.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 0.5,
+          "latency_ms": 45.840400000088266,
+          "top_ids": [
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:uniswap-v3:f2:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:balancer:f11:recommendation:1",
+            "audit:compound-3:f26:description:2",
+            "audit:aave:f2:description:1",
+            "audit:compound-2:f15:description:1",
+            "audit:maker-sai:f12:description:2",
+            "audit:balancer:f11:description:1"
+          ]
+        },
+        "bm25": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1.6993000008369563,
+          "top_ids": [
+            "audit:uniswap-v3:f2:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:dapphub:f3:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:set-protocol:f13:description:1",
+            "audit:uniswap-v3:f3:description:1",
+            "SWC-109",
+            "audit:maker-mcd:f6:description:1",
+            "audit:dapphub:f7:recommendation:1"
+          ]
+        },
+        "hybrid": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 47.633700000005774,
+          "top_ids": [
+            "audit:uniswap-v3:f2:description:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:dapphub:f3:recommendation:1",
+            "audit:set-protocol:f13:description:1",
+            "audit:balancer:f11:recommendation:1",
+            "audit:compound-3:f26:description:2",
+            "audit:aave:f2:description:1",
+            "audit:uniswap-v3:f3:description:1"
+          ]
+        },
+        "hybrid_rerank": {
+          "recall@1": 1.0,
+          "recall@3": 1.0,
+          "recall@5": 1.0,
+          "mrr@10": 1.0,
+          "latency_ms": 1283.894700000019,
+          "top_ids": [
+            "audit:uniswap-v3:f2:description:1",
+            "audit:uniswap-v3:f2:recommendation:1",
+            "audit:uniswap-v3:f1:description:1",
+            "audit:uniswap-v3:f1:recommendation:1",
+            "audit:dapphub:f3:recommendation:1",
+            "SWC-129",
+            "audit:aave:f2:description:1",
+            "audit:compound-3:f26:description:2",
+            "audit:maker-sai:f12:description:2",
+            "audit:dapphub:f7:recommendation:1"
+          ]
+        }
+      }
+    }
+  ]
+}

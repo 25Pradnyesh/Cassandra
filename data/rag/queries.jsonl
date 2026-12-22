@@ -1,0 +1,47 @@
+{"query":"Can callers invoke this administrative helper in our Solidity 0.4 contract? It has no visibility modifier.","relevant_ids":["SWC-100"]}
+{"query":"When this old token subtracts a larger debit from a small unsigned balance, the resulting balance becomes huge.","relevant_ids":["SWC-101"]}
+{"query":"The build still uses a solc binary from years ago with known code generation bugs.","relevant_ids":["SWC-102"]}
+{"query":"Source accepts any compiler from 0.6 to 0.9 despite deployment having been tested with a single build.","relevant_ids":["SWC-103"]}
+{"query":"The bridge marks a payout complete even when the recipient's low-level call returns false.","relevant_ids":["SWC-104"]}
+{"query":"There is no caller or balance check on the entry point that releases the treasury's ETH.","relevant_ids":["SWC-105"]}
+{"query":"The legacy treasury has an entry point that destroys the contract without checking a role.","relevant_ids":["SWC-106"]}
+{"query":"The recipient gets control of a payout before its credit is cleared. Its callback may still see the old credit.","relevant_ids":["SWC-107"]}
+{"query":"Our storage declarations omit visibility. Which fields should be intentionally accessible to subclasses?","relevant_ids":["SWC-108"]}
+{"query":"On a pre-0.5 compiler, a local storage struct is declared without assignment and then updated.","relevant_ids":["SWC-109"]}
+{"query":"An assert meant for an impossible state can fail for an ordinary external input.","relevant_ids":["SWC-110"]}
+{"query":"The legacy source uses sha3 and throw. They appear to have been superseded by other language features.","relevant_ids":["SWC-111"]}
+{"query":"A plugin runs in the controller's storage context even though its address comes from an unverified argument.","relevant_ids":["SWC-112"]}
+{"query":"One recipient refusing payment causes the entire settlement loop to revert for the other recipients.","relevant_ids":["SWC-113"]}
+{"query":"A pending purchase gets a different result depending on which other transaction the builder puts before it.","relevant_ids":["SWC-114"]}
+{"query":"The privileged path checks the account that started the transaction instead of checking the immediate message sender.","relevant_ids":["SWC-115"]}
+{"query":"The vesting deadline counts a fixed number of blocks as if each one always took the same amount of time.","relevant_ids":["SWC-116"]}
+{"query":"Could signature-based deduplication accept a second encoding of an approval we've already seen?","relevant_ids":["SWC-117"]}
+{"query":"We renamed an old-style Solidity contract but left the initialization method named after the old contract.","relevant_ids":["SWC-118"]}
+{"query":"A child contract defines a field of the same name as its parent. The inherited getter and child setter may use different slots.","relevant_ids":["SWC-119"]}
+{"query":"Winning raffle tickets are picked using data the current block exposes publicly.","relevant_ids":["SWC-120"]}
+{"query":"Withdrawal approvals have neither a consumed nonce nor a deployment identifier. Are they tied to one use and one contract?","relevant_ids":["SWC-121"]}
+{"query":"The approval check uses ecrecover but appears to accept its zero-address failure result.","relevant_ids":["SWC-122"]}
+{"query":"A public caller can submit arguments that fail a require. Is that an expected input precondition or a broken integration?","relevant_ids":["SWC-123"]}
+{"query":"Legacy Solidity allows caller-controlled array positions for writes with no effective bound. Other state slots could be affected.","relevant_ids":["SWC-124"]}
+{"query":"Two parent mixins override the same hook. The order of bases in the declaration seems to select the wrong implementation.","relevant_ids":["SWC-125"]}
+{"query":"A relayer may provide only enough gas for bookkeeping, so the inner user operation fails but its nonce is still consumed.","relevant_ids":["SWC-126"]}
+{"query":"An internal callable is modified as raw data in inline assembly. I want to verify that the later invocation stays within valid internal functions.","relevant_ids":["SWC-127"]}
+{"query":"Clearing an ever-growing list in a single transaction may eventually cost more gas than any block can fit.","relevant_ids":["SWC-128"]}
+{"query":"The payout counter uses =+ where the author appears to have meant +=. It resets when it should accumulate.","relevant_ids":["SWC-129"]}
+{"query":"A bidirectional Unicode marker in the source makes the approval line look different to a reviewer than it does to the compiler.","relevant_ids":["SWC-130"]}
+{"query":"A temporary fee amount is written but never read. Is that dead state or missing fee logic?","relevant_ids":["SWC-131"]}
+{"query":"The contract assumes that its actual ETH balance equals its internal balance, even though ETH might arrive outside deposits.","relevant_ids":["SWC-132"]}
+{"query":"We hash adjacent strings with packed encoding and no boundary markers. Different field splits can yield the same encoded input.","relevant_ids":["SWC-133"]}
+{"query":"ETH transfers rely on a fixed stipend. A change to opcode costs could stop payouts to some contract wallets.","relevant_ids":["SWC-134"]}
+{"query":"A line compares the paused flag to true and discards the result. It seems intended to update state.","relevant_ids":["SWC-135"]}
+{"query":"The secret answer is stored in a private Solidity field and the team expects outside observers to be unable to read it.","relevant_ids":["SWC-136"]}
+{"query":"Balancer single-token deposit and withdrawal methods disagree on where amount arguments go. Callers might put a slippage bound in the wrong slot.","relevant_ids":["audit:balancer:f3:description:1"]}
+{"query":"The Balancer pool share token accepts a zero recipient on a regular transfer, which can strand shares without reducing supply.","relevant_ids":["audit:balancer:f5:description:1"]}
+{"query":"Can an Aave borrower move to a stable rate for a reserve that has disabled it?","relevant_ids":["audit:aave:f15:description:1"]}
+{"query":"The Compound admin can switch lending markets to a new pricing address without checking that it works as an oracle.","relevant_ids":["audit:compound-3:f26:description:1"]}
+{"query":"Canceling a GovernorAlpha proposal before queuing it still sends every action to the timelock's cancel function.","relevant_ids":["audit:compound-governance:f3:description:1"]}
+{"query":"In Multi-Collateral Dai, a typo in a selector supplied to file appears to succeed without updating configuration.","relevant_ids":["audit:maker-mcd:f11:description:1"]}
+{"query":"Sai accepts an unchecked tax configuration. Could an invalid rate leave the system in a bad state?","relevant_ids":["audit:maker-sai:f9:description:1"]}
+{"query":"Can a SetToken include its own address in the basket? Issuance might depend on the token being issued.","relevant_ids":["audit:set-protocol:f2:description:1"]}
+{"query":"One DappHub adapter seems to pass two arguments in the wrong order, so the intended function cannot complete.","relevant_ids":["audit:dapphub:f7:description:1"]}
+{"query":"An ownership event can attribute an update to the wrong account if its owner argument has not been validated.","relevant_ids":["audit:uniswap-v3:f2:description:1"]}
