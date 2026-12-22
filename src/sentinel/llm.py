@@ -9,6 +9,12 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
+# Tools the auditor never needs. Without a shell, text inside a contract cannot make the model
+# touch this machine; it also cuts the fixed prompt overhead.
+DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "browser_use_external",
+            "in_app_browser", "computer_use", "image_generation", "multi_agent", "goals",
+            "code_mode_host", "tool_suggest", "sleep_tool", "hooks", "shell_snapshot"]
+
 
 class Usage(BaseModel):
     input_tokens: int = 0
@@ -24,11 +30,13 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float = 240) -
     for node in [schema, *schema.get("$defs", {}).values()]:
         if node.get("type") == "object":
             node["additionalProperties"] = False
-    # Contract source is untrusted: empty working dir, read-only sandbox, no saved session.
+    # Contract source is untrusted: empty working dir, no tools, no saved session.
     with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
         schema_file, answer = Path(tmp, "schema.json"), Path(tmp, "answer.json")
         schema_file.write_text(json.dumps(schema), encoding="utf-8")
         cmd = [exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
+               "--ignore-user-config", "--ignore-rules", *(f"--disable={f}" for f in DISABLED),
+               "-c", 'web_search="disabled"',
                "-C", tmp, "-m", os.getenv("SENTINEL_MODEL", "gpt-6.2-sol"),
                "-c", f'model_reasoning_effort="{os.getenv("SENTINEL_EFFORT", "medium")}"',
                "--output-schema", str(schema_file), "-o", str(answer), "-"]

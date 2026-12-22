@@ -1,0 +1,36 @@
+"""uv run python -m sentinel.agents contract.sol [--break worker=N]"""
+
+import argparse
+from pathlib import Path
+
+from sentinel.agents.graph import WORKERS, audit
+
+p = argparse.ArgumentParser()
+p.add_argument("path", type=Path)
+p.add_argument("--break", dest="chaos", action="append", default=[], metavar="WORKER=N",
+               help=f"make a worker's first N attempts fail; workers: {', '.join(WORKERS)}")
+p.add_argument("--json", action="store_true")
+args = p.parse_args()
+chaos = {}
+for item in args.chaos:
+    name, _, n = item.partition("=")
+    if name not in WORKERS or not n.isdigit():
+        p.error(f"bad --break value: {item}")
+    chaos[name] = int(n)
+
+report = audit(args.path, chaos)
+if args.json:
+    print(report.model_dump_json(indent=2))
+else:
+    kept = [f for f in report.findings if f.status != "rejected"]
+    print(f"{report.target}: {len(kept)} findings, {len(report.findings) - len(kept)} rejected, "
+          f"{report.seconds:.0f}s, {report.input_tokens}+{report.output_tokens} tokens\n")
+    for f in kept:
+        print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
+              f"lines {f.lines}: {f.title}")
+    print("\nCoverage")
+    for c in report.coverage:
+        state = "checked" if c.checked else "NOT CHECKED"
+        print(f"  {c.surface:<26}{state:<12}{len(c.functions)} functions  {c.reason}")
+    if report.error:
+        print(f"\nERROR: {report.error}")
