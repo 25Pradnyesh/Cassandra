@@ -1,3 +1,5 @@
+from types import SimpleNamespace
+
 import pytest
 
 from sentinel.agents import graph
@@ -25,6 +27,12 @@ def vault(tmp_path, monkeypatch):
     path = tmp_path / "Vault.sol"
     path.write_text(VAULT)
     monkeypatch.setattr(graph, "complete", fake_llm())
+
+    async def slither(path):
+        return {"ok": True, "findings": []}
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    monkeypatch.setattr("sentinel.rag.search", lambda q, k, rerank: [SimpleNamespace(id="SWC-107")])
     return path
 
 
@@ -99,3 +107,20 @@ def test_judge_runs_once_after_late_failure(vault, monkeypatch):
 def test_every_worker_dead(vault):
     r = graph.audit(vault, dict.fromkeys(graph.WORKERS, 9))
     assert unchecked(r) == set(graph.BugClass) - {"other"} and r.findings == []
+
+
+def test_slither_and_rag_down(vault, monkeypatch):
+    async def slither(path):
+        return {"ok": False, "message": "no solc"}
+
+    def search(*args, **kwargs):
+        raise RuntimeError("no index")
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    monkeypatch.setattr("sentinel.rag.search", search)
+    r = graph.audit(vault)
+    assert unchecked(r) == {"slither", "references"} and len(r.findings) == 2
+
+
+def test_citations(vault):
+    assert graph.audit(vault).findings[0].references == ["SWC-107"]

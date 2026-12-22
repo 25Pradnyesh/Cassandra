@@ -9,7 +9,7 @@ dependencies = ["pydantic>=2"]
 evals = ["slither-analyzer", "solc-select", "wandb"]
 mcp = ["mcp", "slither-analyzer", "solc-select"]
 rag = ["qdrant-client", "sentence-transformers", "rank-bm25", "pypdf"]
-agents = ["langgraph"]
+agents = ["langgraph", "sentinel[mcp,rag]"]
 
 [dependency-groups]
 dev = ["pytest"]

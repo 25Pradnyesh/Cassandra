@@ -2329,6 +2329,13 @@ dependencies = [
 [package.optional-dependencies]
 agents = [
     { name = "langgraph" },
+    { name = "mcp" },
+    { name = "pypdf" },
+    { name = "qdrant-client" },
+    { name = "rank-bm25" },
+    { name = "sentence-transformers" },
+    { name = "slither-analyzer" },
+    { name = "solc-select" },
 ]
 evals = [
     { name = "slither-analyzer" },
@@ -2361,6 +2368,7 @@ requires-dist = [
     { name = "qdrant-client", marker = "extra == 'rag'" },
     { name = "rank-bm25", marker = "extra == 'rag'" },
     { name = "sentence-transformers", marker = "extra == 'rag'" },
+    { name = "sentinel", extras = ["mcp", "rag"], marker = "extra == 'agents'" },
     { name = "slither-analyzer", marker = "extra == 'evals'" },
     { name = "slither-analyzer", marker = "extra == 'mcp'" },
     { name = "solc-select", marker = "extra == 'evals'" },

@@ -28,6 +28,7 @@ else:
     for f in kept:
         print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
               f"lines {f.lines}: {f.title}")
+        print(f"    similar: {', '.join(f.references) or 'none'}")
     print("\nCoverage")
     for c in report.coverage:
         state = "checked" if c.checked else "NOT CHECKED"

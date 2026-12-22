@@ -1,17 +1,22 @@
-"""Planner -> parallel bug-class workers -> judge.
+"""Slither -> planner -> parallel bug-class workers -> judge -> citations.
 
 A worker that keeps failing never disappears: its bug classes end up in the report as NOT checked.
 """
 
+import json
 import operator
 import re
+import sys
 import time
 from pathlib import Path
 from typing import Annotated, TypedDict
 
+import anyio
 from langgraph.errors import NodeError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, RetryPolicy, Send
+from mcp.client.session import ClientSession
+from mcp.client.stdio import StdioServerParameters, stdio_client
 from pydantic import BaseModel
 
 from sentinel.llm import Usage, complete
@@ -68,7 +73,9 @@ class Judgement(BaseModel):
 
 # --- graph state ---
 class State(TypedDict):
+    path: str
     source: str
+    hints: str  # Slither detector output
     functions: list[str]
     chaos: dict[str, int]  # failure demo: worker -> number of attempts to break
     plan: list[Assignment]
@@ -81,6 +88,7 @@ class State(TypedDict):
 class WorkerInput(TypedDict):
     source: str
     functions: list[str]
+    hints: str
     assignment: Assignment
     chaos: dict[str, int]
 
@@ -105,6 +113,29 @@ def list_functions(source: str) -> list[str]:
 
 def numbered(source: str) -> str:
     return "\n".join(f"{i}: {line}" for i, line in enumerate(source.splitlines(), 1))
+
+
+async def _slither_over_mcp(path: Path) -> dict:
+    server = StdioServerParameters(command=sys.executable,
+                                   args=["-m", "sentinel.mcp_server", str(path.parent)])
+    async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
+        await session.initialize()
+        result = await session.call_tool("slither", {"path": path.name})
+        return json.loads(result.content[0].text)
+
+
+def static_analysis(state: State) -> dict:
+    result = anyio.run(_slither_over_mcp, Path(state["path"]).resolve())
+    if not result["ok"]:
+        raise RuntimeError(result["message"])
+    return {"hints": "\n".join(
+        f"- {f['check']} ({f['impact']}) in {f['function']} lines {f['lines'][:10]}"
+        for f in result["findings"] if f["impact"] in ("High", "Medium", "Low"))[:6000]}
+
+
+def static_failed(state: State, error: NodeError) -> Command:
+    return Command(goto="planner", update={"hints": "", "coverage": [Coverage(
+        surface="slither", checked=False, reason=f"static analysis failed: {error.error}"[:300])]})
 
 
 def planner(state: State) -> dict:
@@ -133,7 +164,7 @@ def plan_everything(state: State, error: NodeError) -> Command:
 
 def dispatch(state: State) -> list[Send]:
     return [Send("worker", {"source": state["source"], "functions": state["functions"],
-                            "assignment": a, "chaos": state["chaos"]}) for a in state["plan"]]
+                            "hints": state["hints"], "assignment": a, "chaos": state["chaos"]}) for a in state["plan"]]
 
 
 def worker(state: WorkerInput) -> dict:
@@ -150,6 +181,7 @@ def worker(state: WorkerInput) -> dict:
         "No findings is a valid answer. `function` must be one of the names above, `lines` are the "
         "numbered lines of the flaw, `severity` is high, medium or low, `confidence` is 0 to 1. "
         "In `functions_checked` list only functions you really analysed.\n"
+        f"Slither hints, often false alarms, verify each yourself:\n{state['hints'] or 'none'}\n"
         + UNTRUSTED.format(numbered(state["source"])))
     result, usage = complete(prompt, WorkerResult)
     total = len(state["source"].splitlines())
@@ -201,22 +233,42 @@ def judge(state: State) -> dict:
     return {"findings": findings, "usage": [usage]}
 
 
-def judge_failed(state: State, error: NodeError) -> dict:
-    return {"findings": state["raw"], "coverage": [Coverage(
-        surface="judge", checked=False, reason=f"findings not reviewed: {error.error}"[:300])]}
+def judge_failed(state: State, error: NodeError) -> Command:
+    return Command(goto="cite", update={"findings": state["raw"], "coverage": [Coverage(
+        surface="judge", checked=False, reason=f"findings not reviewed: {error.error}"[:300])]})
+
+
+def cite(state: State) -> dict:
+    """Attach similar past bugs. No re-ranker: 20x slower for no measured gain (rag/README.md)."""
+    findings = [f.model_copy() for f in state["findings"]]
+    kept = [f for f in findings if f.status != "rejected"]
+    if kept:
+        from sentinel.rag import search  # loads the embedding model
+        for f in kept:
+            f.references = [h.id for h in search(f"{f.bug_class}: {f.title}", k=3, rerank=False)]
+    return {"findings": findings}
+
+
+def cite_failed(state: State, error: NodeError) -> dict:
+    return {"coverage": [Coverage(
+        surface="references", checked=False, reason=f"no citations: {error.error}"[:300])]}
 
 
 def build():
     retry = RetryPolicy(max_attempts=2, initial_interval=1, retry_on=Exception)
     g = StateGraph(State)
+    g.add_node("static", static_analysis, retry_policy=retry, error_handler=static_failed)
     g.add_node("planner", planner, retry_policy=retry, error_handler=plan_everything)
     g.add_node("worker", worker, retry_policy=retry, error_handler=worker_failed)
     # defer: wait for late failure handlers, so the judge runs once and after every worker
     g.add_node("judge", judge, defer=True, retry_policy=retry, error_handler=judge_failed)
-    g.add_edge(START, "planner")
+    g.add_node("cite", cite, retry_policy=retry, error_handler=cite_failed)
+    g.add_edge(START, "static")
+    g.add_edge("static", "planner")
     g.add_conditional_edges("planner", dispatch, ["worker"])
     g.add_edge("worker", "judge")
-    g.add_edge("judge", END)
+    g.add_edge("judge", "cite")
+    g.add_edge("cite", END)
     return g.compile()
 
 
@@ -228,8 +280,8 @@ def audit(path: Path, chaos: dict[str, int] | None = None) -> Report:
             Coverage(surface=c, checked=False, reason="no functions found") for c in BugClass
             if c != BugClass.OTHER])
     start = time.perf_counter()
-    out = build().invoke({"source": source, "functions": functions, "chaos": dict(chaos or {}),
-                          "raw": [], "coverage": [], "usage": []})
+    out = build().invoke({"path": str(path), "source": source, "functions": functions, "chaos": dict(chaos or {}), "raw": [],
+                          "coverage": [], "usage": []})
     return Report(target=str(path), findings=out["findings"], coverage=out["coverage"],
                   input_tokens=sum(u.input_tokens for u in out["usage"]),
                   output_tokens=sum(u.output_tokens for u in out["usage"]),
