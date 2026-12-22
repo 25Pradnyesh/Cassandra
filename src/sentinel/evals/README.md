@@ -87,3 +87,32 @@ from any dataset), each a safe counterpart of one class with its safety argument
 which is stripped like any comment. They count as clean for the classes in `BugClass`, by construction
 and one author's review, not by proof or outside audit. They use Solidity 0.4 like the buggy files,
 so the version is no hint. They are small, so the rate says little about large projects.
+
+## Proof of checking
+
+`uv run python -m sentinel.evals.proof` (30 model calls, about 420k tokens, 90 s).
+
+A worker may only call a function checked if it quotes a full line from inside its body, and plain code
+finds that quote at that line of the original file. Otherwise the report says NOT PROVEN. The test
+silently damages the source on its way to one worker (3 dev contracts, 26 functions, one worker each,
+gpt-6.2-sol at medium effort, one run, 2026-12-22) and counts lost functions still reported as checked:
+
+| Damage | Lost | Agent's word | Verified quotes |
+|---|---|---|---|
+| second half cut off | 14 | 0 | 0 |
+| body replaced by `// ...` | 10 | 7 | 0 |
+| body emptied | 10 | 10 | 0 |
+| only the first body line kept | 10 | 10 | 6 |
+| **total** | **44** | **27** | **6** |
+| healthy code wrongly doubted | 0 of 26 | 0 | 0 |
+
+- Most of the gain comes from asking: with the quote rule in the prompt, agents claimed 10 of the 44.
+  The check in code then stopped 4 of those 10.
+- Partial loss gets through, because the agent can quote the line that survived.
+- A real quote shows the agent had the line, not that its reasoning is right. This is not a bug-finding score.
+- The damage is artificial and the same 26 functions are reused, so the 44 are not independent.
+- A harness that compares what it sent with the file would catch this damage without a model. Quotes
+  also cover loss after that point, which this test does not measure.
+- Related work: Plamen records the guard behind a "safe" verdict and fuzzes it; Code-Augur
+  (arXiv 2606.18619) turns such assumptions into assertions; Cisco's Foundry checks quotes for
+  the bugs it reports.

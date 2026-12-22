@@ -34,9 +34,18 @@ class Finding(BaseModel):
     poc_path: str | None = None
 
 
+class Evidence(BaseModel):
+    function: str
+    line: int
+    quote: str
+    why: str
+
+
 class Coverage(BaseModel):
     surface: str  # e.g. "reentrancy"
     checked: bool
+    claimed: bool = False  # the agent said it checked these, but its quotes are not in the file
+    evidence: list[Evidence] = []
     functions: list[str] = []
     reason: str = ""  # why it was not checked
 

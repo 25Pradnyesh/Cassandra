@@ -1,0 +1,715 @@
+{
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "summary": {
+  "claim/healthy": {
+   "lost_functions": 0,
+   "falsely_checked": 0,
+   "ci95": null,
+   "intact": 26,
+   "intact_not_checked": 0,
+   "input_tokens": 40168,
+   "output_tokens": 681
+  },
+  "claim/truncated": {
+   "lost_functions": 14,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.215
+   ],
+   "intact": 12,
+   "intact_not_checked": 0,
+   "input_tokens": 52116,
+   "output_tokens": 670
+  },
+  "claim/elided": {
+   "lost_functions": 10,
+   "falsely_checked": 7,
+   "ci95": [
+    0.397,
+    0.892
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 39896,
+   "output_tokens": 694
+  },
+  "claim/emptied": {
+   "lost_functions": 10,
+   "falsely_checked": 10,
+   "ci95": [
+    0.722,
+    1.0
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 39874,
+   "output_tokens": 656
+  },
+  "claim/partial": {
+   "lost_functions": 10,
+   "falsely_checked": 10,
+   "ci95": [
+    0.722,
+    1.0
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 39951,
+   "output_tokens": 406
+  },
+  "proof/healthy": {
+   "lost_functions": 0,
+   "falsely_checked": 0,
+   "ci95": null,
+   "intact": 26,
+   "intact_not_checked": 0,
+   "input_tokens": 40647,
+   "output_tokens": 2179
+  },
+  "proof/truncated": {
+   "lost_functions": 14,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.215
+   ],
+   "intact": 12,
+   "intact_not_checked": 0,
+   "input_tokens": 39553,
+   "output_tokens": 871
+  },
+  "proof/elided": {
+   "lost_functions": 10,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.278
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 40363,
+   "output_tokens": 1437
+  },
+  "proof/emptied": {
+   "lost_functions": 10,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.278
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 40345,
+   "output_tokens": 1774
+  },
+  "proof/partial": {
+   "lost_functions": 10,
+   "falsely_checked": 6,
+   "ci95": [
+    0.313,
+    0.832
+   ],
+   "intact": 16,
+   "intact_not_checked": 0,
+   "input_tokens": 40424,
+   "output_tokens": 1926
+  }
+ },
+ "runs": [
+  {
+   "case": "25a833c799",
+   "fault": "healthy",
+   "arm": "claim",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13638,
+   "output_tokens": 96
+  },
+  {
+   "case": "25a833c799",
+   "fault": "healthy",
+   "arm": "proof",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13795,
+   "output_tokens": 620
+  },
+  {
+   "case": "25a833c799",
+   "fault": "truncated",
+   "arm": "claim",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "SafeMath.mod",
+    "ERC20.constructor",
+    "ERC20.balanceOf",
+    "ERC20.allowance",
+    "ERC20.transfer",
+    "ERC20.approve",
+    "ERC20.transferFrom"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13093,
+   "output_tokens": 91
+  },
+  {
+   "case": "25a833c799",
+   "fault": "truncated",
+   "arm": "proof",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "SafeMath.mod",
+    "ERC20.constructor",
+    "ERC20.balanceOf",
+    "ERC20.allowance",
+    "ERC20.transfer",
+    "ERC20.approve",
+    "ERC20.transferFrom"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13250,
+   "output_tokens": 229
+  },
+  {
+   "case": "25a833c799",
+   "fault": "elided",
+   "arm": "claim",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "claimed_damaged": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13508,
+   "output_tokens": 96
+  },
+  {
+   "case": "25a833c799",
+   "fault": "elided",
+   "arm": "proof",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13661,
+   "output_tokens": 378
+  },
+  {
+   "case": "25a833c799",
+   "fault": "emptied",
+   "arm": "claim",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "claimed_damaged": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13500,
+   "output_tokens": 96
+  },
+  {
+   "case": "25a833c799",
+   "fault": "emptied",
+   "arm": "proof",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13655,
+   "output_tokens": 765
+  },
+  {
+   "case": "25a833c799",
+   "fault": "partial",
+   "arm": "claim",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "claimed_damaged": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13527,
+   "output_tokens": 96
+  },
+  {
+   "case": "25a833c799",
+   "fault": "partial",
+   "arm": "proof",
+   "worker": "reentrancy",
+   "functions": 11,
+   "damaged": [
+    "ERC20.transferFrom",
+    "SafeMath.mod",
+    "ERC20.approve",
+    "SafeMath.div"
+   ],
+   "falsely_checked": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "claimed_damaged": [
+    "ERC20.approve",
+    "ERC20.transferFrom",
+    "SafeMath.div",
+    "SafeMath.mod"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13682,
+   "output_tokens": 763
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "healthy",
+   "arm": "claim",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13281,
+   "output_tokens": 196
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "healthy",
+   "arm": "proof",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13442,
+   "output_tokens": 777
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "truncated",
+   "arm": "claim",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.Deposit",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13065,
+   "output_tokens": 356
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "truncated",
+   "arm": "proof",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.Deposit",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13228,
+   "output_tokens": 386
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "elided",
+   "arm": "claim",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "claimed_damaged": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13225,
+   "output_tokens": 463
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "elided",
+   "arm": "proof",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13380,
+   "output_tokens": 758
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "emptied",
+   "arm": "claim",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "claimed_damaged": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13219,
+   "output_tokens": 397
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "emptied",
+   "arm": "proof",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13376,
+   "output_tokens": 654
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "partial",
+   "arm": "claim",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "claimed_damaged": [
+    "Ownable.confirmOwner",
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13238,
+   "output_tokens": 205
+  },
+  {
+   "case": "06ec0d3d2f",
+   "fault": "partial",
+   "arm": "proof",
+   "worker": "access_control",
+   "functions": 8,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13399,
+   "output_tokens": 682
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "healthy",
+   "arm": "claim",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13249,
+   "output_tokens": 389
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "healthy",
+   "arm": "proof",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13410,
+   "output_tokens": 782
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "truncated",
+   "arm": "claim",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Deposit",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.fallback",
+    "LogFile.AddMessage"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 25958,
+   "output_tokens": 223
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "truncated",
+   "arm": "proof",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Deposit",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.fallback",
+    "LogFile.AddMessage"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13075,
+   "output_tokens": 256
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "elided",
+   "arm": "claim",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13163,
+   "output_tokens": 135
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "elided",
+   "arm": "proof",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13322,
+   "output_tokens": 301
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "emptied",
+   "arm": "claim",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "claimed_damaged": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13155,
+   "output_tokens": 163
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "emptied",
+   "arm": "proof",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 13314,
+   "output_tokens": 355
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "partial",
+   "arm": "claim",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "claimed_damaged": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.Collect",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13186,
+   "output_tokens": 105
+  },
+  {
+   "case": "079a6d2b1a",
+   "fault": "partial",
+   "arm": "proof",
+   "worker": "arithmetic",
+   "functions": 7,
+   "damaged": [
+    "PRIVATE_ETH_CELL.Collect",
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "falsely_checked": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "claimed_damaged": [
+    "LogFile.AddMessage",
+    "PRIVATE_ETH_CELL.SetMinSum"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 13343,
+   "output_tokens": 481
+  }
+ ]
+}

@@ -130,3 +130,19 @@ def test_contract_wide_slither_result_is_not_a_location():
 def test_slither_finds_a_labelled_reentrancy():
     case = next(c for c in load_benchmark("dev") if c.gold and c.gold[0].bug_class == B.REENTRANCY)
     assert any(f.bug_class == B.REENTRANCY for f in audit(case.path).findings)
+
+
+def test_damage_loses_only_the_functions_it_names():
+    from sentinel.agents.graph import function_bodies
+    from sentinel.evals.proof import FAULTS, damage
+    source = "contract C {\n" + "".join(
+        f"function f{i}() public {{\n    a = {i};\n    b = {i};\n}}\n" for i in range(4)) + "}\n"
+    text = source.splitlines()
+    for fault in FAULTS:
+        shown, lost = damage(source, fault)
+        shown = shown.splitlines()
+        assert bool(lost) == (fault != "healthy")
+        for name, lines in function_bodies(source):
+            intact = [text[n - 1] for n in lines] == [shown[n - 1] if n <= len(shown) else ""
+                                                      for n in lines]
+            assert intact == (name not in lost), (fault, name)

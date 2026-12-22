@@ -36,6 +36,12 @@ def vault(tmp_path, monkeypatch):
     return path
 
 
+def quotes(source):
+    text = source.splitlines()
+    return [graph.Evidence(function=name, line=lines[-1], quote=text[lines[-1] - 1], why="w")
+            for name, lines in graph.function_bodies(source)]
+
+
 def fake_llm(verdicts=(), broken=(), calls=None):
     def complete(prompt, output, timeout=0):
         if calls is not None:
@@ -48,8 +54,7 @@ def fake_llm(verdicts=(), broken=(), calls=None):
             return graph.Judgement(verdicts=list(verdicts)), Usage(input_tokens=1, output_tokens=1)
         bug = graph.RawFinding(function="Vault.withdraw", lines=[9, 999], bug_class="reentrancy",
                                severity="high", title="t", explanation="e", confidence=2)
-        return graph.WorkerResult(findings=[bug, bug], functions_checked=graph.list_functions(VAULT)
-                                  ), Usage(input_tokens=1, output_tokens=1)
+        return graph.WorkerResult(findings=[bug, bug], checks=quotes(VAULT)), Usage(input_tokens=1, output_tokens=1)
     return complete
 
 
@@ -124,3 +129,54 @@ def test_slither_and_rag_down(vault, monkeypatch):
 
 def test_citations(vault):
     assert graph.audit(vault).findings[0].references == ["SWC-107"]
+
+
+OVERLOADED = """contract C {
+    function a() external { x = 1; }  // note
+    function b(uint v)
+        external
+    {
+        x = 0;
+        x = v;
+    }
+    function a(uint v) external {
+        x = v;
+    }
+    function empty() external {}
+}
+"""
+
+
+def test_function_bodies_finds_code_lines():
+    assert graph.function_bodies(OVERLOADED) == [
+        ("C.a", [2]), ("C.b", [6, 7]), ("C.a", [10]), ("C.empty", [12])]
+
+
+def test_proof_needs_a_real_line_from_every_body():
+    def check(function, line, quote):
+        return graph.Evidence(function=function, line=line, quote=quote, why="")
+
+    def names(*checks):
+        return list(graph.proven(list(checks), OVERLOADED))
+
+    assert names(*quotes(OVERLOADED)) == ["C.a", "C.b", "C.empty"]
+    assert names(check("C.b", 7, " x  = v; ")) == ["C.b"]
+    assert names(check("C.a", 2, "function a() external { x = 1; }")) == []  # other body unproven
+    assert names(check("C.b", 7, "x = v")) == []  # part of a line
+    assert names(check("C.b", 10, "x = v;")) == []  # same text, but in another function
+    assert names(check("C.b", 3, "function b(uint v)")) == []  # header only
+    assert names(check("C.b", 999, "x = v;"), check("C.b", 7, "")) == []
+
+
+def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
+    def bluff(prompt, output, timeout=0):
+        result, usage = fake_llm()(prompt, output)
+        if output is graph.WorkerResult:
+            for c in result.checks:
+                if c.function == "Vault.withdraw":
+                    c.quote = "require(!locked);"
+        return result, usage
+
+    monkeypatch.setattr(graph, "complete", bluff)
+    gaps = [c for c in graph.audit(vault).coverage if not c.checked]
+    assert gaps and all(c.claimed and c.functions == ["Vault.withdraw"] for c in gaps)

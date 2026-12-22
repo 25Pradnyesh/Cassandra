@@ -31,7 +31,9 @@ else:
         print(f"    similar: {', '.join(f.references) or 'none'}")
     print("\nCoverage")
     for c in report.coverage:
-        state = "checked" if c.checked else "NOT CHECKED"
+        state = "proven" if c.checked else "NOT PROVEN" if c.claimed else "NOT CHECKED"
         print(f"  {c.surface:<26}{state:<12}{len(c.functions)} functions  {c.reason}")
+        if not c.checked and c.functions:
+            print(f"      {', '.join(c.functions)}")
     if report.error:
         print(f"\nERROR: {report.error}")
