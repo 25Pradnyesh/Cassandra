@@ -1,0 +1,51 @@
+"""Types shared by every module. Changing one affects all of them."""
+
+from enum import StrEnum
+
+from pydantic import BaseModel, Field
+
+
+class BugClass(StrEnum):
+    REENTRANCY = "reentrancy"
+    ACCESS_CONTROL = "access_control"
+    ARITHMETIC = "arithmetic"
+    UNCHECKED_CALLS = "unchecked_low_level_calls"
+    DENIAL_OF_SERVICE = "denial_of_service"
+    BAD_RANDOMNESS = "bad_randomness"
+    FRONT_RUNNING = "front_running"
+    TIME_MANIPULATION = "time_manipulation"
+    SHORT_ADDRESSES = "short_addresses"
+    PRICE_ORACLE = "price_oracle"
+    OTHER = "other"
+
+
+class Finding(BaseModel):
+    contract: str
+    function: str
+    lines: list[int] = []
+    bug_class: BugClass
+    severity: str
+    title: str
+    explanation: str
+    source: str  # worker or tool that raised it
+    confidence: float = Field(ge=0, le=1)
+    references: list[str] = []  # ids of similar past bugs from sentinel.rag
+    status: str = "unconfirmed"  # "confirmed" only when a Foundry PoC passes
+    poc_path: str | None = None
+
+
+class Coverage(BaseModel):
+    surface: str  # e.g. "reentrancy"
+    checked: bool
+    functions: list[str] = []
+    reason: str = ""  # why it was not checked
+
+
+class Report(BaseModel):
+    target: str
+    findings: list[Finding] = []
+    coverage: list[Coverage] = []
+    input_tokens: int = 0
+    output_tokens: int = 0
+    seconds: float = 0.0
+    error: str = ""

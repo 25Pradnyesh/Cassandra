@@ -1,0 +1,10 @@
+.venv/
+__pycache__/
+.pytest_cache/
+.swarm/
+.env
+data/cache/
+wandb/
+out/
+cache/
+node_modules/
