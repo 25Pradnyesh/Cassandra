@@ -51,7 +51,10 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float = 240) -
             proc.communicate()
             raise TimeoutError(f"LLM call exceeded {timeout}s") from None
         if proc.returncode or not answer.exists():
-            raise RuntimeError(f"codex exec failed ({proc.returncode}): {(err or out)[-800:]}")
+            # The real cause is an error event on stdout; stderr is mostly warnings.
+            errors = [line for line in out.splitlines() if '"error"' in line or "failed" in line]
+            raise RuntimeError(f"codex exec failed ({proc.returncode}): "
+                               f"{(' '.join(errors) or err or out)[-800:]}")
         usage = Usage()
         for line in out.splitlines():
             if line.startswith("{") and (event := json.loads(line)).get("type") == "turn.completed":
