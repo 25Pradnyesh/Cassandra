@@ -1,0 +1,89 @@
+# Evals
+
+```
+uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
+uv run python -m sentinel.evals --auditor slither|sentinel --split dev|test [--limit N] [--jobs J] [--resume] [--judge N]
+```
+
+Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
+is offline unless `WANDB_MODE` says otherwise. `--resume` keeps finished cases, reruns errors, and
+refuses to mix commits or models. It cannot see uncommitted edits, so commit before a long run.
+
+## Slither baseline
+
+Slither 0.11.6, 2026-12-22, `--jobs 6` on one laptop shared with other work.
+Commands: `python -m sentinel.evals --auditor slither --split dev --jobs 6` and the same with `test`.
+
+| | dev | test |
+|---|---|---|
+| Cases (buggy + clean) | 16 + 4 | 125 + 12 |
+| Recall, right class | 10/17 = 0.588 (95% CI 0.36-0.78) | 92/125 = 0.736 (0.65-0.81) |
+| Recall, right class and place | 10/17 = 0.588 (0.36-0.78) | 88/125 = 0.704 (0.62-0.78) |
+| Clean controls flagged | 2/4 = 0.50 (0.15-0.85) | 4/12 = 0.33 (0.14-0.61) |
+| Findings: match label / unlabelled / on clean | 12 / 93 / 3 | 108 / 378 / 4 |
+| Precision range | 0.11-0.97 | 0.22-0.99 |
+| Cases with an uncovered surface | 100% | 100% |
+| Crashes (scored as misses) | 0 | 3 |
+| Seconds per case, mean / p95 | 16.6 / 23.0 | 13.5 / 22.8 |
+
+Recall per class on test, right class then right class and place: reentrancy 26 and 26 of 28;
+unchecked calls 46 and 46 of 47; access control 10 and 7 of 15; time manipulation 4 and 3 of 4;
+bad randomness 3 and 3 of 7; denial of service 1 and 1 of 5; other 2 and 2 of 2; arithmetic 0 of 13;
+front running 0 of 3; short addresses 0 of 1. Slither has no detector for the last three. The overall
+number is mostly reentrancy and unchecked calls (75 of 125 labels), so compare auditors per class.
+
+The three crashes are Slither bugs on code that solc accepts: `Request[2**64]` as an array type, and
+`(bool success, ) = x.call...` under solc 0.4 (two reentrancy files). With `--json` Slither prints no message for them.
+
+Judge check, from the dev run with `--resume --judge 5` (14 LLM calls, gpt-6.2-sol, medium effort):
+it called 4 of 5 gold labels real and 4 of 4 planted false claims unreal. The gold label it disputed is
+a reentrancy in an owner-only function. It called 1 of 5 sampled unlabelled findings real. These samples
+are too small to turn the precision range into one number.
+
+## What the numbers mean
+
+- **Recall** counts labels per case and class. If a file has several labels of one class, one hit is
+  enough. "Place" means a line within 3 of a label, or the same function.
+- **Unlabelled findings** on buggy files are not called false: SmartBugs usually labels one bug per
+  file. The precision range counts all of them as wrong, then all as right. `--judge N` asks an LLM
+  about N of them and first tests the judge on up to 5 gold labels and 5 false claims. When it judges
+  Sentinel, it is the same model family as the auditor, so expect it to be lenient.
+- **False-positive rate** is the share of clean controls with any finding that is not rejected.
+  Crashed controls are left out of it and counted under errors.
+- **Uncovered** means at least one surface was reported as not checked, or the audit crashed.
+- Slither's detector-to-class table is `DETECTORS` in `slither.py`. It was fixed before the first run.
+
+## Data
+
+v1 is SmartBugs Curated: it is the only candidate with small files, one compiler call per case and
+line labels in the classes of `BugClass`. Checked at the source on 2026-12-22:
+
+| Dataset | Commit | Size | License | Why (not) v1 |
+|---|---|---|---|---|
+| [SmartBugs Curated](https://github.com/smartbugs/smartbugs-curated) | `230e649` | 143 contracts, 10 classes | Apache-2.0 for the repo; its README says contracts "retain their original licenses" | chosen |
+| [SolidiFI-benchmark](https://github.com/DependableSystemsLab/SolidiFI-benchmark) | `72ab2fc` | 350 buggy files (50 x 7 types), 9369 injected bugs per its README | MIT text, plus a note that the Etherscan originals keep their own licenses | bugs are injected snippets, easy to spot; good second set for recall |
+| [DeFiHackLabs](https://github.com/SunWeb3Sec/DeFiHackLabs) | `e2bcc1b` | 947 incidents per its README | Apache-2.0 for the repo; 874 SPDX tags under `src` say UNLICENSED | exploit scripts against chain forks, no victim source or line labels |
+| [EVMbench](https://github.com/openai/frontier-evals/tree/main/project/evmbench) (now kept at [paradigmxyz/evmbench](https://github.com/paradigmxyz/evmbench)) | `b78dab1` | 40 audits, 118 vulnerabilities in the configs | Apache-2.0; audited code is cloned from separate repos at build time, licenses not checked | closest to real audits, but needs Docker, Foundry and whole projects; the v2 target |
+
+**License.** The SmartBugs contracts have no clear license, so they are not in this repo. The script
+downloads the pinned commit to `data/cache/` (gitignored). `data/benchmark/manifest.json` holds only
+paths, class labels, line numbers and the split. Nothing from the dataset is executed; it is only
+compiled by solc.
+
+**Split.** 157 cases. `dev` is 16 buggy and 4 clean, stratified by class; `test` is the rest. Order
+inside a class is by hash of the path. The single short-address case is in `test`. SmartBugs has no price-oracle
+case, so recall for that class is unmeasured. The 143 files become 141 cases, because two pairs are the
+same code once annotations and names are gone. One pair carried two different labels and keeps both.
+Many other files are close relatives (forks of the same honeypot), so real variety is lower than 141.
+
+**Leaks.** An auditor gets `data/cache/benchmark/<hash>.sol`. All comments are blanked, and
+identifiers that describe the bug (`Reentrancy_insecure`, `IntegerOverflowAdd`, `DosGas`) are renamed;
+line numbers do not move. Names chosen by real deployers (`random`, `Lottery`) stay. Two leaks remain:
+these contracts are famous and probably in LLM training data, and an auditor that can read the disk
+could open the labels next door.
+
+**Clean controls.** `data/benchmark/clean/` has 16 contracts written for this project (not taken
+from any dataset), each a safe counterpart of one class with its safety argument in the first line,
+which is stripped like any comment. They count as clean for the classes in `BugClass`, by construction
+and one author's review, not by proof or outside audit. They use Solidity 0.4 like the buggy files,
+so the version is no hint. They are small, so the rate says little about large projects.

@@ -1,0 +1,132 @@
+import json
+import re
+
+import pytest
+
+from sentinel.evals.__main__ import run_case
+from sentinel.evals.benchmark import (DATA, HINT, RAW, Case, Gold, functions, load_benchmark,
+                                      sanitize)
+from sentinel.evals.score import score, wilson
+from sentinel.evals.slither import _allows, _finding, audit
+from sentinel.schema import BugClass, Coverage, Finding, Report
+
+B = BugClass
+needs_data = pytest.mark.skipif(not (RAW / "vulnerabilities.json").exists(),
+                                reason="run scripts/fetch_benchmark.py")
+SOURCE = """/* @vulnerable_at_lines: 6 */
+contract Reentrancy_demo {
+    string a = "http://x"; // <yes> <report> REENTRANCY
+    function Reentrancy_demo() {}
+    function pay() public {
+        msg.sender.call.value(1)();
+    }
+    function other() public {
+
+
+        suicide(msg.sender);
+    }
+}
+"""
+
+
+def finding(bug=B.REENTRANCY, function="pay", lines=(), status="unconfirmed"):
+    return Finding(contract="Item1", function=function, lines=list(lines), bug_class=bug,
+                   severity="high", title="t", explanation="e", source="t", confidence=1, status=status)
+
+
+@pytest.fixture
+def cases(tmp_path):
+    path = tmp_path / "a.sol"
+    path.write_text(sanitize(SOURCE), encoding="utf-8")
+    gold = [Gold(bug_class=B.REENTRANCY, lines=[6])]
+    return [Case(id="bug", path=path, gold=gold), Case(id="bug2", path=path, gold=gold),
+            Case(id="ok", path=path, gold=[]), Case(id="ok2", path=path, gold=[])]
+
+
+def test_sanitize_keeps_lines_strings_and_builtins():
+    clean = sanitize(SOURCE)
+    assert clean.count("\n") == SOURCE.count("\n")
+    assert '"http://x";' in clean and "suicide(msg.sender)" in clean
+    assert "eentran" not in clean and "<yes>" not in clean and "vulnerable" not in clean
+    assert functions(clean) == [("Item1", "constructor", 4, 4), ("Item1", "pay", 5, 7),
+                                ("Item1", "other", 8, 12)]
+
+
+def test_split_is_stratified_and_has_controls():
+    entries = json.loads((DATA / "manifest.json").read_text("utf-8"))["cases"]
+    assert len({e["id"] for e in entries}) == len(entries) == 157
+    dev = [e for e in entries if e["split"] == "dev"]
+    assert len(dev) == 20 and sum(not e["gold"] for e in entries) == 16
+    assert len({g["bug_class"] for e in dev for g in e["gold"]}) == 9  # short_addresses has one case
+
+
+@needs_data
+def test_no_hint_survives():
+    sources = {e["id"]: e for e in json.loads((DATA / "manifest.json").read_text("utf-8"))["cases"]}
+    for case in load_benchmark("dev") + load_benchmark("test"):
+        text = case.path.read_text("utf-8")
+        entry = sources[case.id]
+        raw = ((RAW if case.gold else DATA) / entry["source"]).read_text("utf-8")
+        assert text.count("\n") == raw.count("\n")
+        assert re.fullmatch(r"[0-9a-f]{10}\.sol", case.path.name)
+        code = re.sub(r'"[^"\n]*"', "", text)
+        assert "//" not in code and "/*" not in code
+        assert not re.search(r"<yes>|<report>|@source|@vulnerable|@author", text)
+        assert not [w for w in re.findall(r"[A-Za-z_$][\w$]*", text) if HINT.search(w)]
+        lines = text.split("\n")
+        assert all(lines[n - 1].strip() for g in case.gold for n in g.lines)
+
+
+def test_score_counts_misses_crashes_and_rejections(cases):
+    s = score(cases, {
+        "bug": Report(target="", findings=[finding(lines=[7]), finding(B.ARITHMETIC, lines=[6])],
+                      coverage=[Coverage(surface="x", checked=False)], input_tokens=3, seconds=2),
+        # A crash is a miss even if it had found the bug before.
+        "bug2": Report(target="", findings=[finding(lines=[6])], error="boom"),
+        "ok": Report(target="", findings=[finding(status="rejected")]),
+    })  # "ok2" has no report at all
+    assert (s["recall_class"], s["recall_located"], s["errors"]) == (0.5, 0.5, 2)
+    assert (s["clean_audited"], s["false_positive_rate"]) == (1, 0)
+    assert (s["findings_matching_label"], s["findings_unlabelled"]) == (1, 1)
+    assert s["precision_range"] == [0.5, 1.0] and s["uncovered_share"] == 0.75
+    assert (s["input_tokens"], s["seconds_p95"]) == (3, 2)
+
+
+@pytest.mark.parametrize("f, hit", [
+    (finding(lines=[9]), True), (finding(lines=[11], function="other"), False),
+    (finding(), True), (finding(function="Item1.pay(uint256)"), True)])
+def test_location_is_three_lines_or_same_function(cases, f, hit):
+    s = score(cases[:1], {"bug": Report(target="", findings=[f])})
+    assert s["recall_class"] == 1 and s["recall_located"] == hit
+
+
+def test_wilson_known_value():
+    assert wilson(8, 10) == [0.49, 0.943]
+    assert wilson(0, 0) == [0.0, 1.0]
+
+
+def test_crash_becomes_a_report(cases):
+    def broken(path):
+        raise RuntimeError("no compiler")
+    assert run_case(broken, cases[0]).error == "RuntimeError: no compiler"
+
+
+@pytest.mark.parametrize("pragma, version, ok", [
+    ("^0.4.19", (0, 4, 26), True), ("^0.4.19", (0, 5, 0), False), ("0.4.25", (0, 4, 26), False),
+    (">=0.4.22 <0.6.0", (0, 5, 17), True), (">=0.4.22 <0.6.0", (0, 6, 0), False),
+    ("^0.4.0 || ^0.8.0", (0, 8, 1), True)])
+def test_pragma(pragma, version, ok):
+    assert _allows(pragma, version) is ok
+
+
+def test_contract_wide_slither_result_is_not_a_location():
+    f = _finding({"check": "locked-ether", "impact": "Medium", "confidence": "High", "description": "",
+                  "elements": [{"type": "contract", "name": "A", "source_mapping": {"lines": [2, 3, 4]}}]})
+    assert f.lines == [2] and f.bug_class == B.OTHER
+
+
+@pytest.mark.live  # may download a compiler
+@needs_data
+def test_slither_finds_a_labelled_reentrancy():
+    case = next(c for c in load_benchmark("dev") if c.gold and c.gold[0].bug_class == B.REENTRANCY)
+    assert any(f.bug_class == B.REENTRANCY for f in audit(case.path).findings)
