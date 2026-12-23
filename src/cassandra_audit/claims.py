@@ -68,8 +68,12 @@ class Result(BaseModel):
     output_tokens: int = 0
 
 
-def squash(text: str) -> str:
-    return "".join(strip_comments(text).split())
+_TOKEN = re.compile(r"""(?P<text>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?P<dots>\.{3,}|…)|(?P<word>[\w$]+)|\S""")
+
+
+def _code(text: str) -> str:
+    """One token per line, so a match cannot start or end inside a word."""
+    return "\n" + "".join(m[0] + "\n" for m in _TOKEN.finditer(strip_comments(text)))
 
 
 def extract(report: str) -> tuple[list[Claim], Usage]:
@@ -102,7 +106,27 @@ def _name(raw: str) -> str:
 
 
 def _parts(quote: str) -> list[str]:
-    return [p for p in re.split(r"\.\.\.|…", squash(quote)) if p]  # reports shorten code with dots
+    """Patterns to find in `_code` text, in this order. Reports shorten code with dots."""
+    parts, last = [""], None
+    for m in _TOKEN.finditer(strip_comments(quote)):
+        if m["dots"]:
+            if last and last["word"] and last.end() == m.start():
+                parts[-1] = parts[-1].removesuffix(r"\n")  # `block.num...` stops inside a word
+            parts.append("")
+        else:
+            token = r"[^\n]*".join(map(re.escape, re.split(r"\.{3,}|…", m[0]))) if m["text"] else re.escape(m[0])
+            parts[-1] += token + r"\n"
+        last = m
+    return [rf"(?<!\n!)\n{p}" for p in parts if p]  # without its `!` a condition says the opposite
+
+
+def _in_order(parts: list[str], code: str) -> bool:
+    at = 0
+    for part in parts:
+        if not (m := re.compile(part).search(code, max(at - 1, 0))):  # neighbours share a line break
+            return False
+        at = m.end()
+    return True
 
 
 def _mentions(name: str, text: str) -> bool:
@@ -111,11 +135,11 @@ def _mentions(name: str, text: str) -> bool:
 
 def _locate(quote: str, lines: list[int], text: list[str], span: range) -> set[int]:
     """Lines of `span` that hold the quote. `text` has no comments. Empty if it fits several places."""
-    placed = [(c, n) for n in span for c in "".join(text[n - 1].split())]
+    placed = [("\n", span[0])] + [(c, n) for n in span for c in _code(text[n - 1])[1:]]
     code, found = "".join(c for c, _ in placed), set()
     for part in _parts(quote):
-        places = {frozenset(n for _, n in placed[m.start():m.start() + len(part)])
-                  for m in re.finditer(f"(?={re.escape(part)})", code)}
+        places = {frozenset(n for c, n in placed[m.start():m.end(1)] if c != "\n")
+                  for m in re.finditer(f"(?=({part}))", code)}
         if len(places) > 1:
             places = {p for p in places if p & set(lines)}
         if len(places) != 1:
@@ -126,26 +150,26 @@ def _locate(quote: str, lines: list[int], text: list[str], span: range) -> set[i
 
 def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], span: range) -> Verdict:
     parts = _parts(quote)
-    if sum(map(len, parts)) < MIN_QUOTE or re.fullmatch(r"[\w$.…]*", strip_comments(quote).strip()):
+    if len(re.sub(r"\s|\.{3,}|…", "", strip_comments(quote))) < MIN_QUOTE or re.fullmatch(r"[\w$.…]*", strip_comments(quote).strip()):
         return Verdict.NO_QUOTE
-    if not all(p in code for p in parts):
+    if not _in_order(parts, code):
         return Verdict.NOT_IN_FILE
-    if not all(p in body for p in parts):
+    if not _in_order(parts, body):
         return Verdict.ELSEWHERE
-    rest = code.replace(body, "", 1)
-    if any(p not in rest for p in parts):
+    rest = code.replace(body, "\n", 1)
+    if any(not re.search(p, rest) for p in parts):
         return Verdict.VERIFIED
     # The same code is in several places: only a correct line number says which one was read.
-    if any(n in span and all(p in squash(text[n - 1]) for p in parts) for n in lines):
+    if any(n in span and _in_order(parts, _code(text[n - 1])) for n in lines):
         return Verdict.VERIFIED
     return Verdict.NOT_SPECIFIC
 
 
 def verify(claims: list[Claim], report: str, source: str) -> Result:
     """Decide from text alone. A verified quote shows the tool had that line, not that its reasoning is right."""
-    text, code, said_text = split_source_lines(source), squash(source), "".join(report.split())
+    text, code, said_text = split_source_lines(source), _code(source), "".join(report.split())
     # shortcut: overloads share a name, so one verified body counts for all; key by signature when that matters.
-    bodies = [(f"{b.contract}.{b.name}", range(b.first, b.last + 1), squash(b.text)) for b in function_spans(source)]
+    bodies = [(f"{b.contract}.{b.name}", range(b.first, b.last + 1), _code(b.text)) for b in function_spans(source)]
     bare = strip_comments("\n".join(text)).split("\n")
     result = Result(functions={name: None for name, *_ in bodies}, rows=[])
     for claim in claims:

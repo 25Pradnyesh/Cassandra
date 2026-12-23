@@ -44,6 +44,37 @@ def test_quotes_are_judged_against_the_file(function, quote, lines, verdict):
     assert judge(function, quote, lines=lines) == verdict
 
 
+CLOSE = """contract A {
+    function f(address a, uint256 amount) public {
+        (bool ok,) = msg.sender.call{value: amount}("");
+        balances[msg.sender] = 0;
+        pendingowner = a;
+        require(amount <= 1000, "do not pay...");
+        if (!isOwner(msg.sender)) revert();
+        return owner;
+    }
+}
+"""
+
+
+@pytest.mark.parametrize("quote, verdict", [
+    ('msg.sender.call{value: amount}(""); ... balances[msg.sender] = 0;', V.VERIFIED),
+    ("balances[msg.sender] = 0; ... msg.sender.call{value: amount}", V.NOT_IN_FILE),  # the order is the claim
+    ("owner = a;", V.NOT_IN_FILE),
+    ("require(amount <= 100", V.NOT_IN_FILE),
+    ("require(amount <= 1000", V.VERIFIED),
+    ("isOwner(msg.sender)) revert();", V.NOT_IN_FILE),
+    ("if (! isOwner( msg.sender )) revert( );", V.VERIFIED),
+    ('require(amount <= 1000, "donotpay...");', V.NOT_IN_FILE),
+    ('require(amount <= 1000, "do not pay...");', V.VERIFIED),
+    ('require(amount <= 1000, "do n...");', V.VERIFIED),
+    ("msg.sender.call{val...}", V.VERIFIED),
+    ("return owner;", V.VERIFIED),
+])
+def test_quotes_must_say_what_the_code_says(quote, verdict):
+    assert judge("f", quote, source=CLOSE) == verdict
+
+
 def test_no_quote_and_code_in_comments_prove_nothing():
     assert judge("withdraw") == V.NO_QUOTE
     source = "contract A { function f() public { /* total = total + 1; */ x = 1; } }"
