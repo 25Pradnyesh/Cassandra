@@ -11,6 +11,7 @@ export const BUG_CLASSES: Record<string, string> = {
   front_running: 'Front running',
   bad_randomness: 'Bad randomness',
   time_manipulation: 'Time manipulation',
+  accounting: 'Money logic',
   other: 'Other',
 }
 export const className = (surface: string) => BUG_CLASSES[surface] ?? surface
@@ -40,6 +41,8 @@ export function splitLines(source: string): string[] {
 }
 export const findingFn = (f: Finding) => (f.contract ? `${f.contract}.${f.function}` : f.function)
 export const isRejected = (f: Finding) => f.status === 'rejected'
+/** The judge kept it as a remark, not as a bug. */
+export const isNote = (f: Finding) => f.status === 'note'
 
 /** Same comparison as proven() in agents/graph.py: ignores spaces and trailing comments. */
 const squash = (s: string) => (s.split('//')[0] ?? '').replace(/\s+/g, '')

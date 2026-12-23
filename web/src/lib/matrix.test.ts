@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { test } from 'node:test'
-import { buildMatrix, shortName } from './matrix.ts'
+import { buildMatrix, className, isNote, shortName } from './matrix.ts'
 import type { Coverage, Finding, Report } from './types.ts'
 
 const source = 'contract A {\n  function a() external {\n    x = 1; // set\n  }\n  function b() external {\n    y = 2;\n  }\n}'
@@ -52,6 +52,24 @@ test('findings mark their cell, rejected ones do not, unknown pairs get a row', 
   assert.deepEqual(m.surfaces, ['reentrancy', 'other'])
   assert.equal(m.rows[1]![1]!.findings.length, 1)
   assert.equal(m.rows[1]![1]!.state, 'unchecked')
+})
+
+test('money logic has its own row, just before other', () => {
+  const m = buildMatrix(report([
+    cov({ surface: 'other', functions: ['A.a'] }),
+    cov({ surface: 'accounting', checked: true, functions: ['A.a'], evidence: [good] }),
+    cov({ surface: 'time_manipulation', functions: ['A.a'] }),
+  ]), source)
+  assert.deepEqual(m.surfaces, ['time_manipulation', 'accounting', 'other'])
+  assert.equal(className('accounting'), 'Money logic')
+  assert.equal(m.rows[1]![0]!.state, 'checked')
+})
+
+test('a note stays in its cell but can be told apart from a bug', () => {
+  const m = buildMatrix(report([cov({ checked: true, functions: ['A.a'], evidence: [good] })], [
+    finding({ status: 'note' }), finding({}),
+  ]), source)
+  assert.deepEqual(m.rows[0]![0]!.findings.map(isNote), [true, false])
 })
 
 test('surfaces that are not bug classes, or name no function, are listed as gaps', () => {
