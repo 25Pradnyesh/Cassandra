@@ -6,10 +6,10 @@ import { reducedMotion, useMedia } from '../lib/media.ts'
 import type { Bundle, Finding } from '../lib/types.ts'
 import { Claim, statusLabel } from './Claim.tsx'
 import { Code, type Marks } from './Code.tsx'
-import { SiteNav } from './Hero.tsx'
-import { Footer } from './Landing.tsx'
+import { Footer } from './Footer.tsx'
 import { LiveAudit } from './LiveAudit.tsx'
 import { Legend, Matrix, type Pick } from './Matrix.tsx'
+import { SiteNav } from './Nav.tsx'
 
 const MAX_FILE = 5_000_000
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`

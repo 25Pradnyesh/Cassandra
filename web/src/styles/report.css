@@ -1,0 +1,67 @@
+/* Report page */
+.report-top { background: var(--blue); color: var(--paper); }
+.report-open { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding-bottom: 20px; }
+.choices { display: flex; }
+.choices button { padding: 10px 16px; border: 1px solid var(--paper); background: none; font-size: 16px; }
+.choices button:first-child { border-radius: 4px 0 0 4px; }
+.choices button + button { border-left: 0; border-radius: 0 4px 4px 0; }
+.choices button[aria-pressed='true'] { background: var(--paper); color: var(--ink); font-weight: 600; }
+.file { position: relative; display: inline-block; padding: 10px 16px; border: 1px dashed currentColor; border-radius: 4px; font-size: 16px; cursor: pointer; }
+.file input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
+.file input::file-selector-button { cursor: pointer; }
+.file.dragging { background: var(--paper); color: var(--ink); }
+.report-error:not(:empty) { flex-basis: 100%; padding: 10px 14px; border-radius: 4px; background: var(--paper); color: var(--ink); overflow-wrap: anywhere; }
+.report-empty { min-height: 100vh; padding-block: 48px; }
+.report-empty p { margin-top: 16px; }
+.report-head { padding-block: 36px 28px; }
+.report-head h1 { font-size: clamp(36px, 4.6vw, 64px); overflow-wrap: anywhere; }
+.report-sum { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 14px; }
+.report-fail { margin-top: 18px; padding: 12px 16px 12px 28px; border: 1px solid var(--ink); border-radius: 4px; background: var(--hatch) 0 0 / 14px 100% no-repeat; overflow-wrap: anywhere; }
+.report-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-bottom: 96px; }
+.report-source .code { position: sticky; top: 16px; height: calc(100vh - 32px); max-height: 1100px; }
+.report-body section + section { margin-top: 56px; }
+.report-body h2 { font-size: 32px; margin-bottom: 14px; }
+.report-body .matrix-scroll { margin-top: 12px; }
+.detail { min-height: 190px; margin-top: 20px; padding: 18px 20px; border: 1px solid var(--edge); border-radius: 4px; }
+.finding-card { padding-block: 22px; border-top: 1px solid var(--mist); overflow-wrap: anywhere; }
+.finding-card.on { border-top: 3px solid var(--vermilion); padding-top: 20px; }
+.finding-card.rejected.on { border-top-color: var(--ink); }
+.finding-class { font-size: 15px; color: var(--ink-soft); }
+.finding-where { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 16px; margin: 4px 0 8px; font-size: 15px; }
+.finding-extra { margin-top: 10px; font-size: 14px; }
+.finding-extra code { display: inline-block; margin-right: 10px; }
+.judge { margin-top: 12px; padding: 12px 16px; border: 1px solid var(--edge); border-radius: 4px; }
+.link { padding: 2px 0; border: 0; background: none; color: var(--blue); text-decoration: underline; text-underline-offset: 3px; text-align: left; }
+.gaps > div { padding-block: 12px; border-top: 1px solid var(--mist); }
+.gaps dt { font-weight: 650; }
+.gaps dd { overflow-wrap: anywhere; }
+
+.live { border-top: 1px solid color-mix(in srgb, var(--paper) 35%, var(--blue)); }
+.live summary { padding-block: 14px; font-weight: 600; cursor: pointer; }
+.live summary:focus-visible { outline-offset: -4px; }
+.live form { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr); gap: 24px 48px; padding-block: 10px 36px; }
+.live-side p { margin: 0 0 18px; }
+.live label:not(.file) { display: block; font-size: 15px; margin-bottom: 14px; }
+.live input[type='text'], .live textarea { display: block; width: 100%; margin-top: 4px; padding: 10px 12px; border: 1px solid var(--paper); border-radius: 4px; background: var(--ink); color: var(--paper); font: 400 16px/1.5 var(--mono); }
+.live textarea { resize: vertical; }
+.live ::placeholder { color: var(--edge); opacity: 1; }
+.live-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
+
+@media (max-width: 1240px) {
+  .report-grid { gap: 32px; }
+}
+@media (max-width: 1023px) {
+  .live form { grid-template-columns: minmax(0, 1fr); }
+  .report-grid { display: block; }
+  .report-source { z-index: 5; margin-bottom: 32px; }
+  .report-source .code { position: static; height: 300px; }
+}
+/* Keep the source in view while reading, when there is room for it. */
+@media (max-width: 1023px) and (min-height: 640px) {
+  .report-source { position: sticky; top: 0; margin-inline: calc(var(--pad) * -1); }
+  .report-source .code { height: 34vh; border-radius: 0; }
+  html:has(.report-source) { scroll-padding-top: 38vh; }
+}
+@media (max-width: 700px) {
+  .choices, .choices button { flex: 1 1 auto; }
+}

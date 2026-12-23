@@ -3,6 +3,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useRef, useState } from 'react'
 import results from '../data/results.json'
 import { reducedMotion, useMedia } from '../lib/media.ts'
+import { Demo } from './Demo.tsx'
+import { Footer } from './Footer.tsx'
 import { Hero } from './Hero.tsx'
 
 const STRANDS = [10, 30, 50, 70, 90]
@@ -207,6 +209,7 @@ export function Landing() {
     <>
       <Hero />
       <main>
+        <Demo />
         <section id="how" className="how wrap" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
           <p className="lead">Six steps, and each one has an answer for the day it fails.</p>
@@ -214,11 +217,11 @@ export function Landing() {
         </section>
         <Proof />
         <Results />
-        <section className="limits wrap" aria-labelledby="limits-title">
+        <section id="limits" className="limits wrap" aria-labelledby="limits-title">
           <h2 id="limits-title">What it does not do</h2>
           <dl>{LIMITS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         </section>
-        <section className="run" aria-labelledby="run-title">
+        <section id="run" className="run" aria-labelledby="run-title">
           <div className="wrap">
             <div>
               <h2 id="run-title">Run it</h2>
@@ -230,16 +233,5 @@ export function Landing() {
       </main>
       <Footer />
     </>
-  )
-}
-
-export function Footer() {
-  return (
-    <footer className="footer">
-      <div className="wrap">
-        <p>Cassandra, the smart contract auditor</p>
-        <p>Not related to Apache Cassandra, the database.</p>
-      </div>
-    </footer>
   )
 }
