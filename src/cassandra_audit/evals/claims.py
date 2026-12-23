@@ -68,7 +68,13 @@ def main() -> None:
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--reuse", action="store_true", help="keep the saved audits, read and check them again")
     args = p.parse_args()
-    old = json.loads(OUT.read_text(encoding="utf-8"))["runs"] if args.reuse else []
+    setup = {"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"), "effort": os.getenv("CASSANDRA_EFFORT", "medium")}
+    old = []
+    if args.reuse:
+        last = json.loads(OUT.read_text(encoding="utf-8"))
+        if any(last[k] != v for k, v in setup.items()):
+            p.error("the saved audits were made with another model or effort")
+        old = last["runs"]
     saved = {(r["case"], r["fault"], r["style"]): (Audit(markdown=r["report"]), Usage(
         input_tokens=r["input_tokens"] - r["result"]["input_tokens"])) for r in old if "error" not in r}
     sources = {c.id: c.path.read_text(encoding="utf-8") for c in load_benchmark("dev")}
@@ -79,9 +85,7 @@ def main() -> None:
     with ThreadPoolExecutor(args.jobs) as pool:
         rows = list(pool.map(run, jobs))
     table = summary(rows)
-    OUT.write_text(json.dumps({"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
-                               "effort": os.getenv("CASSANDRA_EFFORT", "medium"), "summary": table, "runs": rows},
-                              indent=1) + "\n", encoding="utf-8", newline="\n")
+    OUT.write_text(json.dumps({**setup, "summary": table, "runs": rows}, indent=1) + "\n", encoding="utf-8", newline="\n")
     print(json.dumps(table, indent=1))
     print("errors:", [r["error"] for r in rows if "error" in r])
     print("input tokens:", sum(r.get("input_tokens", 0) for r in rows))
