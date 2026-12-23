@@ -70,8 +70,20 @@ One run per contract, 24 contracts picked by hash before any run. **This does no
 An older version found 12 of 17 and 8 of 8 bugs on two sets that were later used for tuning. Those tables, and the
 drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/README.md).
 
-Every score above was made before the sixth agent, for money logic bugs, was added on 23 December. It is not measured
-yet. Slither alone finds 1 of the 10 money logic bugs in the new sealed set (`logic`) and flags 7 of its 10 clean twins.
+The scores above were made before the sixth agent, for money logic bugs, was added on 23 December.
+
+**Money logic bugs, current version with six agents (`logic`, sealed until the run)**
+
+| Tool | Bugs found, right class and place | Same, after reading each hit | Clean twins flagged |
+|---|---|---|---|
+| Slither | 1 of 10 (95% CI 0.02–0.40) | 0 of 10 | 7 of 10 (0.40–0.89) |
+| **Cassandra** | 8 of 10 (0.49–0.94) | 7 of 10 (0.40–0.89) | 4 of 10 (0.17–0.69) |
+
+One run, 10 contracts with a planted bug and 10 clean twins, all written by an AI model, so easier than real code.
+- One hit of each tool is another problem that sits on the planted lines. The third column leaves those out.
+- Cassandra described the other three planted bugs too, but filed them as notes, which do not count.
+- It is still noisy: with notes and Slither's alerts counted, 8 of the 10 clean twins got a remark.
+- Slither is not built for this kind of bug. This says little about the two tools in general.
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 

@@ -214,10 +214,34 @@ separate Claude agent wrote them on 23 December while the lead added the auditor
 other's work, and the set was committed before any run. All 20 compile, and a Foundry test per pair showed the wrong
 amount on the buggy one and the right amount on the twin.
 
-| Tool | Bugs found, right class | Clean twins flagged |
-|---|---|---|
-| Slither | 1 of 10 | 7 of 10 |
-| Cassandra | not run yet | not run yet |
+| Tool | Bugs found, right class and place | Same, after reading each hit | Clean twins flagged |
+|---|---|---|---|
+| Slither | 1 of 10 (95% CI 0.02-0.40) | 0 of 10 | 7 of 10 (0.40-0.89) |
+| **Cassandra** | 8 of 10 (0.49-0.94) | 7 of 10 (0.40-0.89) | 4 of 10 (0.17-0.69) |
+
+Cassandra run: 2026-12-24, commit `acaa465`, 20 contracts, one run, 2.14M input tokens, mean 116 s with 4 jobs, no errors.
+
+Column two is the scoring rule fixed before the run. Column three was read by hand by Claude after the run:
+
+- `458a7364ee`: the finding that counts is about `transfer`, and overlaps the planted lines in `redeem`. The planted bug
+  is in the report, but as a note.
+- `3ab4ff139c`: Slither's hit is a rounding alert in the right function. It also raises it on the clean twin.
+- The two misses, `2b3c638a5c` (overpayment kept) and `d2bbd9c695` (renewal forfeits paid time), are also in the report
+  as notes. In all three the user loses their own money, and the judge files harm to only the caller as a note.
+- Of the 4 flagged twins, three are about rounding (one of them also about overflow at huge scores). The fourth,
+  `f74fec5955`, says that transferred vouchers cannot be redeemed. The code does that, so this twin is probably not
+  clean. The label stays as it was.
+- Counting notes too, Cassandra's own agents raised something on 7 of 10 twins, or 8 with Slither's alerts.
+
+The set is now used up. A change to the judge's rule for notes needs new cases to test it.
+
+**Older set, checked for harm.** `dev` again with six agents (`results/cassandra-dev-six-agents.json`): 14 of 17 bugs, right
+class (0.59-0.94), and 0 of 4 clean flagged, against 12 of 17 and 1 of 4 before. One reentrancy bug found before was
+missed this time. The judge changed between these runs as well, `dev` was used to tune it, and the intervals overlap, so
+this only says that nothing got clearly worse. `fresh` and `holdout` were not run again.
+
+"Cases with an uncovered surface" is now near 100% by design: reports list state variables and other code outside
+functions as unproven, since no agent has to quote it.
 
 Slither's `locked-ether` and `divide-before-multiply` count as `accounting`. That was decided before this run.
 Both sides are written by AI models and each bug is planted, so this is easier than real code.

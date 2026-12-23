@@ -1,6 +1,6 @@
 # Who does what
 
-Updated 2026-12-23, evening. Target: version 1 on 31 December.
+Updated 2026-12-24. Target: version 1 on 31 December.
 
 - **Claude** leads: it does the important tasks, writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) does well-defined engine tasks, each in its own clone.
@@ -13,7 +13,6 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 |---|---|---|---|---|
 | 14 | Design resources for the website | W1-W7 | Owner | Front end on hold until they arrive |
 | 7 | Build the whole front end: the ten changes in the sheet, the "Check another audit" page, the new scores, the money logic class | W1-W7 | Claude, with Gemini's [design](proposals/report-and-check-page.md) and the [15 problems found](proposals/web-problems.md) | Approved on 23 Dec, after 14 |
-| 18 | Measure the money logic agent on the sealed set, then check the older sets for new false alarms | V12 | Claude | Waits for the Codex limit |
 | 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) is ready; after 7 |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
 | 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | The script would not have trained at all; fixed on 23 Dec, still untested on a GPU |
@@ -35,6 +34,8 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 | 7a | Home page: painted ceiling | W1 | Gemini painted, Claude built | Approved direction, live in `web/` |
 | 17 | Server route for the claim checker, with the exact lines a quote matches | W7 | Claude, after Codex hit its limit | `POST /api/claims` |
 | 19 | Agent for money logic bugs | E2 | Claude | Built, see 18 |
+| 18 | Measure the money logic agent on the sealed set, then check an older set | V12 | Claude | 8 of 10 bugs by the rule, 7 after reading them, 4 of 10 clean twins flagged. `dev` did not get worse; `fresh` and `holdout` not run again |
+| 22 | Put the website online for sharing, painting fills the hero | W1 | Claude | https://cassandra-audit.vercel.app, saved reports only |
 | 20 | Engine review: 8 faults proven | E4, E10 | Claude helper found, Claude fixed 7 | The last one is in the exploit writer, see 10 |
 | 21 | Check before going public | Plan | Claude helper | No secrets in the history |
 

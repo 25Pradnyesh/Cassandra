@@ -175,7 +175,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Postponed |
 | V11 | Claim checker on ordinary AI audits, some written from damaged code | M | Done: 61 of 61 seen functions proven when the prompt asks for a quote, 0 of 61 when it does not, 0 of 20 removed ones |
-| V12 | Money logic agent: bugs found and clean twins flagged on a sealed set of 10 pairs its author never read, plus a check that the older sets did not get worse | M | Set ready, run pending |
+| V12 | Money logic agent: bugs found and clean twins flagged on a sealed set of 10 pairs its author never read, plus a check that the older sets did not get worse | M | Done: 8 of 10 bugs by the rule (7 after reading each hit), 4 of 10 twins flagged; `dev` not worse |
 | V13 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
 
 ## 8. Non-functional requirements
