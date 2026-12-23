@@ -1,0 +1,282 @@
+# Cassandra: Product Requirements Document
+
+| | |
+|---|---|
+| Version | 1.1, 2026-12-23. Drafted by Claude, challenged by Gemini, corrected |
+| Owner | 25Pradnyesh |
+| Release target | v1.0 by 2026-12-31 |
+| Status words used below | **Built** (in the repo, tested) · **Building** (started, not finished) · **Planned** · **Later** (after v1) |
+
+## 1. Summary
+
+Cassandra is an open-source AI auditor for Solidity smart contracts. Five specialist agents look for
+different kinds of bugs in parallel, a judge tries to refute what they find, and the report says three
+things most tools blur together: what was found, what was checked, and what was **not** checked.
+
+An agent cannot just say "I checked this function". It must quote a real line from inside it, and
+ordinary code compares that quote with the original file.
+
+In the myth, Cassandra always told the truth and was never believed. This Cassandra shows its evidence.
+
+**One line:** *AI audits you can check.*
+
+## 2. Problem
+
+Smart contracts hold money and are hard to change after launch, so bugs are expensive. Teams use three
+kinds of help, each with a gap:
+
+| Option | Strength | Gap |
+|---|---|---|
+| Human audit | Deep reasoning | Slow and costly, so often done once, late |
+| Static analysis (Slither) | Fast, free, repeatable | Has no detector for some bug classes; many alerts |
+| AI auditor | Reasons about logic, cheap | "No bugs found" may mean "looked and it is fine" or "never really looked" |
+
+The third gap is the one Cassandra works on. We saw it in our own agents: when function bodies were
+silently removed from the input, agents still reported those functions as checked (section 9.3).
+
+## 3. Goals and non-goals
+
+### Goals for v1
+1. Audit one Solidity file end to end, with one command or from a local web page.
+2. Never let a failure look like a clean result: failed agents, unread imports and unproven checks are visible.
+3. Mark a bug **confirmed** only when an exploit test really ran and passed.
+4. Publish measured results, including bad ones, that anyone can reproduce from the repo.
+5. Be easy to try: a newcomer understands it in 20 seconds from the page, with real saved
+   reports and no login; someone with a Codex login can run an audit in 10 minutes.
+
+### Non-goals for v1
+- Replacing a human audit, or giving any safety guarantee.
+- Whole-project audits, proxies, or cross-contract reasoning over imported files.
+- Languages other than Solidity.
+- Accounts, payments, hosting other people's code, or scanning live on-chain addresses.
+- Attacking anything: exploits run only in a local sandbox against the supplied source.
+
+## 4. Users
+
+| User | Wants | Success looks like |
+|---|---|---|
+| **Solidity developer** (primary) | A quick second opinion before paying for an audit | Finds a real bug and knows what still needs a human |
+| **Auditor** | Triage and a coverage map | Skips re-reading what has evidence, starts at the gaps |
+
+### User stories
+- US1. As a developer I give a `.sol` file and get findings with function, lines, severity and reason.
+- US2. As a developer I can click a "checked" cell and see the exact line that supports it.
+- US3. As an auditor I see at once which bug class × function pairs were not checked, and why.
+- US4. As an auditor I can open a passing exploit test for a confirmed finding and run it myself.
+- US5. As a curious reader I can break an agent on purpose and watch the report admit it.
+- US6. As a researcher I can re-score the saved reports, or rerun the benchmark with one command.
+
+## 5. Principles
+
+1. **Evidence before claims.** A status word is earned by a check in code, not by a model's confidence.
+2. **Gaps are results.** "Not checked" gets the same visual weight as "found".
+3. **Plain code around the model.** Anything that can be verified without a model is.
+4. **Contracts are hostile input.** Source is untrusted text and never gets tools, network or a shell.
+5. **No invented numbers.** Every number in the README or site comes from a file in `results/`.
+
+## 6. How it works
+
+```mermaid
+flowchart LR
+  A[Contract .sol] --> B[Slither over MCP]
+  B --> C[Planner]
+  C --> W1[Reentrancy]
+  C --> W2[Access control]
+  C --> W3[Arithmetic]
+  C --> W4[Calls and DoS]
+  C --> W5[Manipulation]
+  W1 & W2 & W3 & W4 & W5 --> P[Quote check in plain code]
+  P --> J[Judge]
+  J --> X[Exploit writer + Foundry, planned]
+  X --> R[Look up similar past bugs]
+  R --> O[Report: findings, coverage, gaps]
+```
+
+Retrieval adds context to the report. It does not feed the agents today, so it cannot raise recall; V9 tests that.
+
+| Part | Technology | Why this one | Status |
+|---|---|---|---|
+| Orchestration | LangGraph (parallel `Send`, retries, error handlers) | Failure routes are part of the graph | Built |
+| Tools | MCP server, 7 allowlisted tools in a process sandbox | Same tools work from any MCP client | Built |
+| Hints | Slither | Free, deterministic, a fair baseline | Built |
+| Evidence check | Own Solidity scanner + exact quote match | Catches invented checks; does not prove the whole body was read (9.3) | Built |
+| Retrieval | bge-small + BM25 + reciprocal rank fusion, Qdrant | Best MRR of the four modes we measured | Built |
+| Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Runner built, writer planned |
+| Evals | SmartBugs Curated + clean controls, W&B offline | Labelled lines, one compile per case | Built |
+| Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch |
+| Web | React, Lenis, GSAP, Motion + small local API | Report reader and demo | Building |
+
+### Result states
+
+| State | Rule |
+|---|---|
+| **Confirmed** | A Foundry exploit for this finding passed on the real contract **and** failed on a control (E8) |
+| **Unreviewed** | An agent reported it, but the judge failed before ruling on it |
+| **Unconfirmed** | The judge reviewed it and did not refute it; no exploit has passed |
+| **Rejected** | The judge refuted it or marked it a duplicate; still listed with the reason |
+| **Checked, quote verified** | At least one line from inside each body of the function matches the file word for word |
+| **Not proven** | The agent claimed a check but its quote does not match |
+| **Not checked** | The agent failed, skipped it, or the code was not read |
+
+"Checked" means the agent had at least that line. It does not prove it read the rest, and never means "safe".
+
+## 7. Functional requirements
+
+Priority: **M** must for v1, **S** should, **C** could.
+
+### 7.1 Audit engine
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| E1 | Accept one `.sol` file; list every function and modifier | M | Built |
+| E2 | Run five bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
+| E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Planned |
+| E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
+| E4 | Accept a "checked" claim only with a verified quote | M | Built |
+| E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Building |
+| E6 | List unread imports as not checked | M | Built |
+| E7 | Attach up to three similar past bugs | S | Built |
+| E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for | M | Planned |
+| E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Planned |
+| E8b | If imports are missing or the contract cannot be compiled, leave the finding unconfirmed and say why | M | Planned |
+| E9 | Audit imported files too | C | Later |
+
+### 7.2 Command line and API
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| C1 | `python -m cassandra_audit.agents file.sol` prints findings and coverage; `--json` for machines | M | Built |
+| C2 | `--break worker=N` makes an agent fail on purpose | M | Built |
+| C3 | Local API: start an audit, poll its status, read the report; localhost only | S | Building |
+
+### 7.3 Web
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| W1 | At 1440 × 900 and 390 × 844 the first screen shows one real audit that the visitor can operate | M | Building |
+| W2 | Report viewer: source beside findings; a finding highlights its lines | M | Building |
+| W3 | Coverage matrix, bug class × function; each cell opens its quote or its reason | M | Building |
+| W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Building |
+| W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Building |
+| W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Building |
+
+### 7.4 Evals
+| ID | Requirement | Pri | Status |
+|---|---|---|---|
+| V1 | Recall by class and by location, false alarms on clean contracts, cost, time | M | Built |
+| V2 | Slither baseline on the same cases | M | Built |
+| V3 | Cassandra on the 20-case dev split | M | Planned |
+| V4 | Evidence check vs. trusting the agent, on silently damaged code | M | Built |
+| V5 | Retrieval: recall@k and MRR for four modes | M | Built |
+| V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Planned |
+| V7 | Full 137-case test split | C | Later (quota) |
+| V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Planned |
+| V9 | Recall with and without retrieval feeding the agents | C | Later |
+| V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Planned |
+| V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
+
+## 8. Non-functional requirements
+
+| Area | Target | Today |
+|---|---|---|
+| Time | Under 3 min to find and judge, under 150 lines; under 6 min with exploits | 97 s and 134 s, contracts of about 15 lines, no exploits |
+| Model input | Under 150k tokens to find and judge; under 300k with exploits | 90k and 116k, same two contracts |
+| Money | No API bill, but it needs a Codex CLI login and uses that plan's quota. Slither-only runs need no login | Met |
+| Reliability | No failure is reported as a clean result | Covered by tests |
+| Accessibility | WCAG 2.2 AA contrast; every control works by keyboard; Lenis and movement off under reduced motion | Building |
+| Web speed | Largest Contentful Paint under 2.5 s on a mid-range phone; page JS under 250 kB gzipped | Building |
+| Platforms | Windows verified; macOS and Linux expected but untested | |
+
+### Security and privacy
+- Source reaches the model as fenced, untrusted text. The model has no shell, browser or network tools.
+- Compilers and Foundry run on a staged copy, with a clean environment, time and output limits,
+  and shell access (`ffi`) forced off even if the project asks for it.
+- The API binds to `127.0.0.1`, checks the `Host` and `Origin` headers, limits file size and runs one audit at a time.
+- Contract source is sent to the model provider behind the Codex login. The UI must say so before a run.
+
+## 9. Measured so far
+
+### 9.1 Slither baseline (2026-12-22)
+| | dev: 16 buggy contracts with 17 labels, 4 clean | test: 125 buggy, 12 clean |
+|---|---|---|
+| Recall, right class | 0.588 (95% CI 0.36–0.78) | 0.736 (0.65–0.81) |
+| Clean contracts flagged | 2 of 4 | 4 of 12 |
+
+### 9.2 Retrieval (47 AI-written queries, 287 passages)
+Hybrid: recall@5 0.681, MRR 0.592, 57 ms. A re-ranker gave recall@5 0.702 and MRR 0.588 at 1,316 ms, so it is off.
+
+### 9.3 Evidence check (3 contracts, one run)
+Lost functions still reported as checked: **27 of 44** when trusting the agent, **6 of 44** with verified
+quotes. Asking for quotes did most of it (27 → 10); the check in code stopped 4 more. No false alarms
+on 26 healthy functions. If one line of a function survives, the check can still be fooled.
+
+### 9.4 Not measured yet
+Cassandra's own bug-finding accuracy. Until V3 has run, nothing may imply it beats Slither.
+
+## 10. Success metrics for v1
+
+| Metric | Target |
+|---|---|
+| Recall on dev, right class | Report it. Goal: at least Slither's 10 of 17 |
+| Clean contracts flagged | Report it on dev and on V8. Goal: at most 1 of 4 on dev |
+| Failed runs scored as clean | 0 |
+| Findings marked confirmed without a passing exploit | 0 |
+| Fresh clone to first report | Under 10 minutes, excluding downloads |
+
+The dev split has only 17 labels, so the interval will be wide and must be printed next to the number.
+
+## 11. Competition
+
+From our [survey of 103 projects](research/competitors.md).
+
+| | Multi-agent | Runs exploits | Says what was not checked | Verifies quotes behind "no bug here" |
+|---|---|---|---|---|
+| Plamen | yes | yes | yes, lists unfinished work | records and fuzzes the assumed guard; quote check not found |
+| SwarmProof | yes | yes | not found | not found |
+| V12 | not stated | yes | yes, partial-review labels | not found |
+| QuillShield | yes | not verified | yes | not found |
+| **Cassandra** | yes | runner only so far | yes, per class × function | **yes, and measured** |
+
+"Not found" means not found on public pages, not proven absent. Do not claim "first", "only" or "most
+accurate". The defensible line is: *we check the evidence behind "no bug here", and publish how often that helps.*
+
+## 12. Experience and design
+
+Full spec: [DESIGN.md](DESIGN.md).
+- Feels like a precise instrument, not a hacker film.
+- Learns from Linear (product as the hero, restraint), Dune (one bold colour field, mono labels),
+  Lenis and GSAP (scroll with purpose), Motion and React Bits (small, tactile states). Copies none of them.
+- Every animation explains something: a claim finding its line, or a check losing its proof.
+
+## 13. Plan to 31 December
+
+| Date | Outcome |
+|---|---|
+| 23 Dec | PRD, repo, engine hardening, first web version and local API |
+| 24 Dec | Dev-split accuracy run (V3); fresh contracts written (V8) |
+| 25–26 Dec | Exploit writer with control check (E8), measured (V10) |
+| 27 Dec | Web polish with real results |
+| 28 Dec | Judge order test (V6) |
+| 29 Dec | README with final tables, fresh-clone test |
+| 30 Dec | Two-minute demo video |
+| 31 Dec | v1.0. Public release only after the owner approves |
+
+**Stretch, only if the musts are done:** QLoRA fine-tuning of a small triage model. It
+needs the owner's Kaggle or Colab sign-in, and can also ship in January.
+**Dropped from v1:** GRPO training and the browser agent from the first brief.
+**Cut order if late:** fine-tuning, judge order test, live audits in the page. Never cut: evals, honest gaps.
+
+## 14. Risks
+
+| Risk | Effect | Response |
+|---|---|---|
+| Model quota runs out | Accuracy run stalls | `--resume`; failed cases are errors, never clean |
+| Accuracy is below Slither | Weaker story | Publish it, show per-class results, combine both |
+| Benchmark contracts are famous | Scores look too good | State it; add fresh self-written contracts |
+| Hostile contract steers the model | Hidden bug | Fencing, no tools, quote check, Slither runs independently |
+| A verified quote is read as "safe" | Misplaced trust | Fixed wording: "checked, quote verified", never "safe" |
+| Name clash with Apache Cassandra | Hard to search; import clash | Package is `cassandra_audit`; always write "Cassandra, the smart contract auditor" |
+| Dataset licences unclear | Cannot redistribute | Download at setup; keep only labels and hashes |
+
+## 15. Open questions for the owner
+1. Should the GitHub repository be public, and under which licence? MIT is suggested.
+2. Which sign-in for free GPU time: Kaggle or Colab?
+3. Is the Apache Cassandra overlap acceptable for a public launch?
+4. Where should the site be hosted, if at all?

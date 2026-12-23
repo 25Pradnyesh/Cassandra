@@ -9,6 +9,7 @@ dependencies = ["pydantic>=2"]
 evals = ["slither-analyzer", "solc-select", "wandb"]
 mcp = ["mcp", "slither-analyzer", "solc-select"]
 rag = ["qdrant-client", "sentence-transformers", "rank-bm25", "pypdf"]
+web = ["cassandra-audit[agents]", "starlette", "uvicorn"]
 agents = ["langgraph", "cassandra-audit[mcp,rag]"]
 
 [dependency-groups]
