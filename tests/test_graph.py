@@ -76,22 +76,22 @@ def test_list_functions():
 
 def test_clean_run(vault):
     r = graph.audit(vault)
-    assert unchecked(r) == set()
-    assert {c.surface for c in r.coverage} == set(graph.BugClass) - {"other"}
+    assert unchecked(r) == {"contract-level code"}
+    assert {c.surface for c in r.coverage} == (set(graph.BugClass) - {"other"}) | {"contract-level code"}
     assert [f.lines for f in r.findings] == [[9], [9]]  # out-of-range line and off-topic workers dropped
     assert r.input_tokens == 7
 
 
 def test_one_failure_is_retried(vault):
     r = graph.audit(vault, {"reentrancy": 1})
-    assert unchecked(r) == set() and len(r.findings) == 2
+    assert unchecked(r) == {"contract-level code"} and len(r.findings) == 2
 
 
 def test_dead_worker_is_reported_and_others_finish(vault):
     r = graph.audit(vault, {"manipulation": 9})
-    assert unchecked(r) == {"price_oracle", "front_running", "bad_randomness", "time_manipulation"}
+    assert unchecked(r) == {"contract-level code", "price_oracle", "front_running", "bad_randomness", "time_manipulation"}
     assert len(r.findings) == 2
-    assert "injected failure" in next(c.reason for c in r.coverage if not c.checked)
+    assert "injected failure" in next(c.reason for c in r.coverage if c.surface == "price_oracle")
 
 
 def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
@@ -109,7 +109,7 @@ def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
 def test_planner_and_judge_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Plan, graph.Judgement)))
     r = graph.audit(vault)
-    assert unchecked(r) == {"judge"}
+    assert unchecked(r) == {"contract-level code", "judge"}
     assert [f.status for f in r.findings] == ["unreviewed", "unreviewed"]
 
 
@@ -118,12 +118,13 @@ def test_judge_runs_once_after_late_failure(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm(calls=calls))
     r = graph.audit(vault, {"manipulation": 9})
     assert calls.count(graph.Judgement) == 1
-    assert len(unchecked(r)) == 4
+    assert len(unchecked(r)) == 5
 
 
 def test_every_worker_dead(vault):
     r = graph.audit(vault, dict.fromkeys(graph.WORKERS, 9))
-    assert unchecked(r) == set(graph.BugClass) - {"other"} and r.findings == []
+    assert unchecked(r) == (set(graph.BugClass) - {"other"}) | {"contract-level code"}
+    assert r.findings == []
 
 
 def test_slither_and_rag_down(vault, monkeypatch):
@@ -136,7 +137,7 @@ def test_slither_and_rag_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     monkeypatch.setattr("cassandra_audit.rag.search", search)
     r = graph.audit(vault)
-    assert unchecked(r) == {"slither", "references"} and len(r.findings) == 2
+    assert unchecked(r) == {"contract-level code", "slither", "references"} and len(r.findings) == 2
 
 
 def test_citations(vault):
@@ -190,7 +191,7 @@ def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
         return result, usage
 
     monkeypatch.setattr(graph, "complete", bluff)
-    gaps = [c for c in graph.audit(vault).coverage if not c.checked]
+    gaps = [c for c in graph.audit(vault).coverage if not c.checked and c.surface != "contract-level code"]
     assert gaps and all(c.claimed and c.functions == ["Vault.withdraw"] for c in gaps)
 
 
@@ -232,8 +233,49 @@ def test_modifiers_are_checked_and_imports_are_a_gap(vault, tmp_path, monkeypatc
     r = audit_with(tmp_path, monkeypatch, GUARDED)
     assert not r.error
     assert all(c.functions == ["A.onlyOwner", "A.f"] for c in r.coverage if c.checked)
-    gap, = [c for c in r.coverage if not c.checked]
-    assert gap.surface == "imported files" and "./Base.sol" in gap.reason
+    imported, contract = [c for c in r.coverage if not c.checked]
+    assert imported.surface == "imported files" and "./Base.sol" in imported.reason
+    assert contract.surface == "contract-level code" and "0 state variables in A" in contract.reason
+
+
+@pytest.mark.parametrize("declarations, count", [("", 0), ("""
+contract Settings {
+    using {Lib.f} for uint;
+    mapping(address =>
+        uint256) balances;
+    string constant LABEL = "}; contract Fake { uint x;";
+    function(uint) external handler;
+}
+contract Defaults { uint size = 1; }
+""", 4)])
+def test_contract_level_coverage(vault, tmp_path, monkeypatch, declarations, count):
+    source = """abstract contract Base {
+    using Lib for uint;
+    struct Item { uint value; }
+    enum Kind { One, Two }
+    event Added(uint value);
+    error Invalid(uint value);
+    // uint ghost;
+    function pending() external virtual;
+    function f() public { uint local = 1; }
+}
+""" + declarations
+    r = audit_with(tmp_path, monkeypatch, source)
+    rows = [c for c in r.coverage if c.surface == "contract-level code"]
+    if count:
+        row, = rows
+        assert not row.checked and not row.claimed and not row.functions
+        assert row.reason == ("4 state variables in Settings, Defaults. "
+                              "No agent had to prove it checked this code.")
+    else:
+        assert rows == []
+
+
+def test_contract_level_coverage_without_function_bodies(tmp_path):
+    path = tmp_path / "A.sol"
+    path.write_text("contract A { uint constant LIMIT = 1; }")
+    row, = [c for c in graph.audit(path).coverage if c.surface == "contract-level code"]
+    assert not row.checked and "1 state variable in A" in row.reason and "No agent had to prove" in row.reason
 
 
 def test_file_with_only_imports_still_names_them(tmp_path):

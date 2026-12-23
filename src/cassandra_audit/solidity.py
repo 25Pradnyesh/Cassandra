@@ -15,6 +15,12 @@ _STRUCTURE = re.compile(
     r"|(?P<special>constructor|fallback|receive)\s*(?=\())"
     r"|[{}();=]"
 )
+_NON_STATE = re.compile(
+    rf"(?:using|event|error|type|modifier|constructor|fallback|receive)\b|function\s+{_IDENTIFIER}\s*\("
+)
+_FUNCTION_VARIABLE = re.compile(
+    rf"\s+(?!(?:external|internal|pure|view|payable|virtual|override)\s*$){_IDENTIFIER}\s*$"
+)
 
 
 @dataclass
@@ -45,22 +51,68 @@ def _mask(match: re.Match) -> str:
     return "~" + blank[1:] if text.startswith(("'", '"')) else blank
 
 
+def _tokens(code: str) -> Iterator[re.Match]:
+    parentheses = 0
+    for token in _STRUCTURE.finditer(code):
+        if token[0] == "(":
+            parentheses += 1
+        elif token[0] == ")":
+            parentheses -= 1
+        elif not parentheses:
+            yield token
+
+
+def contract_level(source: str) -> dict[str, int]:
+    """Count state variables in contracts with declarations or inheritance."""
+    code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
+    counts: dict[str, int] = {}
+    depth = start = 0
+    header = None
+    contract = ""
+    block = initializer = False
+    for token in _tokens(code):
+        match token[0]:
+            case "{":
+                if depth == 0 and header is not None:
+                    contract = header["contract"]
+                    if re.match(r"\s+is\s+\S", code[header.end():token.start()]):
+                        counts.setdefault(contract, 0)
+                    start = token.end()
+                    header = None
+                elif depth == 1:
+                    block = not initializer and not re.match(r"\s*using\b", code[start:token.start()])
+                depth += 1
+            case "}":
+                depth -= 1
+                if depth == 1 and block:
+                    start = token.end()
+                if depth == 0:
+                    contract = ""
+            case "=" if depth == 1:
+                initializer = True
+            case ";" if depth == 1 and contract:
+                statement = code[start:token.start()].strip()
+                if statement and not _NON_STATE.match(statement):
+                    if not re.match(r"function\s*\(", statement) or _FUNCTION_VARIABLE.search(
+                            statement.split("=", 1)[0]):
+                        counts[contract] = counts.get(contract, 0) + 1
+                start = token.end()
+                initializer = False
+            case _ if depth == 0 and token["contract"]:
+                header = token
+    return counts
+
+
 def function_spans(source: str) -> Iterator[Body]:
     """Scan Solidity declarations and balanced bodies, preserving source line numbers."""
     code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
     newlines = [m.start() for m in re.finditer("\n", code)]
     contract = ""
-    depth = parentheses = 0
+    depth = 0
     declaration = None
     body = None
-    for token in _STRUCTURE.finditer(code):
+    for token in _tokens(code):
         match token[0]:
-            case "(":
-                parentheses += 1
-            case ")":
-                parentheses -= 1
-            case _ if parentheses:
-                continue
             case ";" | "=":
                 declaration = None
             case "{":

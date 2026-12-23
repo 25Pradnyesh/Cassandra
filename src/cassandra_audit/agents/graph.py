@@ -22,7 +22,7 @@ from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
 from cassandra_audit.llm import Usage, complete, fence_untrusted
 from cassandra_audit.mcp_server.tools import directives
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report
-from cassandra_audit.solidity import function_spans, numbered, split_source_lines
+from cassandra_audit.solidity import contract_level, function_spans, numbered, split_source_lines
 
 B = BugClass
 WORKERS: dict[str, list[BugClass]] = {
@@ -348,6 +348,11 @@ def audit(path: Path, chaos: dict[str, int] | None = None) -> Report:
     # shortcut: imports are reported, not read; feed them to the workers to audit whole projects.
     gaps = [Coverage(surface="imported files", checked=False,
                      reason=f"not read: {', '.join(imports)}")] if imports else []
+    if contracts := contract_level(source):
+        count = sum(contracts.values())
+        gaps.append(Coverage(surface="contract-level code", checked=False, reason=(
+            f"{count} state {'variable' if count == 1 else 'variables'} in {', '.join(contracts)}. "
+            "No agent had to prove it checked this code.")))
     if not functions:
         return Report(target=str(path), error="no functions found", coverage=gaps + [
             Coverage(surface=c, checked=False, reason="no functions found") for c in BugClass
