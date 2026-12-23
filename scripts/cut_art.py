@@ -16,7 +16,7 @@ FLYERS = {"owl": (30, 60, 565, 515), "stag": (560, 90, 975, 490), "planet": (350
           "moth": (70, 585, 535, 945), "scarab": (565, 610, 985, 955)}
 
 
-def cut(img: Image.Image, name: str, fade: tuple[int, int] = (0, 0), quality: int = 58, lone: bool = False) -> None:
+def cut(img: Image.Image, name: str, fade: tuple[int, int] = (0, 0), quality: int = 58, lone: bool = False, vignette: bool = False) -> None:
     red = np.asarray(img.convert("RGB"), float)[..., 0]
     ink = np.clip((246 - red) / (246 - np.percentile(red, 0.5)), 0, 1)
     if lone:  # drop parts of the neighbours that reach into this crop
@@ -35,6 +35,9 @@ def cut(img: Image.Image, name: str, fade: tuple[int, int] = (0, 0), quality: in
     if fade[1]:
         ramp[-fade[1]:] = np.linspace(1, 0, fade[1])
     alpha *= ramp
+    if vignette:  # a detail taken from a larger scene: fade to an oval
+        y, x = np.ogrid[-1:1:alpha.shape[0] * 1j, -1:1:alpha.shape[1] * 1j]
+        alpha *= np.clip((1 - np.hypot(x, y)) / 0.28, 0, 1)
     mix = np.divide(ink, alpha, out=np.zeros_like(ink), where=alpha > 0).clip(0, 1)[..., None]
     rgb = PAPER * (1 - mix) + INK * mix
     out = Image.fromarray(np.dstack([rgb, alpha * 255]).round().astype("uint8"), "RGBA")
@@ -50,5 +53,15 @@ for name, fade in {"arch": (0, 0), "lynx": (0, 0), "garland": (0, 0), "seer": (1
 sheet = Image.open(SRC / "flyers.jpg")
 for name, box in FLYERS.items():
     cut(sheet.crop(box), name, lone=True)
+# Section pictures. Each uses its own engraving when there is one, otherwise a detail of the hero art.
+DETAILS = {"step1": ("flyers", FLYERS["stag"], False), "step2": ("arch", (0, 40, 500, 910), True),
+           "step3": ("flyers", FLYERS["owl"], False), "step4": ("seer", (690, 240, 1152, 720), True),
+           "step5": ("lynx", (600, 380, 1152, 760), True), "step6": ("garland", (490, 0, 855, 512), False),
+           "seeress": ("seer", (170, 180, 900, 864), True)}
+for name, (file, box, vignette) in DETAILS.items():
+    if (SRC / f"{name}.jpg").exists():
+        cut(Image.open(SRC / f"{name}.jpg"), name)
+    else:
+        cut(Image.open(SRC / f"{file}.jpg").crop(box), name, lone=file == "flyers", vignette=vignette)
 for name, file in {"coast": "coast", "coast-tall": "coast_tall"}.items():
     Image.open(SRC / f"{file}.jpg").save(OUT / f"{name}.webp", quality=80, method=6)
