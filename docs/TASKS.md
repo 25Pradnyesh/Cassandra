@@ -1,0 +1,28 @@
+# Who does what
+
+Claude leads: it does the important tasks, writes the briefs, reviews every diff and makes the commits.
+Codex (`gpt-6.2-sol`, medium effort, never an Astra model) does the well-defined engine tasks.
+Gemini (`gemini-4-hydrogen-medium`, read-only) designs the UI and UX; Claude builds and tests it.
+
+The owner approves front-end changes in the [front-end sheet](https://claude.ai/artifact/Au36gW5AxPpN5ZZpwFG6VD).
+**No front-end change starts before its row says "Go ahead".**
+
+| # | Task | PRD | Who | State |
+|---|---|---|---|---|
+| 1 | Cut false alarms on clean contracts (6 of 8 flagged) without losing recall; tune on `dev` only | V8a | Claude | Ready |
+| 2 | Keep the bugs Slither already reported (4 lost on `dev`) | V8a | Claude | Ready |
+| 3 | Write a new sealed set of paired contracts to judge 1 and 2; Claude must not read it while tuning | V8a | Codex | Ready |
+| 4 | Say why a finding was not proven: missing imports, does not compile | E8b | Codex | Ready |
+| 5 | Put contract-level code on the coverage list | E2a | Codex | Ready |
+| 6 | Judge order test | V6 | Codex | Ready |
+| 7 | Approved front-end changes | W1-W6 | Gemini designs, Claude builds | Waiting for the owner |
+| 8 | Fine-tuning data and scripts (training needs the owner's sign-in) | Stretch | Codex | Ready |
+| 9 | Fresh-clone test following the README | Goal 5 | Codex | Ready |
+| 10 | Exploit writer | E8, V10 | Claude | Waiting for the owner (PRD question 5) |
+| 11 | Demo video | Plan | Claude and Gemini | After 7 |
+| 12 | GitHub release | Plan | Claude | Waiting for the owner |
+
+## Rules
+- Two agents never edit the same files at once. Tasks 1, 2, 4, 5 all touch `agents/graph.py`: run them one after another.
+- Agents do not commit. Claude reviews, runs every test, then commits.
+- No commits during a benchmark run. Watch the quota: a full audit is about 90,000 input tokens.

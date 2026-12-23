@@ -279,6 +279,8 @@ needs the owner's Kaggle or Colab sign-in, and can also ship in January.
 **Dropped from v1:** GRPO training and the browser agent from the first brief.
 **Cut order if late:** fine-tuning, judge order test, live audits in the page. Never cut: evals, honest gaps.
 
+Who does each task: [TASKS.md](TASKS.md).
+
 ## 14. Risks
 
 | Risk | Effect | Response |
