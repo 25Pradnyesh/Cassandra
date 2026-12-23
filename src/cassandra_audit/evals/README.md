@@ -181,6 +181,32 @@ audits). Results are in the main README, raw data in `results/claim-checker.json
   We fixed the name matching and read the same saved reports again, so 61 of 61 is on data we had looked at.
 - Quotes of damaged code were `// ...` or empty, so they had nothing to match.
 
+The numbers above were read with the prompt used before the Pashov run below. That run changed the prompt and the matching
+of short quotes; the new matching changes none of the saved quotes, and the new prompt was not run on these 18 reports.
+
+## Pashov's auditor
+
+Its skill at commit `e0a38a6`, on `examples/Treasury.sol` without the first line, which says what is wrong with the file.
+Evidence is in `results/pashov-auditor/`: the 12 raw answers, the report, and three reads by the claim checker.
+
+How this differs from a normal run:
+
+- Codex refused the skill's workflow, because it asks agents for exploit paths. The 12 agents ran on Claude Sonnet 5.6.
+- We built the input files by hand, then gave the agents the skill's prompts, without the paragraph it says to leave out
+  when memory is off. A 13th agent, not told about the claim checker, did the merge and wrote the report. It wrote two of
+  the three code diffs itself from the agents' text, so those quotes come from the merge step.
+
+What the report taught us about our own checker, all fixed:
+
+- One proven claim about `draw` hid an unproven one. The output now lists both.
+- `delete players` was read as a single name, so a true quote was called misplaced.
+- One of the first two reads missed the `setFee` lead and said the report "only mentions the name". The prompt now asks
+  for leads too. Three later reads all found it and agree on 8 of 9 functions; they differ on `withdrawSafely`.
+
+The fixes were made after seeing this report, so it is not an independent test of them. Two claims of the same bug class
+on one function still share a line: the lead about a winner who rejects ETH has no quote, and is hidden by the proven
+claim about the player list.
+
 ## Judge order
 
 `uv run python -m cassandra_audit.evals.judge_order` (24 model calls, 348k input tokens). The 8 saved cases with the most

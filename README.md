@@ -81,7 +81,7 @@ uv run python -m cassandra_audit.claims audit.md contract.sol
 
   Treasury.setFee    VERIFIED    access_control
   Treasury.enter     NOT PROVEN  no usable quote
-  Treasury.draw      NO CLAIM    the report only mentions the name
+  Treasury.draw      NO CLAIM    the name is in the report, but no claim was found
 ```
 
 A model reads the report and lists its claims, without ever seeing the contract. Plain code does the comparing.
@@ -94,7 +94,19 @@ We tried it on 18 reports that a single prompt to `gpt-6.2-sol` wrote about 3 co
 
 So an ordinary AI audit gives you nothing to check, and one sentence fixes that. The checker prints that sentence when it
 is needed. The agent described the damaged functions as empty or broken and did not bluff, so this does not show that
-the checker catches lies. One file at a time. We have not tried it on a commercial tool's report yet.
+the checker catches lies. One file at a time.
+
+**On a real tool.** We ran [Pashov's open-source auditor](https://github.com/pashov/skills) (12 agents) on
+`examples/Treasury.sol` and checked its [report](results/pashov-auditor/report.md):
+
+- Its findings on `withdraw`, `draw` and `enter` come with code that is really there: reentrancy, ticket money that gets
+  stuck, and a player list that can grow too long.
+- Its weak-randomness finding on `draw` and its `setFee` lead look right to us, but show no code. Six of the 12 agents
+  did quote the randomness line; the merged report lost it.
+- It says nothing about `deposit`, `setOwner` or the constructor, while its scope table lists the whole file as reviewed.
+
+This is one run on one small practice contract, so it does not rate that tool. We ran its steps by hand; the
+[details](src/cassandra_audit/evals/README.md#pashovs-auditor) say how.
 
 ## How it differs
 

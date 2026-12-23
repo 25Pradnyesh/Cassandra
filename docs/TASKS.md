@@ -14,7 +14,6 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 | 14 | Pick from the [design proposal](proposals/report-and-check-page.md): report page and "Check another audit" page | W2, W7 | Owner | Three decisions at the end of the proposal, on their laptop |
 | 7 | Build the approved front end, with the new scores | W1-W7 | Claude, from Gemini's proposal | After 14 |
 | 17 | API route for the claim checker, with line numbers for highlighting | W7 | Codex | After 14 |
-| 15 | Claim checker on a real report from another tool | E10 | Claude | Running another tool costs quota: ask first |
 | 11 | Two-minute demo video | Plan | Gemini writes the script, Claude records | After 7 |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | MIT licence is in place |
 | 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | On their laptop. Scripts are ready but untested on a GPU |
@@ -31,6 +30,7 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 | 6 | Judge order test | V6 | Codex wrote, Claude ran | 3 of 69 verdicts changed when reversed, 1 of 69 when asked twice |
 | 8 | Fine-tuning data and training script | Stretch | Codex, fixed by Claude | 152 training and 52 test functions. Little data: six bug classes have under 10 examples |
 | 9 | Fresh-clone test | Goal 5 | Claude | Every README step works. One test needed an extra compiler; it now skips and says so |
+| 15 | Claim checker on a real tool's report | E10 | Claude | Pashov's auditor, one contract. Three functions proven, two findings without code; three faults found in our checker and fixed |
 | 13 | Claim checker | E10, V11 | Claude | 61 of 61 seen functions proven with one extra sentence in the prompt, 0 of 61 without |
 | 7a | Home page: painted ceiling | W1 | Gemini painted, Claude built | Approved direction, live in `web/` |
 
