@@ -2,12 +2,12 @@ import gsap from 'gsap'
 import { animate } from 'motion'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, type Sample } from '../lib/load.ts'
-import { buildMatrix, type Cell, type Matrix as MatrixData, shortName, splitLines } from '../lib/matrix.ts'
+import { buildMatrix, type Cell, isNote, isRejected, type Matrix as MatrixData, shortName, splitLines } from '../lib/matrix.ts'
 import { reducedMotion, useMedia } from '../lib/media.ts'
 import type { Bundle } from '../lib/types.ts'
 import { Claim } from './Claim.tsx'
 import { Code } from './Code.tsx'
-import { Legend, Matrix, type Pick } from './Matrix.tsx'
+import { describe, Legend, Matrix, type Pick, showAnswer } from './Matrix.tsx'
 
 type Point = { x: number; y: number }
 type Loaded = { bundle: Bundle; matrix: MatrixData }
@@ -15,13 +15,11 @@ type Loaded = { bundle: Bundle; matrix: MatrixData }
 const BROKEN_CLASS = 'access_control'
 const START: Pick = { surface: BROKEN_CLASS, fn: 'Treasury.setOwner' }
 
-const threadPath = (a: Point, b: Point, stacked: boolean, sag = 0) => {
-  if (stacked) {
-    const mid = (a.y + b.y) / 2
-    return `M${a.x} ${a.y}C${a.x} ${mid + sag} ${b.x} ${mid + sag} ${b.x} ${b.y}`
-  }
-  const mid = (a.x + b.x) / 2
-  return `M${a.x} ${a.y}C${mid} ${a.y + sag} ${mid} ${b.y + sag} ${b.x} ${b.y}`
+/** The thread leaves the quote, runs straight to `edge`, then drops to the line. */
+const threadPath = (a: Point, b: Point, edge: number, stacked: boolean, sag = 0) => {
+  if (stacked) return `M${a.x} ${a.y}H${edge - 10}Q${edge} ${a.y} ${edge} ${a.y + 10}V${b.y}`
+  const mid = (edge + b.x) / 2
+  return `M${a.x} ${a.y}H${edge}C${mid} ${a.y + sag} ${mid} ${b.y + sag} ${b.x} ${b.y}`
 }
 
 const cellAt = (matrix: MatrixData, p: Pick): Cell | undefined =>
@@ -36,6 +34,7 @@ export function Demo() {
   const [error, setError] = useState('')
   const [broken, setBroken] = useState(false)
   const [pick, setPick] = useState(START)
+  const [said, setSaid] = useState('')
   const stacked = useMedia('(max-width: 1023px)')
   const calm = useMedia(reducedMotion)
 
@@ -54,7 +53,7 @@ export function Demo() {
   const line = now && cell ? focusLine(now.matrix, cell) : 1
   const checked = cell?.state === 'checked'
 
-  const rows = stacked ? 9 : 30
+  const rows = stacked ? 9 : 33
   const total = useMemo(() => (now ? splitLines(now.bundle.source).length : 0), [now])
   const from = Math.max(1, Math.min(line - Math.floor(rows / 2), total - rows + 1))
 
@@ -64,7 +63,7 @@ export function Demo() {
   const code = useRef<HTMLDivElement>(null)
   const path = useRef<SVGPathElement>(null)
   const knot = useRef<SVGRectElement>(null)
-  const last = useRef<{ a: Point; b: Point } | null>(null)
+  const last = useRef<{ a: Point; b: Point; edge: number } | null>(null)
 
   useLayoutEffect(() => {
     const el = box.current
@@ -76,11 +75,13 @@ export function Demo() {
       const c = claim.current!.getBoundingClientRect()
       const w = code.current!.getBoundingClientRect()
       const target = code.current!.querySelector(`[data-line="${line}"]`)?.getBoundingClientRect()
-      const q = quote.current?.getBoundingClientRect()
+      const q = quote.current?.querySelector('mark')?.getClientRects()[0]
       if (!target || !q) return null
-      return stacked
-        ? { a: { x: w.left - o.left + 7, y: c.bottom - o.top }, b: { x: w.left - o.left + 7, y: target.top + target.height / 2 - o.top } }
-        : { a: { x: c.right - o.left, y: q.top + 14 - o.top }, b: { x: w.left - o.left, y: target.top + target.height / 2 - o.top } }
+      return {
+        edge: c.right - o.left,
+        a: { x: q.right - o.left, y: q.top + q.height / 2 - o.top },
+        b: { x: (stacked ? c.right : w.left) - o.left, y: target.top + target.height / 2 - o.top },
+      }
     }
 
     if (!checked) {
@@ -97,9 +98,9 @@ export function Demo() {
         ease: 'easeIn',
         onUpdate: (t) => {
           const end = stacked
-            ? { x: old.b.x + 30 * t, y: old.b.y + (old.a.y + 30 - old.b.y) * t }
-            : { x: old.b.x + (old.a.x + 26 - old.b.x) * t, y: old.b.y + (old.a.y + 150 - old.b.y) * t }
-          p.setAttribute('d', threadPath(old.a, end, stacked, 60 * t))
+            ? { x: old.b.x, y: old.b.y + (old.a.y + 30 - old.b.y) * t }
+            : { x: old.b.x + (old.edge + 26 - old.b.x) * t, y: old.b.y + (old.a.y + 150 - old.b.y) * t }
+          p.setAttribute('d', threadPath(old.a, end, old.edge, stacked, 60 * t))
           p.style.opacity = String(t < 0.6 ? 1 : (1 - t) / 0.4)
         },
       })
@@ -113,7 +114,7 @@ export function Demo() {
       const m = measure()
       if (!m) return
       last.current = m
-      p.setAttribute('d', threadPath(m.a, m.b, stacked))
+      p.setAttribute('d', threadPath(m.a, m.b, m.edge, stacked))
       k.setAttribute('x', String(m.b.x - 4))
       k.setAttribute('y', String(m.b.y - 4))
     }
@@ -144,21 +145,30 @@ export function Demo() {
     if (!broken) setPick({ surface: BROKEN_CLASS, fn: pick.fn })
   }
 
+  const select = (p: Pick) => {
+    setPick(p)
+    setSaid(describe(cellAt(now!.matrix, p)!, shortName(p.fn, now!.matrix.functions)))
+    showAnswer(claim.current)
+  }
+
   const lost = data.broken?.matrix.rows.flat().filter((c) => c.state !== 'checked') ?? []
-  const missed = data.healthy?.bundle.report.findings.filter((f) => f.status !== 'rejected' && lost.some((c) => c.surface === f.bug_class && c.fn === `${f.contract}.${f.function}`)) ?? []
+  const missed = data.healthy?.bundle.report.findings.filter((f) => !isRejected(f) && !isNote(f) && lost.some((c) => c.surface === f.bug_class && c.fn === `${f.contract}.${f.function}`)) ?? []
   const canBreak = !!data.broken && !!data.healthy
 
   return (
     <section id="demo" className="demo" aria-labelledby="demo-title">
       <div className="wrap">
-        <h2 id="demo-title">See the proof</h2>
-        <p className="hero-intro">
-          To say it checked a function, an agent must quote a line from it, and plain code compares that quote with your
-          file. What was not checked is in the report too.
-        </p>
+        <div className="demo-head">
+          <h2 id="demo-title">See the proof</h2>
+          <p>
+            To say it checked a function, an agent must quote a line from it, and plain code compares that quote with your
+            file. What was not checked is in the report too.
+          </p>
+          <img src="art/lantern.avif" alt="" loading="lazy" />
+        </div>
 
         <div className="bench" ref={box}>
-          <div className="sheet sheet-claim" ref={claim} aria-live="polite">
+          <div className="sheet sheet-claim" ref={claim}>
             {now && cell ? (
               <Claim cell={cell} name={shortName(cell.fn, now.matrix.functions)} quoteRef={quote} />
             ) : (
@@ -174,7 +184,7 @@ export function Demo() {
                 filename={now.bundle.filename}
                 from={from}
                 to={from + rows - 1}
-                marks={{ verified: checked ? cell.evidence.map((e) => e.line) : [], finding: cell.findings.flatMap((f) => f.lines) }}
+                marks={{ verified: checked ? cell.evidence.map((e) => e.line) : [], finding: cell.findings.filter((f) => !isNote(f)).flatMap((f) => f.lines) }}
               />
             ) : (
               <div className="code" />
@@ -195,8 +205,9 @@ export function Demo() {
             </div>
             {now ? (
               <>
-                <Matrix compact data={now.matrix} selected={cell ? { surface: cell.surface, fn: cell.fn } : null} onSelect={setPick} caption="Pick a claim: bug classes by function" />
+                <Matrix compact data={now.matrix} selected={cell ? { surface: cell.surface, fn: cell.fn } : null} onSelect={select} caption="Pick a claim: bug classes by function" />
                 <Legend compact />
+                <p className="visually-hidden" role="status">{said}</p>
               </>
             ) : null}
           </div>
@@ -208,7 +219,8 @@ export function Demo() {
         </div>
         <p className="bench-note">
           Real audits of a contract with bugs planted in it. Pick any cell. The two runs are separate, so other cells can
-          differ as well: a model does not repeat itself exactly.
+          differ as well: a model does not repeat itself exactly. Both were made before the sixth agent (money logic) was
+          added, so it has no row here.
         </p>
       </div>
     </section>

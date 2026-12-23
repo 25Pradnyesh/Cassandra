@@ -1,23 +1,24 @@
 import type { Ref } from 'react'
-import { type Cell, className } from '../lib/matrix.ts'
+import { type Cell, className, isNote } from '../lib/matrix.ts'
 import { STATE_LABEL } from './Matrix.tsx'
 
 const STATUS: Record<string, string> = {
   confirmed: 'Confirmed by an exploit test',
   unconfirmed: 'Unconfirmed',
+  note: 'Note, the judge did not count it as a bug',
   unreviewed: 'Not reviewed by the judge',
 }
 export const statusLabel = (status: string) => STATUS[status] ?? status
 
 /** What the report says about one bug class in one function, with its proof or its reason. */
 export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quoteRef?: Ref<HTMLQuoteElement> }) {
-  const [bug, ...more] = cell.findings
+  const [bug, ...more] = cell.findings.filter((f) => !isNote(f))
   const checked = cell.state === 'checked'
   return (
     <div className={`claim ${bug ? 'bug' : cell.state}`}>
       <p className="claim-state">
         {bug && <span className="tag tag-bug">Bug reported</span>}
-        <span className={checked ? 'tag' : 'tag tag-gap'}><span>{STATE_LABEL[cell.state]}</span></span>
+        <span className={checked ? 'tag tag-checked' : 'tag tag-gap'}>{STATE_LABEL[cell.state]}</span>
       </p>
       <h3>
         {bug ? bug.title : checked
@@ -43,6 +44,9 @@ export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quot
           ))}
         </>
       )}
+      {cell.findings.filter(isNote).map((f, i) => (
+        <p key={i} className="claim-meta">{f.title}. {statusLabel(f.status)}.</p>
+      ))}
     </div>
   )
 }
