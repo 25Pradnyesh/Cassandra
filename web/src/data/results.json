@@ -1,6 +1,5 @@
 {
   "detection": {
-    "metric": "Known bugs found, right class",
     "auditors": [
       {
         "name": "Slither",
@@ -138,11 +137,47 @@
         }
       }
     ],
-    "splits": {
-      "dev": "Known contracts: 16 buggy, 4 clean",
-      "fresh": "New contracts written for this test: 8 buggy, 8 clean",
-      "test": "Larger known set: 125 buggy, 12 clean",
-      "holdout": "Contracts never used while building: 12 buggy, 12 clean"
+    "sixAgents": {
+      "dev": {
+        "found": 14,
+        "labels": 17,
+        "recall": 0.824,
+        "ci95": [
+          0.59,
+          0.938
+        ],
+        "cleanFlagged": 0,
+        "clean": 4,
+        "errors": 0
+      },
+      "logic": {
+        "found": 8,
+        "labels": 10,
+        "recall": 0.8,
+        "ci95": [
+          0.49,
+          0.943
+        ],
+        "cleanFlagged": 4,
+        "clean": 10,
+        "errors": 0
+      },
+      "slitherLogic": {
+        "found": 1,
+        "labels": 10,
+        "recall": 0.1,
+        "ci95": [
+          0.018,
+          0.404
+        ],
+        "cleanFlagged": 7,
+        "clean": 10,
+        "errors": 0
+      },
+      "logicAfterReading": {
+        "Cassandra": 7,
+        "Slither": 0
+      }
     }
   },
   "proof": {
