@@ -2,13 +2,16 @@
 
 import argparse
 import json
+import os
 from collections import Counter
 from pathlib import Path
 
-# Kaggle API targets: transformers 4.55.4, peft 0.17.1, trl 0.21.0, bitsandbytes 0.47.0.
+# Kaggle API targets: transformers 4.55.4, peft 0.17.1, trl 0.21.0, bitsandbytes 0.48.2.
+# One GPU only: on T4 x2 the Trainer would wrap the 4-bit model in DataParallel.
+os.environ["CUDA_VISIBLE_DEVICES"] = "0"
 import torch
 from datasets import Dataset
-from peft import LoraConfig, get_peft_model, prepare_model_for_kbit_training
+from peft import LoraConfig
 from transformers import AutoModelForCausalLM, AutoTokenizer, BitsAndBytesConfig, set_seed
 from trl import SFTConfig, SFTTrainer
 
@@ -46,7 +49,8 @@ def predict(model, tokenizer, chats: list[list[dict[str, str]]]) -> list[set[str
     for messages in chats:
         inputs = tokenizer.apply_chat_template(messages[:-1], add_generation_prompt=True,
                                                return_dict=True, return_tensors="pt").to(model.device)
-        generated = model.generate(**inputs, max_new_tokens=96, do_sample=False, use_cache=True)
+        generated = model.generate(**inputs, max_new_tokens=96, do_sample=False, use_cache=True,
+                                   repetition_penalty=1.0)  # the model default 1.1 penalises label names in the prompt
         answer = tokenizer.decode(generated[0, inputs.input_ids.shape[1]:], skip_special_tokens=True)
         predictions.append(labels(answer))
     return predictions
@@ -86,12 +90,12 @@ def main() -> None:
     baseline = score(expected, [{majority}] * len(expected), classes)
     base = score(expected, predict(model, tokenizer, evaluation), classes)
 
-    model = prepare_model_for_kbit_training(model)
     model.config.use_cache = False
-    model = get_peft_model(model, LoraConfig(r=8, lora_alpha=16, lora_dropout=0.05,
-                                            target_modules="all-linear", task_type="CAUSAL_LM"))
+    # SFTTrainer must apply LoRA itself: given a ready PeftModel, trl 0.21.0 freezes the adapter too.
     trainer = SFTTrainer(
         model=model, processing_class=tokenizer,
+        peft_config=LoraConfig(r=8, lora_alpha=16, lora_dropout=0.05,
+                               target_modules="all-linear", task_type="CAUSAL_LM"),
         train_dataset=Dataset.from_list([{"prompt": chat[:-1], "completion": chat[-1:]} for chat in train]),
         args=SFTConfig(output_dir=str(args.output), seed=SEED, data_seed=SEED, max_length=args.max_length,
                        completion_only_loss=True, num_train_epochs=3, learning_rate=2e-4,
@@ -99,9 +103,11 @@ def main() -> None:
                        gradient_checkpointing=True, bf16=bf16, fp16=not bf16,
                        optim="adamw_torch", save_strategy="no", report_to="none"),
     )
+    if not any(parameter.requires_grad for parameter in trainer.model.parameters()):
+        raise RuntimeError("no trainable parameters: the LoRA adapter is frozen")
     trainer.train()
-    tuned = score(expected, predict(model, tokenizer, evaluation), classes)
-    trainer.save_model(str(args.output / "adapter"))
+    trainer.save_model(str(args.output / "adapter"))  # before scoring, so a scoring error keeps the adapter
+    tuned = score(expected, predict(trainer.model, tokenizer, evaluation), classes)
     metrics = {"model": MODEL, "seed": SEED, "train_examples": len(train), "eval_examples": len(evaluation),
                "majority_class": majority, "majority_baseline": baseline, "base": base, "tuned": tuned}
     (args.output / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n", encoding="utf-8", newline="\n")

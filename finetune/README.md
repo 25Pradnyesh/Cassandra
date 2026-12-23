@@ -17,7 +17,7 @@ Both model runs use the same 4-bit base weights.
 3. Select a T4 GPU, enable internet for package and model downloads, and run these notebook commands.
 
    ```text
-   %pip install transformers==4.55.4 peft==0.17.1 trl==0.21.0 bitsandbytes==0.47.0
+   %pip install transformers==4.55.4 peft==0.17.1 trl==0.21.0 bitsandbytes==0.48.2
    !python /kaggle/working/train.py --data /kaggle/input/YOUR-DATASET
    ```
 
