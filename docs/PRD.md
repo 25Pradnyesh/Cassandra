@@ -129,16 +129,17 @@ Priority: **M** must for v1, **S** should, **C** could.
 |---|---|---|---|
 | E1 | Accept one `.sol` file; list every function and modifier | M | Built |
 | E2 | Run five bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
-| E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Planned |
+| E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Built: listed as not proven |
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
 | E4 | Accept a "checked" claim only with a verified quote | M | Built |
 | E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Built |
 | E6 | List unread imports as not checked | M | Built |
 | E7 | Attach up to three similar past bugs | S | Built |
-| E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for. First trial, 2026-12-23: 8 attempts, 0 confirmed; the model provider's safety filter refused 4 | M | Blocked, see question 5 |
+| E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for. First trial, 2026-12-23: 8 attempts, 0 confirmed; the model provider's safety filter refused 4 | M | Postponed until after v1, see question 5 |
 | E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Built (`exploit.py`), not connected to audits |
-| E8b | If imports are missing or the contract cannot be compiled, leave the finding unconfirmed and say why | M | Planned |
+| E8b | If imports are missing or the contract cannot be compiled, leave the finding unconfirmed and say why | M | Built, not connected to audits |
 | E9 | Audit imported files too | C | Later |
+| E10 | Claim checker: take another tool's report and the contract, and say for each function whether the report quotes code that is really inside it. The model that reads the report never sees the contract | M | Built (`claims.py`) |
 
 ### 7.2 Command line and API
 | ID | Requirement | Pri | Status |
@@ -156,6 +157,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Built |
 | W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Built |
 | W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Built |
+| W7 | Page for the claim checker | S | Design proposal in progress; waits for the owner |
 
 ### 7.4 Evals
 | ID | Requirement | Pri | Status |
@@ -170,7 +172,8 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Done, 8 pairs, 9.4 |
 | V8a | Halve the clean contracts flagged without losing recall. Tune on dev only, then test on unseen contracts | M | Built. 12 of 12 found, 1 of 12 clean flagged (5 with notes), 9.4. "Halved" is not proven: the older version never ran on that set |
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
-| V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Planned |
+| V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Postponed |
+| V11 | Claim checker on ordinary AI audits, some written from damaged code | M | Running |
 | V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
 
 ## 8. Non-functional requirements
