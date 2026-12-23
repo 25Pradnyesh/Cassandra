@@ -165,6 +165,9 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
 
 
 def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):
+    (tmp_path / "solc").mkdir()
+    if tools._compiler(["0.4.25"], tmp_path / "solc") is None:
+        pytest.skip("compiler missing; run: uv run solc-select install 0.4.25")
     global_version = SOLC_SELECT_DIR / "global-version"
     initial = global_version.read_bytes() if global_version.exists() else None
     (tmp_path / "Modern.sol").write_text(
