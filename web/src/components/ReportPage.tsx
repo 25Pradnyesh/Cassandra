@@ -8,7 +8,7 @@ import { Claim, statusLabel } from './Claim.tsx'
 import { Code, type Marks } from './Code.tsx'
 import { Footer } from './Footer.tsx'
 import { LiveAudit } from './LiveAudit.tsx'
-import { Legend, Matrix, type Pick, STATE_LABEL } from './Matrix.tsx'
+import { describe, Legend, Matrix, type Pick, STATE_LABEL } from './Matrix.tsx'
 import { SiteNav } from './Nav.tsx'
 
 const MAX_FILE = 5_000_000
@@ -167,8 +167,8 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   const [picks, setPicks] = useState(0)
 
   const marks: Marks = focus
-    ? { verified: [], finding: focus.lines }
-    : { verified: cell?.state === 'checked' ? cell.evidence.map((e) => e.line) : [], finding: cell?.findings.flatMap((f) => f.lines) ?? [] }
+    ? { verified: isNote(focus) ? focus.lines : [], finding: isNote(focus) ? [] : focus.lines }
+    : { verified: cell?.state === 'checked' ? cell.evidence.map((e) => e.line) : [], finding: cell?.findings.filter((f) => !isNote(f)).flatMap((f) => f.lines) ?? [] }
   const code = useLineInView(marks.verified[0] ?? marks.finding[0], focus ?? pick)
 
   const choose = (p: Pick) => { setPick(p); setFocus(null); setPicks(picks + 1) }
@@ -210,7 +210,8 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
     ['Other severity', bugs.filter((f) => !['high', 'medium'].includes(level(f)))],
   ] as const).filter(([, found]) => found.length)
   const detail = cell && (
-    <div className="detail" ref={answer} aria-live="polite">
+    <div className="detail" ref={answer}>
+      <p className="visually-hidden" role="status">{picks > 0 && describe(cell, shortName(cell.fn, matrix.functions))}</p>
       <m.div key={`${cell.surface}/${cell.fn}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
         <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
       </m.div>

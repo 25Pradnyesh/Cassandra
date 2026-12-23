@@ -4,7 +4,6 @@ h1:focus, h2:focus { outline: none; } /* focused by script after a page change, 
 .page-head h1, .waiting h2, .report-body h2, .check-intro h2, .check-steps h2, .check-run h2 { word-spacing: 0.08em; }
 .page-head h1 { font-size: clamp(44px, 8vw, 124px); overflow-wrap: anywhere; }
 .page-art { position: absolute; right: var(--pad); top: 0; width: clamp(190px, 19vw, 290px); height: auto; user-select: none; pointer-events: none; }
-.page-top .button:focus-visible { outline-color: var(--ink); }
 
 .report-sum { display: flex; flex-wrap: wrap; gap: 4px 28px; margin-top: 20px; }
 .report-fail { max-width: 76ch; margin-top: 18px; padding: 12px 16px 12px 30px; border: 1px solid var(--blue); background: var(--hatch) 0 0 / 14px 100% no-repeat; overflow-wrap: anywhere; }

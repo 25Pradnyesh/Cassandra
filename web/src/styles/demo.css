@@ -11,7 +11,7 @@
 .bench-code { grid-area: 1 / 2 / 3 / 3; }
 .bench-code .code { height: 100%; min-height: 692px; }
 .sheet-claim { min-height: 318px; padding-block: 22px 24px; border-top: 4px double var(--blue); }
-.sheet-matrix { padding-top: 16px; border-top: 1px solid var(--blue); }
+.sheet-matrix { min-height: 535px; padding-top: 16px; border-top: 1px solid var(--blue); }
 .bench-note { margin-top: 28px; max-width: 78ch; font-size: 15px; color: var(--ink-soft); }
 .thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .thread path { fill: none; stroke: var(--blue); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
@@ -118,7 +118,7 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
 }
 @media (max-width: 359px) {
   .code-bar { gap: 8px; font-size: 12px; }
-  .sheet-matrix { margin-inline: -8px; }
+  .sheet-matrix { min-height: 567px; margin-inline: -8px; }
   .matrix tbody th + td { padding-left: 0; }
   .compact tbody th { font-size: 12px; line-height: 1.05; white-space: normal; }
 }
