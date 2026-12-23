@@ -1,0 +1,322 @@
+import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { followJob, isLive, loadClaimSample, MAX_UPLOAD, startJob, toClaimResult } from '../lib/load.ts'
+import { className, shortName, splitLines } from '../lib/matrix.ts'
+import { useLineInView } from '../lib/media.ts'
+import type { ClaimResult, ClaimRow, ClaimSample } from '../lib/types.ts'
+import { Code } from './Code.tsx'
+import { Footer } from './Footer.tsx'
+import { SiteNav } from './Nav.tsx'
+
+// Same words as ASK and Verdict in claims.py
+const ASK = 'For every function you reviewed, show one complete line of code from inside its body that supports your verdict.'
+const VERIFIED = 'quote verified'
+const ELSEWHERE = 'quote is in the file, but not inside this function'
+const MISFITS = ['quote is not in the file', 'this name is not in the file']
+
+type Shown = { filename: string; source: string; result: ClaimResult }
+const flat = (s: string) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim()
+const classes = (names: Iterable<string>) => [...names].map((c) => className(c).toLowerCase()).join(', ')
+
+function Copy({ text, label }: { text: string; label: string }) {
+  const [said, setSaid] = useState('')
+  const copy = () =>
+    navigator.clipboard.writeText(text).then(() => setSaid('Copied'), () => setSaid('Copy failed')).then(() => setTimeout(() => setSaid(''), 2000))
+  return (
+    <div className="copy">
+      <code>{text}</code>
+      <button type="button" className="link" onClick={copy} aria-label={label}><span aria-live="polite">{said || 'Copy'}</span></button>
+    </div>
+  )
+}
+
+export function CheckPage() {
+  const [live, setLive] = useState<boolean | null>(null)
+  const [sample, setSample] = useState<ClaimSample | null>(null)
+  const [error, setError] = useState('')
+  const [own, setOwn] = useState<Shown | null>(null)
+  const heading = useRef<HTMLHeadingElement>(null)
+
+  useEffect(() => {
+    void isLive().then(setLive)
+    loadClaimSample().then(setSample, (e: Error) => setError(e.message))
+  }, [])
+  useEffect(() => {
+    if (!own) return
+    heading.current?.scrollIntoView()
+    heading.current?.focus({ preventScroll: true })
+  }, [own])
+
+  return (
+    <>
+      <header className="page-top">
+        <div className="page-card">
+          <SiteNav />
+          <div className="page-head check-head">
+            <img className="page-art" src="/art/lantern.avif" alt="" />
+            <h1>Check another audit</h1>
+            <p className="lead">
+              An AI audit can call a function fine without having read it. Take another tool's report and the contract it is about, and see
+              which of its claims quote a line that is really there.
+            </p>
+            {live && <Form onResult={setOwn} />}
+          </div>
+        </div>
+      </header>
+      <main>
+        {live === false && (
+          <section className="wrap check-steps" aria-labelledby="steps-title">
+            <h2 id="steps-title">What it does</h2>
+            <ol>
+              <li>A model reads the other tool's report and lists what it claims. It never sees the contract, so it cannot repair a bad quote.</li>
+              <li>Ordinary code, not a model, looks for every quoted line inside the function it is said to come from.</li>
+              <li>You get one row for each function: quote verified, claimed without proof, or no claim.</li>
+            </ol>
+          </section>
+        )}
+        {live !== null && (own ? (
+          <section aria-labelledby="result-title">
+            <div className="wrap check-intro"><h2 id="result-title" ref={heading} tabIndex={-1}>Result</h2></div>
+            <Result shown={own} />
+          </section>
+        ) : (
+          <section aria-labelledby="result-title">
+            <div className="wrap check-intro">
+              <h2 id="result-title">A real example</h2>
+              <p className="lead">
+                We ran <a href="https://github.com/pashov/skills">Pashov's open-source auditor</a> once on our practice contract and checked its
+                report. One run on one small contract does not rate that tool.
+              </p>
+              {error && <p role="alert">{error}</p>}
+              {sample && <Source sample={sample} />}
+            </div>
+            {sample && <Result shown={sample} />}
+          </section>
+        ))}
+        <section className="check-run" aria-labelledby="run-title">
+          <div className="wrap">
+            <div>
+              <h2 id="run-title">{live ? 'Get a report that can be checked' : 'Check your own files'}</h2>
+              {live === false && (
+                <p>This public page cannot run checks. On your computer it can. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login, which reads the report.</p>
+              )}
+            </div>
+            <div>
+              {live === false && (
+                <>
+                  <h3>With this page</h3>
+                  <Copy label="Copy the commands for this page" text={'uv sync --all-extras\ncd web && npm install && npm run build && cd ..\nuv run python -m cassandra_audit.server'} />
+                  <p>Then open <code>http://127.0.0.1:8765/#/check</code></p>
+                  <h3>Or in a terminal</h3>
+                  <Copy label="Copy the terminal command" text="uv run python -m cassandra_audit.claims report.md contract.sol" />
+                  <h3>Ask the other tool for quotes</h3>
+                </>
+              )}
+              <p>Many reports quote no code, so there is nothing to check. Add this to the other tool's prompt:</p>
+              <Copy label="Copy the prompt" text={ASK} />
+              <p>
+                We tried it with one model on 3 contracts. With an ordinary prompt, 0 of 61 functions it could see had a verified quote. With this
+                sentence, 61 of 61 did.
+              </p>
+            </div>
+          </div>
+        </section>
+      </main>
+      <Footer />
+    </>
+  )
+}
+
+function Source({ sample }: { sample: ClaimSample }) {
+  return (
+    <details className="check-source">
+      <summary>Read the report, how it was made, and its licence</summary>
+      <p>
+        We ran the tool's steps by hand on <code>{sample.filename}</code>, without the comment that says the file is vulnerable. Codex
+        refused its instructions, so its 12 agents ran on Claude Sonnet 5.6, and a 13th merged their answers into this report. A model
+        listed the claims once. Code compared the quotes.
+      </p>
+      <pre tabIndex={0} role="region" aria-label="The report">{sample.report}</pre>
+      <pre tabIndex={0} role="region" aria-label="Licence notice">{sample.notice}</pre>
+    </details>
+  )
+}
+
+function Form({ onResult }: { onResult: (r: Shown) => void }) {
+  const [report, setReport] = useState('')
+  const [source, setSource] = useState('')
+  const [filename, setFilename] = useState('Contract.sol')
+  const [job, setJob] = useState('')
+  const [seconds, setSeconds] = useState(0)
+  const [error, setError] = useState('')
+  const [sending, setSending] = useState(false)
+  const busy = sending || !!job
+
+  useEffect(() => {
+    if (!job) return
+    const failed = (why: string) => {
+      setJob('')
+      setError(`Could not check this report. ${why}`)
+    }
+    return followJob(`/api/claims/${encodeURIComponent(job)}`, {
+      seconds: setSeconds,
+      failed,
+      done: (raw) => {
+        try {
+          onResult({ filename, source, result: toClaimResult(raw) })
+          setJob('')
+        } catch (e) {
+          failed((e as Error).message)
+        }
+      },
+    })
+  }, [job]) // the fields are read-only while a job runs
+
+  const submit = async (e: FormEvent) => {
+    e.preventDefault()
+    if (busy) return
+    setError('')
+    if (!report.trim() || !source.trim()) return setError('Paste both a report and a Solidity file.')
+    setSending(true)
+    try {
+      setSeconds(0)
+      setJob(await startJob('/api/claims', { report, contract: source }))
+    } catch (e) {
+      setError((e as Error).message)
+    }
+    setSending(false)
+  }
+  const choose = async (file: File | undefined, put: (text: string, name: string) => void) => {
+    if (!file) return
+    if (file.size > MAX_UPLOAD) return setError('This file is larger than 200 kB.')
+    put(await file.text(), file.name)
+    setError('')
+  }
+  const input = (label: string, accept: string, hint: string, value: string, put: (text: string, name?: string) => void): ReactNode => (
+    <div
+      onDragOver={(e) => e.preventDefault()}
+      onDrop={(e) => { e.preventDefault(); if (!busy) void choose(e.dataTransfer.files[0], put) }}
+    >
+      <label className="field">{label}<textarea rows={8} spellCheck={false} autoCapitalize="off" readOnly={busy} placeholder={hint} value={value} onChange={(e) => put(e.target.value)} /></label>
+      <label className="file"><input type="file" accept={accept} disabled={busy} aria-label={`${label}: choose a file`} onChange={(e) => { void choose(e.target.files?.[0], put); e.target.value = '' }} /><span>Choose or drop a file</span></label>
+    </div>
+  )
+
+  return (
+    <form className="check-form" onSubmit={submit} aria-label="Check another audit">
+      {input("Other tool's report", '.md,.txt,.markdown', 'Paste the report as text', report, setReport)}
+      {input('Solidity contract', '.sol', 'Paste the contract it is about', source, (text, name) => { setSource(text); if (name) setFilename(name) })}
+      <div className="live-go">
+        <button type="submit" className="button" aria-disabled={busy}>{busy ? 'Checking' : 'Check quotes'}</button>
+        <p>
+          <span role="status">{busy ? 'A model is listing the claims. Then code compares the quotes.' : ''}</span>
+          {busy && <span aria-hidden="true"> {seconds} s</span>}
+        </p>
+        <p role="alert" className="report-error">{error}</p>
+      </div>
+      <p className="fine">The report is sent to the AI model provider used by your local Codex login. The contract stays on your computer.</p>
+    </form>
+  )
+}
+
+/** The line where `Contract.name` starts, only to scroll there. 0 if it is not found. */
+function startOf(fn: string, lines: string[]): number {
+  const [contract, name] = fn.split('.').map((s) => s.replace(/\$/g, '\\$'))
+  const from = lines.findIndex((l) => new RegExp(`\\b(contract|library|interface)\\s+${contract}\\b`).test(l))
+  return lines.findIndex((l, i) => i > from && new RegExp(`\\b(function|modifier)\\s+${name}(?![\\w$])|^\\s*${name}\\s*\\(`).test(l)) + 1
+}
+
+function Result({ shown: { filename, source, result } }: { shown: Shown }) {
+  const { functions, rows, named, dropped } = result
+  const names = Object.keys(functions)
+  const [open, setOpen] = useState<string | null>(names.find((f) => functions[f] === VERIFIED) ?? names[0] ?? null)
+  const answer = useRef<HTMLDivElement>(null)
+  const clicked = useRef(false)
+  const lines = useMemo(() => splitLines(source), [source])
+  // Closing the row above moves this one, so keep its answer in sight.
+  useEffect(() => { if (clicked.current) answer.current?.scrollIntoView({ block: 'nearest' }) }, [open])
+  const about = (fn: string) => rows.filter((r) => r.function === fn)
+  const matched = open ? [...new Set(about(open).flatMap((r) => r.matched_lines))].sort((a, b) => a - b) : []
+  const code = useLineInView(matched[0] ?? (open ? startOf(open, lines) : 0), open)
+
+  const verified = names.filter((f) => functions[f] === VERIFIED).length
+  const claimed = names.filter((f) => functions[f] && functions[f] !== VERIFIED).length
+  const fits = new Set(rows.filter((r) => r.verdict === VERIFIED).map((r) => r.said)) // one claim may be about two functions
+  const misfits = rows.filter((r) => MISFITS.includes(r.verdict) || (r.verdict === ELSEWHERE && !fits.has(r.said)))
+
+  const reason = (fn: string): string => {
+    const verdict = functions[fn]
+    if (!verdict) return named.includes(fn) ? 'The report only mentions the name' : 'Not in the report'
+    if (verdict !== VERIFIED) return verdict
+    // One proven claim must not hide an unproven one about the same function.
+    const of = (proven: boolean) => new Set(about(fn).filter((r) => (r.verdict === VERIFIED) === proven).flatMap((r) => r.bug_classes))
+    const proven = of(true)
+    const rest = [...of(false)].filter((c) => !proven.has(c))
+    return `${classes(proven) || 'kind of bug not stated'}${rest.length ? `. Without proof: ${classes(rest)}` : ''}`
+  }
+
+  return (
+    <>
+      <div className="wrap check-sum">
+        <p role="status"><b>{names.length} functions:</b> {verified} quote verified, {claimed} claimed without proof, {names.length - verified - claimed} no claim</p>
+        <p>“Quote verified” means the report shows a real line from that function. It does not mean the function has no bugs.</p>
+        {dropped > 0 && <p>{dropped} {dropped === 1 ? 'claim was' : 'claims were'} left out, because the model did not copy {dropped === 1 ? 'it' : 'them'} exactly from the report.</p>}
+        {claimed > 0 && !verified && (
+          <div className="report-fail">
+            <p><b>No quotes could be verified.</b> To get a report that can be checked, add this to the other tool's prompt:</p>
+            <Copy label="Copy the prompt" text={ASK} />
+          </div>
+        )}
+      </div>
+      <div className="wrap report-grid">
+        <div className="report-source"><Code ref={code} source={source} filename={filename} marks={{ verified: matched, finding: [] }} /></div>
+        <div className="report-body">
+          <section aria-labelledby="functions-title">
+            <h3 id="functions-title">Functions</h3>
+            <ul className="fn-rows">
+              {names.map((fn) => {
+                const verdict = functions[fn]
+                return (
+                  <li key={fn}>
+                    <button type="button" aria-expanded={open === fn} onClick={() => { clicked.current = true; setOpen(open === fn ? null : fn) }}>
+                      <code>{shortName(fn, names)}</code>
+                      <span className={verdict === VERIFIED ? 'tag tag-checked' : verdict ? 'tag tag-gap' : 'tag'}>
+                        <span>{verdict === VERIFIED ? 'Quote verified' : verdict ? 'Claimed without proof' : 'No claim'}</span>
+                      </span>
+                      <span className="fn-why">{reason(fn)}</span>
+                    </button>
+                    {open === fn && (
+                      <div className="detail" ref={answer}>
+                        {about(fn).length ? about(fn).map((r, i) => <Said key={i} row={r} />) : <p>The report says nothing about this function that could be checked.</p>}
+                      </div>
+                    )}
+                  </li>
+                )
+              })}
+            </ul>
+          </section>
+          <section aria-labelledby="misfits-title">
+            <h3 id="misfits-title">Claims that do not fit the file</h3>
+            {misfits.length ? misfits.map((r, i) => (
+              <div key={i} className="misfit"><p><code>{r.function}</code></p><Said row={r} /></div>
+            )) : <p>None. No quote was missing from the file or placed in the wrong function.</p>}
+          </section>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function Said({ row }: { row: ClaimRow }) {
+  const proven = row.verdict === VERIFIED
+  return (
+    <div className="said">
+      <p className="claim-state">
+        <span className={proven ? 'tag tag-checked' : 'tag tag-gap'}><span>{row.verdict}</span></span>
+        <span className="finding-class">{row.kind === 'bug' ? 'Says there is a bug' : 'Says it is fine'}{row.bug_classes.length > 0 && `: ${classes(row.bug_classes)}`}</span>
+      </p>
+      <blockquote>{flat(row.said)}</blockquote>
+      {row.quotes.length > 0 && <pre tabIndex={0} role="region" aria-label="Code the report quotes">{row.quotes.map((q) => q.trim()).join('\n')}</pre>}
+      {row.matched_lines.length > 0 && <p className="finding-extra">Found on {row.matched_lines.length > 1 ? 'lines' : 'line'} {row.matched_lines.join(', ')}</p>}
+    </div>
+  )
+}
