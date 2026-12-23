@@ -1,0 +1,89 @@
+from pathlib import Path
+
+import pytest
+
+from cassandra_audit import claims
+from cassandra_audit.claims import Claim, Verdict, verify
+
+V = Verdict
+SOURCE = (Path(__file__).parents[1] / "examples/Treasury.sol").read_text(encoding="utf-8")
+
+
+def claim(functions, quotes=(), lines=(), said="I checked it."):
+    return Claim(said=said, kind="safe", functions=list(functions), bug_classes=["reentrancy"],
+                 quotes=list(quotes), lines=list(lines))
+
+
+def judge(function, *quotes, lines=(), source=SOURCE):
+    report = "I checked it.\n" + "\n".join(quotes)
+    return verify([claim([function], quotes, lines)], report, source).rows[0].verdict
+
+
+@pytest.mark.parametrize("function, quote, lines, verdict", [
+    ("withdraw", "uint256 amount = balances[msg.sender];", [], V.VERIFIED),
+    ("Treasury.withdraw()", "uint256  amount=balances[msg.sender]", [], V.VERIFIED),
+    ("draw", "keccak256(abi.encode(blockhash(...))) % players.length", [], V.NOT_IN_FILE),
+    ("draw", "uint256 i = uint256(...) % players.length", [], V.VERIFIED),
+    ("setFee", "owner = next;", [], V.ELSEWHERE),
+    ("setFee", "require(newFee <= 1000);", [], V.NOT_IN_FILE),
+    ("setFee", "function setFee(uint256 newFee) external", [], V.ELSEWHERE),  # a signature survives a lost body
+    ("setFee", "newFee", [], V.NO_QUOTE),
+    ("onlyOwner", "_;", [], V.NO_QUOTE),
+    ("sweep", "owner = next;", [], V.NO_FUNCTION),
+    ("feeBps", "", [], V.NO_QUOTE),  # the getter of a public variable
+    # `require(ok, "send failed");` is in withdraw (27) and in withdrawSafely (34)
+    ("withdraw", 'require(ok, "send failed");', [], V.NOT_SPECIFIC),
+    ("withdraw", 'require(ok, "send failed");', [27], V.VERIFIED),
+    ("withdraw", 'require(ok, "send failed");', [34], V.NOT_SPECIFIC),
+])
+def test_quotes_are_judged_against_the_file(function, quote, lines, verdict):
+    assert judge(function, quote, lines=lines) == verdict
+
+
+def test_no_quote_and_code_in_comments_prove_nothing():
+    assert judge("withdraw") == V.NO_QUOTE
+    source = "contract A { function f() public { /* total = total + 1; */ x = 1; } }"
+    assert judge("f", "total = total + 1;", source=source) == V.NOT_IN_FILE
+
+
+def test_whole_contract_claims_and_unclaimed_functions():
+    report = "I checked it. setFee: feeBps = newFee; All good."
+    result = verify([claim(["setFee"], ["feeBps = newFee;"])], report, SOURCE)
+    assert result.functions["Treasury.setFee"] == V.VERIFIED and result.functions["Treasury.draw"] is None
+    result = verify([claim(["setFee"], ["feeBps = newFee;"]), claim(["*"])], report, SOURCE)
+    assert result.functions.pop("Treasury.setFee") == V.VERIFIED  # the weaker claim does not undo the proof
+    assert set(result.functions.values()) == {V.NO_QUOTE}
+
+
+def test_same_name_in_two_contracts_is_not_missing():
+    source = "contract A { function f() public { a = 12345; } } contract B { function f() public { b = 12345; } }"
+    result = verify([claim(["f"], ["a = 12345;"])], "I checked it. a = 12345;", source)
+    assert result.functions == {"A.f": V.VERIFIED, "B.f": V.ELSEWHERE}
+
+
+def test_the_model_cannot_add_claims_or_quotes():
+    result = verify([claim(["setFee"], ["feeBps = newFee;"]), claim(["draw"], said="Draw is fine.")],
+                    "I checked it.", SOURCE)
+    assert result.dropped == 1 and result.functions["Treasury.draw"] is None
+    assert result.functions["Treasury.setFee"] == V.NO_QUOTE  # the quote is real, but the report never showed it
+
+
+def test_command_line(tmp_path, monkeypatch, capsys):
+    report = tmp_path / "audit.md"
+    report.write_text("I checked it. `owner = msg.sender + 1;` draw is hard.", encoding="utf-8")
+    contract = tmp_path / "T.sol"
+    contract.write_text(SOURCE, encoding="utf-8")
+    prompts = []
+
+    def complete(prompt, output):
+        prompts.append(prompt)
+        return claims.Claims(claims=[claim(["constructor"], ["owner = msg.sender + 1;"])]), claims.Usage(input_tokens=7)
+
+    monkeypatch.setattr(claims, "complete", complete)
+    monkeypatch.setattr("sys.argv", ["claims", str(report), str(contract)])
+    claims.main()
+    out = capsys.readouterr().out
+    assert "9 functions: 0 with a verified quote, 1 claimed without proof, 8 with no claim" in out
+    assert "Treasury.constructor: quote is not in the file" in out and "only mentions the name" in out
+    assert claims.ASK in out
+    assert "keccak256" not in prompts[0]  # the model never sees the contract

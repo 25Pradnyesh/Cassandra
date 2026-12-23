@@ -30,6 +30,7 @@ class Body:
     first: int
     last: int
     lines: list[int]
+    text: str  # between the braces, comments included
 
 
 def split_source_lines(source: str) -> list[str]:
@@ -42,6 +43,10 @@ def split_source_lines(source: str) -> list[str]:
 
 def numbered(source: str) -> str:
     return "\n".join(f"{i}: {line}" for i, line in enumerate(split_source_lines(source), 1))
+
+
+def strip_comments(source: str) -> str:
+    return _NON_CODE.sub(lambda m: m[0] if m[0][0] in "\"'" else " ", source)
 
 
 def _mask(match: re.Match) -> str:
@@ -105,7 +110,8 @@ def contract_level(source: str) -> dict[str, int]:
 
 def function_spans(source: str) -> Iterator[Body]:
     """Scan Solidity declarations and balanced bodies, preserving source line numbers."""
-    code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
+    source = "\n".join(split_source_lines(source))
+    code = _NON_CODE.sub(_mask, source)  # same length, so offsets fit both
     newlines = [m.start() for m in re.finditer("\n", code)]
     contract = ""
     depth = 0
@@ -135,7 +141,8 @@ def function_spans(source: str) -> Iterator[Body]:
                     opening = bisect_left(newlines, start) + 1
                     lines = [n for n, line in enumerate(split_source_lines(code[start:token.start()]), opening)
                              if line.replace("{", "").replace("}", "").strip()]
-                    yield Body(contract, name, first, last, lines or list(range(first, opening + 1)))
+                    yield Body(contract, name, first, last, lines or list(range(first, opening + 1)),
+                               source[start:token.start()])
                     body = None
                 if depth == 0:
                     contract = ""
