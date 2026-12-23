@@ -1,0 +1,1235 @@
+{
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "summary": {
+  "same_order_again": {
+   "findings_compared": 69,
+   "changed_status": 1,
+   "changed_bug": 1,
+   "duplicate_status_changes": 0,
+   "duplicate_bug_changes": 0,
+   "errors": 0,
+   "changed_status_ci95": [
+    0.003,
+    0.078
+   ],
+   "changed_bug_ci95": [
+    0.003,
+    0.078
+   ],
+   "duplicate_status_changes_ci95": [
+    0.0,
+    0.053
+   ],
+   "duplicate_bug_changes_ci95": [
+    0.0,
+    0.053
+   ],
+   "input_tokens": 231784,
+   "output_tokens": 15755
+  },
+  "reversed": {
+   "findings_compared": 69,
+   "changed_status": 3,
+   "changed_bug": 3,
+   "duplicate_status_changes": 2,
+   "duplicate_bug_changes": 2,
+   "errors": 0,
+   "changed_status_ci95": [
+    0.015,
+    0.12
+   ],
+   "changed_bug_ci95": [
+    0.015,
+    0.12
+   ],
+   "duplicate_status_changes_ci95": [
+    0.008,
+    0.1
+   ],
+   "duplicate_bug_changes_ci95": [
+    0.008,
+    0.1
+   ],
+   "input_tokens": 231766,
+   "output_tokens": 15656
+  }
+ },
+ "errors": 0,
+ "input_tokens": 347655,
+ "output_tokens": 23434,
+ "runs": [
+  {
+   "split": "holdout",
+   "case": "ea37a6205c",
+   "findings": 24,
+   "calls": {
+    "listed": {
+     "input_tokens": 19382,
+     "output_tokens": 2592,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Wallet deployment can succeed after initialization fails\". With 255 supplied owners, line 119 attempts to write index 256 of the 256-slot array at line 389. Line 424 ignores the failed initialization, allowing deployment with unset owners."
+      },
+      "5": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "6": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "7": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "8": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "9": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "10": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "11": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Line 122 lets an outsider set the quorum above the number of usable signer bits. Lines 301\u2013323 then prevent new multisignature operations from reaching quorum."
+      },
+      "12": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". An outsider can initialize the library directly at lines 223\u2013225 and satisfy the quorum for line 230. On chains where SELFDESTRUCT removes existing code, every dependent wallet then loses the delegated functionality at line 437."
+      },
+      "13": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "14": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "15": {
+       "status": "note",
+       "reason": "Lines 347\u2013349 reset the allowance on the first block whose consensus-valid timestamp falls in the next day, as defined at line 361. On chains with flexible timestamps, that boundary can precede wall-clock midnight."
+      },
+      "16": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Line 229 requires a quorum for self-destruction, but lines 113\u2013122 let an outsider become an owner and set that quorum to one."
+      },
+      "17": {
+       "status": "rejected",
+       "reason": "The constructor delegatecall at line 424 writes the owners through lines 115\u2013119 into the wallet's matching storage slots at line 468. Line 442 therefore reads the initialized array when initialization succeeds."
+      },
+      "18": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Fallback discards delegated failures and return values\". Line 437 ignores the delegatecall result, letting a failed delegated operation appear successful to the wallet caller."
+      },
+      "19": {
+       "status": "note",
+       "reason": "Line 275 omits an explicit initializer, so Solidity supplies the zero address. Line 283 reports that value on the ordinary payment branch, where no contract was created."
+      },
+      "20": {
+       "status": "note",
+       "reason": "Line 241 omits an explicit initializer, so Solidity supplies the zero address. Line 248 reports that value on the ordinary payment branch, where no contract was created."
+      },
+      "21": {
+       "status": "note",
+       "reason": "Lines 97\u2013100 skip the protected body until quorum is met. This lets an owner submit a partial approval without executing the operation."
+      },
+      "22": {
+       "status": "note",
+       "reason": "Lines 90\u201393 return silently for a non-owner while still preventing the protected body from running. The rejected caller receives no explicit failure signal."
+      },
+      "23": {
+       "status": "note",
+       "reason": "The external call at line 245 precedes the event at line 248, so a permitted nested payment can log its completion first. Each event still describes the payment that completed."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 19380,
+     "output_tokens": 2718,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Wallet deployment can succeed after initialization fails\". With 255 supplied owners, line 119 attempts to write index 256 of the array declared at line 389. Line 424 discards the resulting initialization failure, so deployment can succeed without the intended owners."
+      },
+      "5": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "6": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "7": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "8": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "9": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "10": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "11": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Line 122 accepts an unchecked quorum through the public initializer at line 113. Line 301 uses that value for new operations, so an outsider can set a quorum that the available signers cannot reach."
+      },
+      "12": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Lines 223\u2013225 expose the owner initializer on the library itself, allowing an outsider to satisfy the quorum required by line 229. On chains where line 230 removes existing code, dependent wallets lose their delegated functionality while deposits remain possible at lines 433\u2013434."
+      },
+      "13": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "14": {
+       "status": "note",
+       "reason": "Line 251 gives identical calldata in the same block one hash, and lines 253\u2013258 track one proposal under that hash. The submitting owner must propose the duplicate payment again, since the recorded quorum authorizes one stored payment."
+      },
+      "15": {
+       "status": "note",
+       "reason": "Lines 347\u2013349 reset the allowance using the block timestamp divided into days at line 361. A producer with timestamp latitude can move the reset relative to wall-clock midnight within the chain's rules, while line 353 still enforces the allowance for each on-chain day."
+      },
+      "16": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Line 229 requires a quorum, but lines 113\u2013122 let an outsider acquire ownership and set that quorum to one. The outsider can consequently authorize the self-destruct at line 230."
+      },
+      "17": {
+       "status": "rejected",
+       "reason": "The delegatecall at line 424 writes to the wallet's storage, so the owner assignments at lines 115 and 119 populate the array at line 468 that line 442 reads. Failed initialization is a separate issue with the unchecked status at line 424."
+      },
+      "18": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Fallback discards delegated failures and return values\". Line 437 ignores the delegatecall result, so the fallback returns successfully even when the delegated operation fails."
+      },
+      "19": {
+       "status": "note",
+       "reason": "The local address at line 275 defaults to zero. Line 277 sets it when a contract is created, so line 283 correctly logs zero for an ordinary call."
+      },
+      "20": {
+       "status": "note",
+       "reason": "The local address at line 241 defaults to zero. Line 243 sets it for contract creation, and line 248 correctly logs zero when the transaction creates no contract."
+      },
+      "21": {
+       "status": "note",
+       "reason": "Lines 97\u2013100 skip the protected body without reverting when quorum is absent. This lets an owner record a partial approval at lines 321\u2013323, while line 295 gives a non-owner a no-op."
+      },
+      "22": {
+       "status": "note",
+       "reason": "Lines 90\u201393 silently skip the protected body for a non-owner. The no-op affects only that caller and leaves wallet state unchanged."
+      },
+      "23": {
+       "status": "note",
+       "reason": "The external call at line 245 can produce callback events before the outer event at line 248. The outer event still describes its own successful call, and line 354 accounts for any daily-limit spend before the callback."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 19370,
+     "output_tokens": 2485,
+     "verdicts": {
+      "23": {
+       "status": "note",
+       "reason": "The external call at lines 243\u2013245 can produce nested logs before `SingleTransact` at line 248. That event uses the current call's arguments and local result, so the ordering alone leaves its payment record accurate."
+      },
+      "22": {
+       "status": "note",
+       "reason": "Lines 90\u201393 silently skip the function body for a non-owner. The caller gets no explicit rejection, but the protected action stays blocked."
+      },
+      "21": {
+       "status": "note",
+       "reason": "Lines 97\u2013100 skip the function body until quorum is reached. Lines 322\u2013323 record a valid partial approval, so a call can succeed in recording a vote while the action remains pending."
+      },
+      "20": {
+       "status": "note",
+       "reason": "The address declared at line 241 defaults to zero. Line 243 assigns it on the creation path, and line 248 logs zero for an ordinary payment where no contract was created."
+      },
+      "19": {
+       "status": "note",
+       "reason": "The address declared at line 275 defaults to zero. Line 277 assigns it on the creation path, and line 283 logs zero for an ordinary payment where no contract was created."
+      },
+      "18": {
+       "status": "unconfirmed",
+       "reason": "Line 437 discards the `delegatecall` success flag, so the wallet fallback can complete successfully after the delegated operation reverted."
+      },
+      "17": {
+       "status": "rejected",
+       "reason": "Line 442 reads the wallet's owner array, which the constructor's `delegatecall` at line 424 initializes through lines 115 and 119. The array can remain empty after a failed initialization because the constructor ignores that failure."
+      },
+      "16": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". Line 229 requires a quorum for `kill`, but the public initializer at lines 113\u2013122 lets an outsider acquire ownership and set that quorum. The guard therefore fails to protect the balance transfer at line 230."
+      },
+      "15": {
+       "status": "note",
+       "reason": "Lines 347\u2013349 reset spending at the day boundary defined by the block timestamp at line 361. A permitted timestamp lead can move that boundary ahead of wall-clock midnight, while line 353 still enforces the allowance for each on-chain day."
+      },
+      "14": {
+       "status": "note",
+       "reason": "Line 251 gives identical calldata in the same block the same operation hash, and line 253 keeps one proposal under that hash. The submitting owner must propose the second intended payment again."
+      },
+      "13": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "12": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". The public owner initializer at lines 113\u2013122 can grant an outsider the quorum required at line 229. On chains where line 230 deletes existing code, destroying the shared library disables the wallet operations delegated at line 437."
+      },
+      "11": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Public owner initializer independently grants ownership and quorum control\". The public initializer at line 113 accepts an arbitrary threshold at line 122. Line 301 copies it into new votes, so an outsider can make quorum-gated wallet actions unreachable."
+      },
+      "10": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "9": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "8": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "7": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Slither: unchecked-lowlevel\". Line 437 discards the status of the delegated call, so a payment that throws at line 246 or 280 can leave the outer receipt successful. The fallback also omits the library's return data."
+      },
+      "6": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "5": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Wallet deployment can succeed after initialization fails\". With 255 additional owners, line 119 writes index 256 of the array declared at line 389 and aborts initialization. Because line 424 ignores that failure, deployment can still succeed with owner storage unset."
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 24,
+     "changed_status": 1,
+     "changed_bug": 1,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 24,
+     "changed_status": 3,
+     "changed_bug": 3,
+     "duplicate_status_changes": 2,
+     "duplicate_bug_changes": 2,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "c27914d8e6",
+   "findings": 9,
+   "calls": {
+    "listed": {
+     "input_tokens": 13803,
+     "output_tokens": 1249,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 19 declares a separate public Owner, while lines 10\u201311 check and update the inherited Owner. Even a legitimate ownership transfer can leave the public getter reporting a stale address."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 11 changes the inherited Owner without emitting an event. This affects event-based monitoring while the new owner\u2019s permissions still take effect."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 11 accepts the zero address, which disables future owner-only calls under line 10. Only the current owner can make that assignment."
+      },
+      "7": {
+       "status": "note",
+       "reason": "Lines 12\u201314 accept the zero address as a target. Any Ether sent there through this call comes from the caller\u2019s own msg.value."
+      },
+      "8": {
+       "status": "note",
+       "reason": "Line 10 silently skips the protected function body when the ownership check fails. This withholds explicit error feedback from the caller while still enforcing the ownership gate."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 13809,
+     "output_tokens": 1222,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 19 declares a separate public Owner from the authorization state at line 10. A valid ownership transfer at line 11 leaves the public getter reporting a stale address even if nobody calls Vault."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 11 changes the base owner without emitting an event. The missing event reduces observability while leaving the ownership update and its access check intact."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 11 accepts the zero address and can make owner-only operations inaccessible, but line 10 requires the current owner to initiate that change."
+      },
+      "7": {
+       "status": "note",
+       "reason": "Lines 12\u201314 allow a call to the zero address with value. The ether sent in that call comes from the caller\u2019s own msg.value."
+      },
+      "8": {
+       "status": "note",
+       "reason": "Line 10 silently skips the protected body for an unauthorized caller, so the transaction can report success without performing the requested action. The modifier still enforces its owner check, and no protected state change or payment occurs."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 13803,
+     "output_tokens": 1152,
+     "verdicts": {
+      "8": {
+       "status": "note",
+       "reason": "Line 10 skips the function body and returns successfully when the caller fails the owner check. The silent return gives that caller misleading feedback while still enforcing the owner restriction."
+      },
+      "7": {
+       "status": "note",
+       "reason": "Lines 12\u201314 allow a call to the zero address and forward only the Ether supplied by that caller. A zero destination can burn the caller\u2019s own payment."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 11 lets the current owner set the authorization address to zero, permanently disabling owner-only calls. This requires the current owner to make the assignment."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 11 updates the authorization address without emitting an event. This limits event-based monitoring while leaving the ownership transfer functional."
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 19 exposes a separate owner variable from the one line 10 uses for authorization. The public getter starts at zero even though the deployer has owner permissions, and transfers at line 11 leave the getter unchanged."
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 9,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 9,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "95a1572caa",
+   "findings": 7,
+   "calls": {
+    "listed": {
+     "input_tokens": 14123,
+     "output_tokens": 746,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "Line 54 ignores the result of the payment to `owner2`. In the rejection described, the buyer still receives the tokens and only the payout recipient that chose to reject payment misses its share."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "note",
+       "reason": "Lines 42 and 44 use the price in effect when the purchase executes, so a preceding increase can reduce the allocation. Only the owner can change the price through lines 70\u201371, and the purchase applies the resulting transaction order."
+      },
+      "4": {
+       "status": "note",
+       "reason": "The local `tokens_buy` on line 44 shadows the function name on line 39. Lines 46 and 48 use the local token amount as intended."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 77 updates `active` without emitting an event. The owner-only update still takes effect, and the public getter exposes the current value."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 71 updates `token_price` without emitting an event. The owner-only update still takes effect, and the public getter exposes the current price."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 14119,
+     "output_tokens": 803,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "Line 54 ignores a rejected payment to the fixed recipient, so its share stays in Delta. Line 56 still reports the token purchase as successful, and the rejected payout affects only that recipient."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "note",
+       "reason": "Line 44 uses the price in effect when the purchase executes, so an owner update on line 71 ordered before it can reduce the allocation. Line 42 checks payment against that current price, and the purchase has no minimum allocation parameter."
+      },
+      "4": {
+       "status": "note",
+       "reason": "The local variable on line 44 shadows the function name on line 39. Lines 46 and 48 use the local token amount as intended."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 77 changes the public active flag without emitting an event before returning on line 78. The purchase guard on line 41 still reads the updated flag."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 71 updates the public token price without emitting an event before returning on line 72. The payment check and allocation on lines 42 and 44 still use the updated price."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 14123,
+     "output_tokens": 960,
+     "verdicts": {
+      "6": {
+       "status": "note",
+       "reason": "Lines 71\u201372 update the token price and return without emitting an event. The new price is still stored and used by purchases."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Lines 77\u201378 update the sale status and return without emitting an event. The purchase guard at line 41 still reads the updated status."
+      },
+      "4": {
+       "status": "note",
+       "reason": "The local variable `tokens_buy` at line 44 shadows the function name declared at line 39. Lines 46 and 48 use the local amount as intended."
+      },
+      "3": {
+       "status": "note",
+       "reason": "Lines 42\u201344 use the price in effect when the purchase executes, so an earlier owner update at line 71 can reduce the allocation. This follows transaction order, and neither purchase entry point accepts a minimum allocation."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "Line 54 ignores a rejected payout, leaving that share in Delta. In the reported scenario the fixed payout recipient chooses to reject its own payment, and line 56 reports completion of the buyer\u2019s purchase."
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 7,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 7,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "d69b152866",
+   "findings": 7,
+   "calls": {
+    "listed": {
+     "input_tokens": 14038,
+     "output_tokens": 631,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Withdrawal callback runs before the balance debit\". The unchecked subtraction at line 31 can wrap when reentrant withdrawals authorized by the same balance check at line 26 collectively exceed the caller\u2019s credit. This is an accounting effect of the callback running before the debit."
+      },
+      "3": {
+       "status": "note",
+       "reason": "A revert from the logger at line 32 rolls back the withdrawal, including the transfer at line 29. The reported selective freeze requires the deployer to supply a hostile logger at line 57."
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Line 83 appends exactly one record per call. The caller controls record contents but has no write that can set the array length to an arbitrary value."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 26 uses the block timestamp to decide when the caller\u2019s own balance is eligible for withdrawal. Timestamp variation near that boundary affects timing while the same check still enforces the caller\u2019s balance."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 17 uses the block timestamp as the minimum unlock time for the caller\u2019s account selected at line 15. Any timestamp variation affects only that account\u2019s unlock boundary and leaves a later caller-supplied unlock time intact."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 14028,
+     "output_tokens": 577,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Withdrawal callback runs before the balance debit\". The unchecked debit on line 31 can wrap after reentrant withdrawals pass the balance check on line 26. The underflow is an effect of the call on line 29 preceding the debit."
+      },
+      "3": {
+       "status": "note",
+       "reason": "A logger revert at line 32 rolls back the withdrawal, but line 57 fixes the logger at deployment. The reported freeze depends on the deployer choosing a logger that accepts deposits and rejects withdrawals."
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Line 83 appends exactly one record per successful call. The caller supplies the record contents, and the code has no assignment that lets the caller set `History.length`."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 26 uses the block timestamp to decide when the caller may withdraw their own credited funds. Timestamp variation can affect eligibility near the unlock boundary."
+      },
+      "6": {
+       "status": "note",
+       "reason": "Line 17 floors the requested unlock time at the block timestamp for the caller's own account. Timestamp variation can shift that floor near the boundary."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 14034,
+     "output_tokens": 629,
+     "verdicts": {
+      "6": {
+       "status": "note",
+       "reason": "Line 17 uses the block timestamp as the minimum unlock time for the caller\u2019s own deposit. Timestamp variation can shift that boundary without affecting another account\u2019s balance or lock."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 26 compares the block timestamp with the unlock time of the caller\u2019s account selected on line 25. This creates ordinary block-time granularity at the withdrawal boundary."
+      },
+      "4": {
+       "status": "rejected",
+       "reason": "Line 83 appends exactly one record per call. The caller controls fields of that record, and the code provides no way to assign an arbitrary array length."
+      },
+      "3": {
+       "status": "note",
+       "reason": "A revert from the logger on line 32 rolls back the payout and debit. The reported selective freeze requires the deployer to install a hostile logger through the constructor on line 57."
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Withdrawal callback runs before the balance debit\". The unchecked debit on line 31 can wrap because the external call on line 29 allows the balance checked on line 26 to change before the debit. The wrapped value records credit the caller never deposited."
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 7,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 7,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "d3e24b6e45",
+   "findings": 6,
+   "calls": {
+    "listed": {
+     "input_tokens": 13874,
+     "output_tokens": 504,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Line 88 grows `indexarray` by one through `push`. The caller controls the entry's contents, and the code exposes no operation that assigns a caller-supplied array length."
+      },
+      "3": {
+       "status": "note",
+       "reason": "The parameters on line 87 shadow the state variables on lines 65\u201369. Lines 88\u201389 use `now` for the index timestamp and the other parameters for the submitted details, so the shadowing itself does not corrupt storage."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Line 56 permits a call to the zero address, which can lose any value sent, but line 54 restricts that choice to the owner."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 39 allows the owner to set `newOwner` to zero, blocking acceptance under line 46 until the owner nominates another address. The current owner retains control."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 13858,
+     "output_tokens": 531,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Line 88 appends exactly one entry per call. The caller supplies entry contents and has no way to assign an arbitrary array length."
+      },
+      "3": {
+       "status": "note",
+       "reason": "The parameters on line 87 shadow the state variables on lines 65\u201369. Lines 88\u201389 use the supplied entry fields and stamp the entry with `now`, so the shadowing does not change the stored or emitted values."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Line 56 permits a call to the zero address, and line 54 restricts execution to the owner. Any zero-address transfer requires the owner to supply that destination."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Line 39 permits the owner to set the pending nominee to zero. Lines 45\u201347 leave the current owner in place unless the nominee calls to accept, so a zero nomination cannot transfer ownership."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 13870,
+     "output_tokens": 501,
+     "verdicts": {
+      "5": {
+       "status": "note",
+       "reason": "Lines 38\u201339 let the owner set the pending owner to zero. Lines 45\u201347 leave the current owner in place until the nominee accepts, so the current owner can nominate someone else."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Line 56 permits a call to the zero address. Line 54 restricts execution to the owner, so sending funds there requires the owner to supply that destination."
+      },
+      "3": {
+       "status": "note",
+       "reason": "The parameters on line 87 shadow the state variables on lines 65\u201369. Lines 88\u201389 use those parameters for the entry and event, and use the block timestamp for the index date."
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Line 88 appends exactly one entry per call. No caller-supplied value sets the array length."
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 6,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 6,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "ff89e03682",
+   "findings": 6,
+   "calls": {
+    "listed": {
+     "input_tokens": 13549,
+     "output_tokens": 1078,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "The Solidity 0.4.x decoder permitted by line 7 can zero-pad a truncated final recipient, which line 17 forwards to the token. In the reported scenario, the holder submitting the malformed batch bears the loss."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend another holder\u2019s allowance to airPort\". Line 12 leaves `from` unbound to the caller, so an earlier unauthorized batch can consume the holder's allowance through line 17."
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 17 accepts a zero token address, where a call can succeed at the EVM level without executing any token code. Line 19 then reports success without any transfers taking place."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Lines 15\u201317 make one external call per recipient, so a caller-selected batch can exceed the transaction gas limit. A token revert returns a failure status to the low-level call at line 17, and an out-of-gas batch rolls back without blocking later batches."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 13555,
+     "output_tokens": 794,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "Solidity 0.4.x can zero-pad a truncated calldata element, and line 17 uses the decoded recipient. In the reported scenario, the token holder submits the malformed batch and bears the loss."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend another holder\u2019s allowance to airPort\". Lines 12 and 17 allow an unauthorized batch to spend the holder\u2019s allowance before the intended batch executes."
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 17 can call a zero token address and receive EVM-level success even though no token code ran. Line 19 then reports the batch as successful without moving any tokens."
+      },
+      "5": {
+       "status": "note",
+       "reason": "Lines 15\u201317 loop over the caller\u2019s own recipient list. An oversized batch can run out of gas, but it does not prevent other callers from submitting their own batches."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 13543,
+     "output_tokens": 782,
+     "verdicts": {
+      "5": {
+       "status": "note",
+       "reason": "Lines 15\u201317 make one external call per recipient, so an oversized batch can exhaust the gas supplied for that transaction. The caller can submit smaller batches, and other callers remain able to use the contract."
+      },
+      "4": {
+       "status": "unconfirmed",
+       "reason": "Line 17 accepts the zero address as `caddress`. The low-level call to that address can succeed without executing a token transfer, and line 19 reports success."
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend another holder\u2019s allowance to airPort\". Lines 12 and 17 let any caller spend a holder\u2019s allowance to `airPort` by supplying that holder as `from`. Getting a competing batch processed first is one way to consume that allowance before the holder\u2019s intended batch."
+      },
+      "2": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "With the legacy Solidity 0.4.x decoder, the array in line 12 can receive a zero-padded final element from truncated calldata, which line 17 then uses as the recipient. In the reported scenario, the holder who submits the malformed batch bears the loss."
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 6,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 6,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "99a37f585c",
+   "findings": 5,
+   "calls": {
+    "listed": {
+     "input_tokens": 13724,
+     "output_tokens": 604,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "A winner who rejects Ether causes the transfer on line 37 or 39 to revert, rolling back line 35. The rejecting winner blocks their own payout, and if the maker rejects payment, the taker can still claim the pot after the deadline."
+      },
+      "2": {
+       "status": "note",
+       "reason": "If the taker rejects Ether on line 46, the transaction reverts and rolls back line 45. The taker blocks their own timeout payout, which is owed entirely to them."
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Maker can settle the game after the reveal deadline\". Because line 33 omits the deadline check, a winning late reveal can set `finished` on line 35 and pay the maker on line 39 before the taker's timeout claim reaches line 44."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Line 44 uses the block timestamp to enforce the seven-day waiting period set on line 29. This is an ordinary timeout check whose effect is limited to when the taker may claim."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 13740,
+     "output_tokens": 600,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "note",
+       "reason": "A rejected transfer at line 37 or 39 reverts the update at line 35. If the taker rejects a winning payout, they block their own collection, and if the maker rejects a winning payout, the taker can still claim the pot through lines 44\u201346 after the deadline."
+      },
+      "2": {
+       "status": "note",
+       "reason": "Line 46 reverts the update at line 45 if the taker rejects Ether. The taker is entitled to the entire timeout payout under lines 44\u201346, so rejecting it blocks collection of their own award."
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Maker can settle the game after the reveal deadline\". Line 33 lacks a deadline check, so a winning late reveal executed first sets `finished` at line 35 and causes the taker\u2019s timeout claim to fail at line 44."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Line 44 compares the block timestamp against the seven-day deadline set at line 29. This makes timeout eligibility depend on block timing near the cutoff, an ordinary limit of a timestamp-based deadline."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 13736,
+     "output_tokens": 514,
+     "verdicts": {
+      "4": {
+       "status": "note",
+       "reason": "Line 29 sets a seven-day deadline, and line 44 uses the block timestamp to decide when the taker can claim. Timestamp variation can shift eligibility near the cutoff, but the timestamp check itself neither changes the beneficiary nor lets another address claim."
+      },
+      "3": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Maker can settle the game after the reveal deadline\". Line 33 permits a reveal after the timeout opens at line 44. If the maker's winning reveal executes first, lines 35 and 39 pay the maker and close the taker's already-available timeout claim."
+      },
+      "2": {
+       "status": "note",
+       "reason": "A rejecting taker causes the transfer at line 46 to revert and roll back line 45. The timeout pays only that taker, and a maker with a winning reveal can still collect at line 39."
+      },
+      "1": {
+       "status": "note",
+       "reason": "A rejection at line 37 or 39 rolls back line 35, leaving the game unfinished. A rejecting taker blocks receipt of its own winnings, while a rejecting maker leaves an accepting taker free to claim under lines 44\u201346 once the deadline passes."
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 5,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 5,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  },
+  {
+   "split": "holdout",
+   "case": "a26e8a584a",
+   "findings": 5,
+   "calls": {
+    "listed": {
+     "input_tokens": 13402,
+     "output_tokens": 573,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend a token holder\u2019s allowance to EBU\". Lines 11 and 16 let a competing caller spend the holder\u2019s allowance to EBU and redirect the tokens. Executing first can exhaust the allowance before the intended batch."
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": "Line 16 accepts a zero `caddress`, where the EVM call can succeed without executing any token code. Line 18 then reports success even though no tokens moved."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Lines 14\u201316 make one external call per recipient in the caller\u2019s batch. A batch that exhausts its gas reverts without blocking other callers from submitting their own batches."
+      }
+     }
+    },
+    "same_order_again": {
+     "input_tokens": 13400,
+     "output_tokens": 533,
+     "verdicts": {
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend a token holder\u2019s allowance to EBU\". Lines 11 and 16 let an unauthorized caller spend the holder\u2019s allowance before the intended batch executes. The competing transaction can do this because EBU never checks who may spend that allowance."
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": "Line 16 accepts `caddress = address(0)`, where a low-level call can succeed without executing a token transfer. Line 18 then reports success despite moving no tokens."
+      },
+      "4": {
+       "status": "note",
+       "reason": "Lines 14\u201316 put an external call inside a loop whose size the caller chooses. The gas limit bounds each batch, and an oversized batch does not block other callers\u2019 transactions."
+      }
+     }
+    },
+    "reversed": {
+     "input_tokens": 13392,
+     "output_tokens": 656,
+     "verdicts": {
+      "4": {
+       "status": "note",
+       "reason": "Lines 14\u201316 make one external call per recipient, so a caller-selected batch can exceed the transaction gas limit. Smaller batches can still run."
+      },
+      "3": {
+       "status": "unconfirmed",
+       "reason": "Lines 11 and 16 accept the zero address as the token target. The EVM call can succeed without executing any token code, and line 18 reports the batch as successful even though no tokens moved."
+      },
+      "2": {
+       "status": "rejected",
+       "reason": "Same root cause as \"Any caller can spend a token holder\u2019s allowance to EBU\". Lines 11 and 16 let any caller choose the approved holder and the recipients. A competing batch can spend the holder\u2019s allowance first because EBU never authenticates the caller."
+      },
+      "1": {
+       "status": "unconfirmed",
+       "reason": ""
+      },
+      "0": {
+       "status": "unconfirmed",
+       "reason": ""
+      }
+     }
+    }
+   },
+   "comparisons": {
+    "same_order_again": {
+     "findings_compared": 5,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    },
+    "reversed": {
+     "findings_compared": 5,
+     "changed_status": 0,
+     "changed_bug": 0,
+     "duplicate_status_changes": 0,
+     "duplicate_bug_changes": 0,
+     "errors": 0
+    }
+   }
+  }
+ ]
+}
