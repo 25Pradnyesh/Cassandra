@@ -31,6 +31,7 @@ class Body:
     last: int
     lines: list[int]
     text: str  # between the braces, comments included
+    declaration: str = ""
 
 
 def split_source_lines(source: str) -> list[str]:
@@ -69,8 +70,14 @@ def _tokens(code: str) -> Iterator[re.Match]:
 
 def contract_level(source: str) -> dict[str, int]:
     """Count state variables in contracts with declarations or inheritance."""
-    code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
-    counts: dict[str, int] = {}
+    return {contract: len(items) for contract, items in state_variables(source).items()}
+
+
+def state_variables(source: str) -> dict[str, list[str]]:
+    """Collect state declarations by contract."""
+    source = "\n".join(split_source_lines(source))
+    code = _NON_CODE.sub(_mask, source)
+    declarations: dict[str, list[str]] = {}
     depth = start = 0
     header = None
     contract = ""
@@ -81,7 +88,7 @@ def contract_level(source: str) -> dict[str, int]:
                 if depth == 0 and header is not None:
                     contract = header["contract"]
                     if re.match(r"\s+is\s+\S", code[header.end():token.start()]):
-                        counts.setdefault(contract, 0)
+                        declarations.setdefault(contract, [])
                     start = token.end()
                     header = None
                 elif depth == 1:
@@ -100,12 +107,12 @@ def contract_level(source: str) -> dict[str, int]:
                 if statement and not _NON_STATE.match(statement):
                     if not re.match(r"function\s*\(", statement) or _FUNCTION_VARIABLE.search(
                             statement.split("=", 1)[0]):
-                        counts[contract] = counts.get(contract, 0) + 1
+                        declarations.setdefault(contract, []).append(source[start:token.end()].strip())
                 start = token.end()
                 initializer = False
             case _ if depth == 0 and token["contract"]:
                 header = token
-    return counts
+    return declarations
 
 
 def function_spans(source: str) -> Iterator[Body]:
@@ -142,7 +149,7 @@ def function_spans(source: str) -> Iterator[Body]:
                     lines = [n for n, line in enumerate(split_source_lines(code[start:token.start()]), opening)
                              if line.replace("{", "").replace("}", "").strip()]
                     yield Body(contract, name, first, last, lines or list(range(first, opening + 1)),
-                               source[start:token.start()])
+                               source[start:token.start()], source[header:start - 1].strip())
                     body = None
                 if depth == 0:
                     contract = ""
