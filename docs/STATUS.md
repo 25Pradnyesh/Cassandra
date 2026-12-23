@@ -13,7 +13,7 @@ Start here when you pick the project up. Requirements: [PRD.md](PRD.md). Design:
 5. Demo video, then release.
 
 ## Needs the owner
-- Approve a GitHub repository (nothing has been pushed) and pick a licence.
+- Decide when the private GitHub repository goes public, and pick a licence first.
 - Sign in to Kaggle or Colab for fine-tuning.
 - Anything that costs money.
 

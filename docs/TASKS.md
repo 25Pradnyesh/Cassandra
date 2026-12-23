@@ -20,9 +20,10 @@ The owner approves front-end changes in the [front-end sheet](https://claude.ai/
 | 9 | Fresh-clone test following the README | Goal 5 | Codex | Ready |
 | 10 | Exploit writer | E8, V10 | Claude | Waiting for the owner (PRD question 5) |
 | 11 | Demo video | Plan | Claude and Gemini | After 7 |
-| 12 | GitHub release | Plan | Claude | Waiting for the owner |
+| 12 | Public release (private repository exists) | Plan | Claude | Waiting for the owner |
 
 ## Rules
 - Two agents never edit the same files at once. Tasks 1, 2, 4, 5 all touch `agents/graph.py`: run them one after another.
-- Agents do not commit. Claude reviews, runs every test, then commits.
+- Agents do not commit. Claude reviews, runs every test, then makes one commit per finished piece and pushes it
+  to the private GitHub repository. Making it public needs the owner's yes.
 - No commits during a benchmark run. Watch the quota: a full audit is about 90,000 input tokens.
