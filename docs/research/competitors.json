@@ -2363,5 +2363,259 @@
    "https://github.com/siddhantsharma301/traverse"
   ],
   "closest_overlap": "Static analysis automation and reproducible public reporting."
+ },
+ {
+  "name": "Hound",
+  "url": "https://github.com/scabench-org/hound",
+  "type": "oss",
+  "year": "2025",
+  "summary": "Language-agnostic auditor built on knowledge graphs and long-lived hypotheses. Reports graph nodes and code cards visited vs total.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "yes",
+  "coverage_gaps_reported": "partial: percentage of nodes and code visited",
+  "traction": "877 GitHub stars on 2026-12-23",
+  "license": "Apache-2.0 with extra commercial terms",
+  "evidence_urls": [
+   "https://github.com/scabench-org/hound",
+   "https://arxiv.org/abs/2510.09633"
+  ],
+  "closest_overlap": "Coverage tracking: what the agent loaded, not a verified quote per function and bug class."
+ },
+ {
+  "name": "Pashov Solidity Auditor",
+  "url": "https://github.com/pashov/skills",
+  "type": "oss",
+  "year": "2026",
+  "summary": "Skill for coding agents that runs 12 specialised agents in parallel, optionally over several passes.",
+  "multi_agent": "yes",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "partial: number of lost agents",
+  "traction": "1,358 GitHub stars on 2026-12-23",
+  "license": "MIT",
+  "evidence_urls": [
+   "https://github.com/pashov/skills/blob/main/solidity-auditor/SKILL.md"
+  ],
+  "closest_overlap": "Parallel agents; tells the runner to record a dead agent in the report as lost coverage."
+ },
+ {
+  "name": "Trail of Bits skills",
+  "url": "https://github.com/trailofbits/skills",
+  "type": "oss",
+  "year": "2026",
+  "summary": "Skills for security research and audit workflows in coding agents.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "9,108 GitHub stars on 2026-12-23",
+  "license": "CC-BY-SA-4.0",
+  "evidence_urls": [
+   "https://github.com/trailofbits/skills"
+  ],
+  "closest_overlap": "Audit workflows for coding agents."
+ },
+ {
+  "name": "Slither MCP",
+  "url": "https://github.com/trailofbits/slither-mcp",
+  "type": "oss",
+  "year": "2026",
+  "summary": "MCP server that gives coding agents Slither results.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "yes",
+  "static_analysis": "yes",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "AGPL-3.0",
+  "evidence_urls": [
+   "https://github.com/trailofbits/slither-mcp"
+  ],
+  "closest_overlap": "Same idea as our Slither tool over MCP."
+ },
+ {
+  "name": "Certora AI Composer",
+  "url": "https://github.com/Certora/AIComposer",
+  "type": "oss",
+  "year": "2025",
+  "summary": "Generates code from a specification and has a formal prover check it. Writes code rather than auditing it.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "MIT",
+  "evidence_urls": [
+   "https://github.com/Certora/AIComposer",
+   "https://agentsast.com/categories/smart-contracts/"
+  ],
+  "closest_overlap": "Output is accepted only after a non-AI check."
+ },
+ {
+  "name": "Guardian Helix",
+  "url": "https://guardian.security/blog/best-ai-tools-smart-contract-auditing/",
+  "type": "startup",
+  "year": "2026",
+  "summary": "Hundreds of parallel agents work beside a manual team; people verify each finding.",
+  "multi_agent": "yes",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://guardian.security/blog/best-ai-tools-smart-contract-auditing/"
+  ],
+  "closest_overlap": "Parallel agents."
+ },
+ {
+  "name": "Immunefi Magnus",
+  "url": "https://immunefi.com/magnus/",
+  "type": "startup",
+  "year": "2026",
+  "summary": "Security platform with agents and fuzzing for bounty programs, as described by a third-party index.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://agentsast.com/categories/smart-contracts/"
+  ],
+  "closest_overlap": "AI agents for contract security."
+ },
+ {
+  "name": "LEDGER",
+  "url": "https://arxiv.org/abs/2608.18398",
+  "type": "academic",
+  "year": "2026",
+  "summary": "Builds graphs that link an agent's claims to the actions and files behind them.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://arxiv.org/abs/2608.18398"
+  ],
+  "closest_overlap": "Claims tied to evidence, for agents in general."
+ },
+ {
+  "name": "Trusting the Tool",
+  "url": "https://arxiv.org/abs/2610.32876",
+  "type": "academic",
+  "year": "2026",
+  "summary": "C/C++ study, 16,572 audits: false assurances from a tool cut detection of real bugs by up to 19 points; false alarms did not. Checking each claim in a separate call helped.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://arxiv.org/abs/2610.32876"
+  ],
+  "closest_overlap": "Direct lesson for our Slither hints and judge."
+ },
+ {
+  "name": "Demystifying Agent Skills for Smart Contract Auditing",
+  "url": "https://arxiv.org/abs/2609.29454",
+  "type": "academic",
+  "year": "2026",
+  "summary": "Studies 83 audit skills on EVMBench. The model matters more than the harness.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://arxiv.org/abs/2609.29454"
+  ],
+  "closest_overlap": "Evidence that prompts and pipelines are a weak moat."
+ },
+ {
+  "name": "Re-Evaluating EVMBench",
+  "url": "https://arxiv.org/abs/2603.10795",
+  "type": "academic",
+  "year": "2026",
+  "summary": "Rankings shift between setups; no agent completed an exploit end to end in 110 tries on 22 newer incidents.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://arxiv.org/abs/2603.10795"
+  ],
+  "closest_overlap": "Contamination-free testing."
+ },
+ {
+  "name": "CyberChainBench",
+  "url": "https://arxiv.org/abs/2606.26216",
+  "type": "academic",
+  "year": "2026",
+  "summary": "541 real incidents; best setup scores 37.5% on detection.",
+  "multi_agent": "unknown",
+  "rag": "unknown",
+  "mcp": "unknown",
+  "static_analysis": "unknown",
+  "poc_exploit": "unknown",
+  "fine_tuned_model": "unknown",
+  "public_benchmark": "unknown",
+  "coverage_gaps_reported": "unknown",
+  "traction": "unknown",
+  "license": "unknown",
+  "evidence_urls": [
+   "https://arxiv.org/abs/2606.26216"
+  ],
+  "closest_overlap": "Possible harder test set."
  }
 ]
