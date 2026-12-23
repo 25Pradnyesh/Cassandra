@@ -27,7 +27,7 @@ def merged(a: Report, b: Report) -> Report:
 def main() -> None:
     site = json.loads(SITE.read_text(encoding="utf-8"))
     rows: dict[str, dict] = {"Slither": {}, "Cassandra": {}, "Both together": {}}
-    for split in ("dev", "fresh", "test"):
+    for split in ("dev", "fresh", "test", "holdout"):
         cases, found = load_benchmark(split), {}
         for name in ("slither", "cassandra"):
             path = ROOT / f"results/{name}-{split}.json"

@@ -9,13 +9,13 @@ The owner approves front-end changes in the [front-end sheet](https://claude.ai/
 
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
-| 1 | Cut false alarms on clean contracts (6 of 8 flagged) without losing recall | V8a | Claude | Built, fair test pending |
-| 2 | Keep the bugs Slither already reported (4 lost on `dev`) | V8a | Claude | Built, fair test pending |
-| 3 | Unseen test for 1 and 2 | V8a | Claude | Codex declined to write contracts with planted bugs. Used instead: `holdout`, 12 buggy and 12 clean cases of the unused test split, picked by hash before any run |
-| 4 | Say why a finding was not proven: missing imports, does not compile | E8b | Codex | Ready |
-| 5 | Put contract-level code on the coverage list | E2a | Codex | Ready |
+| 1 | Cut false alarms on clean contracts (6 of 8 flagged) without losing recall | V8a | Claude | Done: 1 of 12 unseen clean contracts flagged, 5 counting notes |
+| 2 | Keep the bugs Slither already reported (4 lost on `dev`) | V8a | Claude | Done: none of Slither's 11 lost on the unseen set |
+| 3 | Unseen test for 1 and 2 | V8a | Claude | Codex declined to write contracts with planted bugs. Used instead: `holdout`, 12 buggy and 12 clean cases of the unused test split, picked by hash before any run. Used up on 23 Dec |
+| 4 | Say why a finding was not proven: missing imports, does not compile | E8b | Codex | Done |
+| 5 | Put contract-level code on the coverage list | E2a | Codex | Done |
 | 6 | Judge order test | V6 | Codex | Ready |
-| 7 | Approved front-end changes | W1-W6 | Gemini designs, Claude builds | Waiting for the owner |
+| 7 | Approved front-end changes | W1-W6 | Gemini designs, Claude builds | Home page done. Report page and new score table wait for the owner |
 | 8 | Fine-tuning data and scripts (training needs the owner's sign-in) | Stretch | Codex | Ready |
 | 9 | Fresh-clone test following the README | Goal 5 | Codex | Ready |
 | 10 | Exploit writer | E8, V10 | Claude | Waiting for the owner (PRD question 5) |

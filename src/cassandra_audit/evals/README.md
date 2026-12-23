@@ -2,7 +2,7 @@
 
 ```
 uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
-uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh [--limit N] [--jobs J] [--resume] [--judge N]
+uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
 Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
@@ -42,6 +42,23 @@ are too small to turn the precision range into one number.
 
 ## Cassandra against Slither
 
+**Current version, contracts it had never been run on (`holdout`)**
+
+| Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
+|---|---|---|---|
+| Slither | 11 of 12 (95% CI 0.65–0.99) | 4 of 12 (0.14–0.61) | 4 of 12 |
+| **Cassandra** | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+
+One run per contract, 24 contracts picked by hash before any run. **This does not show that Cassandra beats Slither:**
+- The two tools differ by one bug, and all the intervals overlap.
+- Cassandra now files minor remarks as notes, which are not counted as flags. Slither has no such pile: all 4 of its
+  flags are low severity. Hide its low-severity alerts and it scores 11 of 12 bugs and 0 of 12 clean flagged.
+- Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
+- 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
+  remember them. The clean ones were written for this project.
+
+**Older version, before the judge learned to separate bugs from notes**
+
 | Set | Tool | Bugs found, right class | Clean contracts flagged |
 |---|---|---|---|
 | Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
@@ -51,7 +68,7 @@ are too small to turn the precision range into one number.
 | | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
 
 One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
-- **Cassandra is noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
+- **That version was noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
   medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
 - On the known set the intervals overlap, so this does not show it beats Slither there.
 - It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
@@ -60,6 +77,11 @@ One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does
 
 Cost: 1.93M input tokens for dev (20 contracts), 1.44M for fresh (16). Mean time 77 s and 87 s per contract
 with 4 jobs. No errors. Rebuild the site's copy with `python scripts/site_results.py`.
+
+Holdout run: 2.16M input tokens for 24 contracts, mean 77 s with 4 jobs, no errors, commit `0a5512a`. Right class and
+place: Cassandra 12 of 12, Slither 10 of 12. The severity cut for Slither was looked at after the run, not planned.
+Both `dev` and `fresh` were used to tune the current judge, so only `holdout` is a fair test of it, and it is now used up.
+The older version never ran on `holdout`, so the drop in false alarms is not measured like for like.
 
 `data/fresh` holds 8 pairs: a clean contract and the same contract with one planted bug. "Clean" is the
 author's judgement, so a finding there may be a real issue the author missed. The labels were fixed before the run.
@@ -72,11 +94,13 @@ author's judgement, so a finding there may be a real issue the author missed. Th
   file. The precision range counts all of them as wrong, then all as right. `--judge N` asks an LLM
   about N of them and first tests the judge on up to 5 gold labels and 5 false claims. When it judges
   Cassandra, it is the same model family as the auditor, so expect it to be lenient.
-- **False-positive rate** is the share of clean controls with any finding that is not rejected.
+- **False-positive rate** is the share of clean controls with any finding that is not rejected or a note.
   Crashed controls are left out of it and counted under errors.
 - **Error** means the audit crashed or any agent failed after retries (for example, quota ran out). The
   case scores as a miss even if other agents found something, and `--resume` runs it again.
-- **Uncovered** means at least one surface was reported as not checked, or the audit crashed.
+- **Uncovered** means at least one surface was reported as not checked, or the audit crashed. Since the
+  contract-level row was added (after the holdout run), nearly every contract counts as uncovered.
+- A function with an empty body has no line to quote, so it shows as not proven (2 holdout contracts).
 - Slither's detector-to-class table is `DETECTORS` in `slither.py`. It was fixed before the first run.
 
 ## Data

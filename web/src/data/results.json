@@ -40,6 +40,18 @@
             "cleanFlagged": 4,
             "clean": 12,
             "errors": 3
+          },
+          "holdout": {
+            "found": 11,
+            "labels": 12,
+            "recall": 0.917,
+            "ci95": [
+              0.646,
+              0.985
+            ],
+            "cleanFlagged": 4,
+            "clean": 12,
+            "errors": 0
           }
         }
       },
@@ -68,6 +80,18 @@
             ],
             "cleanFlagged": 6,
             "clean": 8,
+            "errors": 0
+          },
+          "holdout": {
+            "found": 12,
+            "labels": 12,
+            "recall": 1.0,
+            "ci95": [
+              0.757,
+              1.0
+            ],
+            "cleanFlagged": 1,
+            "clean": 12,
             "errors": 0
           }
         }
@@ -98,6 +122,18 @@
             "cleanFlagged": 6,
             "clean": 8,
             "errors": 0
+          },
+          "holdout": {
+            "found": 12,
+            "labels": 12,
+            "recall": 1.0,
+            "ci95": [
+              0.757,
+              1.0
+            ],
+            "cleanFlagged": 4,
+            "clean": 12,
+            "errors": 0
           }
         }
       }
@@ -105,7 +141,8 @@
     "splits": {
       "dev": "Known contracts: 16 buggy, 4 clean",
       "fresh": "New contracts written for this test: 8 buggy, 8 clean",
-      "test": "Larger known set: 125 buggy, 12 clean"
+      "test": "Larger known set: 125 buggy, 12 clean",
+      "holdout": "Contracts never used while building: 12 buggy, 12 clean"
     }
   },
   "proof": {

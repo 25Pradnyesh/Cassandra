@@ -168,7 +168,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Planned |
 | V7 | Full 137-case test split | C | Later (quota) |
 | V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Done, 8 pairs, 9.4 |
-| V8a | Halve the clean contracts flagged without losing recall. Tune on dev only, then write new contracts to test it | M | Next |
+| V8a | Halve the clean contracts flagged without losing recall. Tune on dev only, then test on unseen contracts | M | Built. 12 of 12 found, 1 of 12 clean flagged (5 with notes), 9.4. "Halved" is not proven: the older version never ran on that set |
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Planned |
 | V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
@@ -209,6 +209,23 @@ quotes. Asking for quotes did most of it (27 → 10); the check in code stopped 
 on 26 healthy functions. If one line of a function survives, the check can still be fooled.
 
 ### 9.4 Cassandra against Slither (2026-12-23)
+**Current version, contracts it had never been run on (`holdout`)**
+
+| Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
+|---|---|---|---|
+| Slither | 11 of 12 (95% CI 0.65–0.99) | 4 of 12 (0.14–0.61) | 4 of 12 |
+| **Cassandra** | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+
+One run per contract, 24 contracts picked by hash before any run. **This does not show that Cassandra beats Slither:**
+- The two tools differ by one bug, and all the intervals overlap.
+- Cassandra now files minor remarks as notes, which are not counted as flags. Slither has no such pile: all 4 of its
+  flags are low severity. Hide its low-severity alerts and it scores 11 of 12 bugs and 0 of 12 clean flagged.
+- Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
+- 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
+  remember them. The clean ones were written for this project.
+
+**Older version, before the judge learned to separate bugs from notes**
+
 | Set | Tool | Bugs found, right class | Clean contracts flagged |
 |---|---|---|---|
 | Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
@@ -218,7 +235,7 @@ on 26 healthy functions. If one line of a function survives, the check can still
 | | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
 
 One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
-- **Cassandra is noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
+- **That version was noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
   medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
 - On the known set the intervals overlap, so this does not show it beats Slither there.
 - It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
@@ -231,7 +248,7 @@ One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does
 | Metric | Target |
 |---|---|
 | Recall on dev, right class | At least Slither's 10 of 17. **Met: 12 of 17** |
-| Clean contracts flagged | At most 1 of 4 on dev: **met**. At most 3 of 8 on new contracts, as Slither: **missed, 6 of 8** |
+| Clean contracts flagged | At most 1 of 4 on dev: **met**. At most 3 of 8 on new contracts, as Slither: **missed, 6 of 8** by the older version. The current one flags 1 of 12 on `holdout` (Slither 4), or 5 of 12 with notes |
 | Failed runs scored as clean | 0 |
 | Findings marked confirmed without a passing exploit | 0 |
 | Fresh clone to first report | Under 10 minutes, excluding downloads |
