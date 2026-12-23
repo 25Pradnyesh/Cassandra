@@ -39,6 +39,11 @@ def main() -> None:
         if len(found) == 2:
             rows["Both together"][split] = row(cases, {
                 c.id: merged(found["slither"][c.id], found["cassandra"][c.id]) for c in cases})
+    # The current version has six agents. The splits above were run with five.
+    for key, split, file in (("dev", "dev", "cassandra-dev-six-agents"), ("logic", "logic", "cassandra-logic"),
+                             ("slitherLogic", "logic", "slither-logic")):
+        raw = json.loads((ROOT / f"results/{file}.json").read_text(encoding="utf-8"))["reports"]
+        site["detection"]["sixAgents"][key] = row(load_benchmark(split), {k: Report.model_validate(v) for k, v in raw.items()})
     site["detection"]["auditors"] = [{"name": n, "splits": s} for n, s in rows.items()]
     SITE.write_text(json.dumps(site, indent=2) + "\n", encoding="utf-8", newline="\n")
     for name, splits in rows.items():
