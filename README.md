@@ -37,7 +37,7 @@ flowchart LR
 | Folder | What it does |
 |---|---|
 | `src/cassandra_audit/agents` | LangGraph pipeline, retries, failure routes, quote check |
-| `src/cassandra_audit/mcp_server` | Sandboxed MCP tools: Slither, Foundry, git, files ([details](src/cassandra_audit/mcp_server/README.md)) |
+| `src/cassandra_audit/mcp_server` | MCP tools that work on a copy, without shell access: Slither, Foundry, git, files. Not cut off from the network ([details](src/cassandra_audit/mcp_server/README.md)) |
 | `src/cassandra_audit/rag` | Hybrid search over past audit findings ([details](src/cassandra_audit/rag/README.md)) |
 | `src/cassandra_audit/evals` | Benchmark, baseline and scoring ([details](src/cassandra_audit/evals/README.md)) |
 | `src/cassandra_audit/server.py`, `web/` | Local API and web page |
@@ -158,4 +158,5 @@ Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](do
 ## Licence
 
 [MIT](LICENSE), for the code and the files written for this project. Benchmark contracts and audit texts are downloaded
-at setup, are not included, and keep their own licences. The ceiling paintings were made with Google Gemini.
+at setup and keep their own licences; they are not included, but the result files quote single lines of them.
+`results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The ceiling paintings were made with Google Gemini.
