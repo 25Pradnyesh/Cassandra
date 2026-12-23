@@ -40,6 +40,30 @@ it called 4 of 5 gold labels real and 4 of 4 planted false claims unreal. The go
 a reentrancy in an owner-only function. It called 1 of 5 sampled unlabelled findings real. These samples
 are too small to turn the precision range into one number.
 
+## Cassandra against Slither
+
+| Set | Tool | Bugs found, right class | Clean contracts flagged |
+|---|---|---|---|
+| Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
+| | **Cassandra** | **12 of 17** (0.47–0.87) | **1 of 4** |
+| | Both together | 16 of 17 (0.73–0.99) | 3 of 4 |
+| New contracts (`data/fresh`) | Slither | 3 of 8 (0.14–0.69) | 3 of 8 |
+| | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
+
+One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
+- **Cassandra is noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
+  medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
+- On the known set the intervals overlap, so this does not show it beats Slither there.
+- It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
+- The new contracts were written by an AI model, with one planted bug each. That is easier than real code.
+- "Both together" was computed afterwards from the two result files. It is not a mode you can run.
+
+Cost: 1.93M input tokens for dev (20 contracts), 1.44M for fresh (16). Mean time 77 s and 87 s per contract
+with 4 jobs. No errors. Rebuild the site's copy with `python scripts/site_results.py`.
+
+`data/fresh` holds 8 pairs: a clean contract and the same contract with one planted bug. "Clean" is the
+author's judgement, so a finding there may be a real issue the author missed. The labels were fixed before the run.
+
 ## What the numbers mean
 
 - **Recall** counts labels per case and class. If a file has several labels of one class, one hit is

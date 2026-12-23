@@ -1,0 +1,98 @@
+import type { Coverage, Evidence, Finding, Report } from './types.ts'
+
+export const BUG_CLASSES: Record<string, string> = {
+  reentrancy: 'Reentrancy',
+  access_control: 'Access control',
+  arithmetic: 'Arithmetic',
+  short_addresses: 'Short addresses',
+  unchecked_low_level_calls: 'Unchecked calls',
+  denial_of_service: 'Denial of service',
+  price_oracle: 'Price oracle',
+  front_running: 'Front running',
+  bad_randomness: 'Bad randomness',
+  time_manipulation: 'Time manipulation',
+  other: 'Other',
+}
+export const className = (surface: string) => BUG_CLASSES[surface] ?? surface
+
+export type CellState = 'checked' | 'unproven' | 'unchecked'
+export type Cell = {
+  surface: string
+  fn: string
+  state: CellState
+  findings: Finding[] // rejected ones are left out
+  evidence: Evidence[]
+  reason: string
+}
+export type Matrix = {
+  surfaces: string[]
+  functions: string[]
+  rows: Cell[][]
+  gaps: Coverage[] // not tied to a bug class and function pair: slither, judge, imported files
+}
+
+export const NEWLINE = /\r\n?|\n/
+/** Same rule as split_source_lines() in solidity.py, so line numbers agree. */
+export function splitLines(source: string): string[] {
+  const lines = source.split(NEWLINE)
+  if (!lines.at(-1)) lines.pop()
+  return lines
+}
+export const findingFn = (f: Finding) => (f.contract ? `${f.contract}.${f.function}` : f.function)
+export const isRejected = (f: Finding) => f.status === 'rejected'
+
+/** Same comparison as proven() in agents/graph.py: ignores spaces and trailing comments. */
+const squash = (s: string) => (s.split('//')[0] ?? '').replace(/\s+/g, '')
+export function quoteMatches(e: Evidence, lines: string[]): boolean {
+  const quote = squash(e.quote)
+  return quote !== '' && quote === squash(lines[e.line - 1] ?? '')
+}
+
+const RANK: Record<CellState, number> = { checked: 0, unproven: 1, unchecked: 2 }
+
+/** `source` may be empty (a bare CLI report). When it is there, every quote is compared again here. */
+export function buildMatrix(report: Report, source: string): Matrix {
+  const lines = source ? splitLines(source) : null
+  const byClass = report.coverage.filter((c) => c.surface in BUG_CLASSES && c.functions.length)
+  const gaps = report.coverage.filter((c) => !byClass.includes(c))
+  const live = report.findings.filter((f) => !isRejected(f))
+  const surfaces = Object.keys(BUG_CLASSES).filter(
+    (s) => byClass.some((c) => c.surface === s) || live.some((f) => f.bug_class === s),
+  )
+  const seen = [...new Set([...byClass.flatMap((c) => c.functions), ...live.map(findingFn)])]
+  // Coverage rows group functions by state, so their order differs per run. File order is stable.
+  const at = (fn: string) => {
+    const name = fn.slice(fn.lastIndexOf('.') + 1).replace(/[^\w$]/g, '')
+    const i = lines?.findIndex((l) =>
+      new RegExp(`\\b(function|modifier)\\s+${name.replace(/\$/g, '\\$')}\\b|^\\s*${name.replace(/\$/g, '\\$')}\\s*\\(`).test(l),
+    )
+    return i === undefined || i < 0 ? Infinity : i
+  }
+  const position = new Map(seen.map((fn) => [fn, at(fn)]))
+  const functions = seen.sort((a, b) => {
+    const [x, y] = [position.get(a)!, position.get(b)!]
+    return x === y ? 0 : x - y
+  })
+
+  const cell = (surface: string, fn: string): Cell => {
+    const base = { surface, fn, findings: live.filter((f) => f.bug_class === surface && findingFn(f) === fn) }
+    const rows = byClass.filter((c) => c.surface === surface && c.functions.includes(fn))
+    if (!rows.length) return { ...base, state: 'unchecked', evidence: [], reason: 'The report has no entry for this pair.' }
+    const results = rows.map((c) => {
+      const evidence = c.evidence.filter((e) => e.function === fn)
+      if (!c.checked) return { state: c.claimed ? 'unproven' : 'unchecked', evidence, reason: c.reason } as const
+      if (!evidence.length) return { state: 'unproven', evidence, reason: 'Marked as checked, but the report has no quote for it.' } as const
+      const bad = lines && evidence.find((e) => !quoteMatches(e, lines))
+      if (bad) return { state: 'unproven', evidence, reason: `The quote does not match line ${bad.line} of this source.` } as const
+      return { state: 'checked', evidence, reason: '' } as const
+    })
+    return { ...base, ...results.reduce((a, b) => (RANK[b.state] > RANK[a.state] ? b : a)) }
+  }
+  return { surfaces, functions, rows: surfaces.map((s) => functions.map((fn) => cell(s, fn))), gaps }
+}
+
+/** `setFee` when that is unambiguous, otherwise `Treasury.setFee`. */
+export function shortName(fn: string, all: string[]): string {
+  const short = fn.slice(fn.lastIndexOf('.') + 1)
+  return all.filter((f) => f.slice(f.lastIndexOf('.') + 1) === short).length > 1 ? fn : short
+}

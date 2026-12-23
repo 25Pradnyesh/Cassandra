@@ -1,0 +1,130 @@
+{
+  "detection": {
+    "metric": "Known bugs found, right class",
+    "auditors": [
+      {
+        "name": "Slither",
+        "splits": {
+          "dev": {
+            "found": 10,
+            "labels": 17,
+            "recall": 0.588,
+            "ci95": [
+              0.36,
+              0.784
+            ],
+            "cleanFlagged": 2,
+            "clean": 4,
+            "errors": 0
+          },
+          "fresh": {
+            "found": 3,
+            "labels": 8,
+            "recall": 0.375,
+            "ci95": [
+              0.137,
+              0.694
+            ],
+            "cleanFlagged": 3,
+            "clean": 8,
+            "errors": 0
+          },
+          "test": {
+            "found": 92,
+            "labels": 125,
+            "recall": 0.736,
+            "ci95": [
+              0.653,
+              0.805
+            ],
+            "cleanFlagged": 4,
+            "clean": 12,
+            "errors": 3
+          }
+        }
+      },
+      {
+        "name": "Cassandra",
+        "splits": {
+          "dev": {
+            "found": 12,
+            "labels": 17,
+            "recall": 0.706,
+            "ci95": [
+              0.469,
+              0.867
+            ],
+            "cleanFlagged": 1,
+            "clean": 4,
+            "errors": 0
+          },
+          "fresh": {
+            "found": 8,
+            "labels": 8,
+            "recall": 1.0,
+            "ci95": [
+              0.676,
+              1.0
+            ],
+            "cleanFlagged": 6,
+            "clean": 8,
+            "errors": 0
+          }
+        }
+      },
+      {
+        "name": "Both together",
+        "splits": {
+          "dev": {
+            "found": 16,
+            "labels": 17,
+            "recall": 0.941,
+            "ci95": [
+              0.73,
+              0.99
+            ],
+            "cleanFlagged": 3,
+            "clean": 4,
+            "errors": 0
+          },
+          "fresh": {
+            "found": 8,
+            "labels": 8,
+            "recall": 1.0,
+            "ci95": [
+              0.676,
+              1.0
+            ],
+            "cleanFlagged": 6,
+            "clean": 8,
+            "errors": 0
+          }
+        }
+      }
+    ],
+    "splits": {
+      "dev": "Known contracts: 16 buggy, 4 clean",
+      "fresh": "New contracts written for this test: 8 buggy, 8 clean",
+      "test": "Larger known set: 125 buggy, 12 clean"
+    }
+  },
+  "proof": {
+    "lost": 44,
+    "healthy": 26,
+    "contracts": 3,
+    "steps": [
+      {
+        "label": "Trust the agent's word",
+        "wrong": 27
+      },
+      {
+        "label": "Ask for a quoted line",
+        "wrong": 10
+      },
+      {
+        "label": "Compare the quote with the file",
+        "wrong": 6
+      }
+    ]
+  }
+}

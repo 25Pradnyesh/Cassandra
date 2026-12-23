@@ -45,7 +45,25 @@ flowchart LR
 | Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with quotes (3 contracts, 1 run) |
 | Slither baseline, 125 buggy + 12 clean contracts | finds 0.736 of labelled bugs (95% CI 0.65–0.81), flags 4 of 12 clean ones |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
-| **Cassandra's own bug-finding accuracy** | **not measured yet** |
+
+**Finding bugs**
+
+| Set | Tool | Bugs found, right class | Clean contracts flagged |
+|---|---|---|---|
+| Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
+| | **Cassandra** | **12 of 17** (0.47–0.87) | **1 of 4** |
+| | Both together | 16 of 17 (0.73–0.99) | 3 of 4 |
+| New contracts (`data/fresh`) | Slither | 3 of 8 (0.14–0.69) | 3 of 8 |
+| | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
+
+One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
+- **Cassandra is noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
+  medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
+- On the known set the intervals overlap, so this does not show it beats Slither there.
+- It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
+- The new contracts were written by an AI model, with one planted bug each. That is easier than real code.
+- "Both together" was computed afterwards from the two result files. It is not a mode you can run.
+
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 
@@ -74,7 +92,9 @@ Tests: `uv run pytest`. They make no model calls. Put Foundry's `forge` on PATH 
 
 ## Not there yet
 - Imported files are listed as not checked, not read.
-- Exploits can be run in the sandbox, but Cassandra does not write them yet.
+- Too many low-value findings on clean code. This is the next thing to fix.
+- No finding is confirmed by an exploit yet. The checker that would decide is built (`exploit.py`), but in a
+  first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
 - If one line of a function survives, the quote check can still be fooled.
 
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).

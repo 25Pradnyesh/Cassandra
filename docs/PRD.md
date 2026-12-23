@@ -104,7 +104,7 @@ Retrieval adds context to the report. It does not feed the agents today, so it c
 | Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Runner built, writer planned |
 | Evals | SmartBugs Curated + clean controls, W&B offline | Labelled lines, one compile per case | Built |
 | Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch |
-| Web | React, Lenis, GSAP, Motion + small local API | Report reader and demo | Building |
+| Web | React, Lenis, GSAP, Motion + small local API | Report reader and demo | Built |
 
 ### Result states
 
@@ -145,29 +145,30 @@ Priority: **M** must for v1, **S** should, **C** could.
 |---|---|---|---|
 | C1 | `python -m cassandra_audit.agents file.sol` prints findings and coverage; `--json` for machines | M | Built |
 | C2 | `--break worker=N` makes an agent fail on purpose | M | Built |
-| C3 | Local API: start an audit, poll its status, read the report; localhost only | S | Building |
+| C3 | Local API: start an audit, poll its status, read the report; localhost only | S | Built |
 
 ### 7.3 Web
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
-| W1 | At 1440 × 900 and 390 × 844 the first screen shows one real audit that the visitor can operate | M | Building |
-| W2 | Report viewer: source beside findings; a finding highlights its lines | M | Building |
-| W3 | Coverage matrix, bug class × function; each cell opens its quote or its reason | M | Building |
-| W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Building |
-| W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Building |
-| W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Building |
+| W1 | At 1440 × 900 and 390 × 844 the first screen shows one real audit that the visitor can operate | M | Built |
+| W2 | Report viewer: source beside findings; a finding highlights its lines | M | Built |
+| W3 | Coverage matrix, bug class × function; each cell opens its quote or its reason | M | Built |
+| W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Built |
+| W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Built |
+| W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Built |
 
 ### 7.4 Evals
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
 | V1 | Recall by class and by location, false alarms on clean contracts, cost, time | M | Built |
 | V2 | Slither baseline on the same cases | M | Built |
-| V3 | Cassandra on the 20-case dev split | M | Planned |
+| V3 | Cassandra on the 20-case dev split | M | Done, 9.4 |
 | V4 | Evidence check vs. trusting the agent, on silently damaged code | M | Built |
 | V5 | Retrieval: recall@k and MRR for four modes | M | Built |
 | V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Planned |
 | V7 | Full 137-case test split | C | Later (quota) |
-| V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Written (8 pairs), not run |
+| V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Done, 8 pairs, 9.4 |
+| V8a | Halve the clean contracts flagged without losing recall. Tune on dev only, then write new contracts to test it | M | Next |
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Planned |
 | V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
@@ -176,12 +177,12 @@ Priority: **M** must for v1, **S** should, **C** could.
 
 | Area | Target | Today |
 |---|---|---|
-| Time | Under 3 min to find and judge, under 150 lines; under 6 min with exploits | 97 s and 134 s, contracts of about 15 lines, no exploits |
-| Model input | Under 150k tokens to find and judge; under 300k with exploits | 90k and 116k, same two contracts |
+| Time | Under 3 min to find and judge, under 150 lines; under 6 min with exploits | Mean 77 s on dev, 87 s on new contracts, 4 at once |
+| Model input | Under 150k tokens to find and judge; under 300k with exploits | Mean 96k on dev, 90k on new contracts |
 | Money | No API bill, but it needs a Codex CLI login and uses that plan's quota. Slither-only runs need no login | Met |
 | Reliability | No failure is reported as a clean result | Covered by tests |
-| Accessibility | WCAG 2.2 AA contrast; every control works by keyboard; Lenis and movement off under reduced motion | Building |
-| Web speed | Largest Contentful Paint under 2.5 s on a mid-range phone; page JS under 250 kB gzipped | Building |
+| Accessibility | WCAG 2.2 AA contrast; every control works by keyboard; Lenis and movement off under reduced motion | Built; screen readers and real phones not tested |
+| Web speed | Largest Contentful Paint under 2.5 s on a mid-range phone; page JS under 250 kB gzipped | JS 172 kB; paint time not measured |
 | Platforms | Windows verified; macOS and Linux expected but untested | |
 
 ### Security and privacy
@@ -207,15 +208,30 @@ Lost functions still reported as checked: **27 of 44** when trusting the agent, 
 quotes. Asking for quotes did most of it (27 → 10); the check in code stopped 4 more. No false alarms
 on 26 healthy functions. If one line of a function survives, the check can still be fooled.
 
-### 9.4 Not measured yet
-Cassandra's own bug-finding accuracy. Until V3 has run, nothing may imply it beats Slither.
+### 9.4 Cassandra against Slither (2026-12-23)
+| Set | Tool | Bugs found, right class | Clean contracts flagged |
+|---|---|---|---|
+| Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
+| | **Cassandra** | **12 of 17** (0.47–0.87) | **1 of 4** |
+| | Both together | 16 of 17 (0.73–0.99) | 3 of 4 |
+| New contracts (`data/fresh`) | Slither | 3 of 8 (0.14–0.69) | 3 of 8 |
+| | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
+
+One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
+- **Cassandra is noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
+  medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
+- On the known set the intervals overlap, so this does not show it beats Slither there.
+- It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
+- The new contracts were written by an AI model, with one planted bug each. That is easier than real code.
+- "Both together" was computed afterwards from the two result files. It is not a mode you can run.
+
 
 ## 10. Success metrics for v1
 
 | Metric | Target |
 |---|---|
-| Recall on dev, right class | Report it. Goal: at least Slither's 10 of 17 |
-| Clean contracts flagged | Report it on dev and on V8. Goal: at most 1 of 4 on dev |
+| Recall on dev, right class | At least Slither's 10 of 17. **Met: 12 of 17** |
+| Clean contracts flagged | At most 1 of 4 on dev: **met**. At most 3 of 8 on new contracts, as Slither: **missed, 6 of 8** |
 | Failed runs scored as clean | 0 |
 | Findings marked confirmed without a passing exploit | 0 |
 | Fresh clone to first report | Under 10 minutes, excluding downloads |
@@ -250,7 +266,7 @@ Full spec: [DESIGN.md](DESIGN.md).
 | Date | Outcome |
 |---|---|
 | 23 Dec | PRD, repo, engine hardening, first web version and local API |
-| 24 Dec | Dev-split accuracy run (V3); fresh contracts written (V8) |
+| 24 Dec | Cut false alarms (V8a). V3 and V8 were finished a day early |
 | 25–26 Dec | Exploit writer with control check (E8), measured (V10) |
 | 27 Dec | Web polish with real results |
 | 28 Dec | Judge order test (V6) |
