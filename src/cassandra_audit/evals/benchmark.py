@@ -7,7 +7,7 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from sentinel.schema import BugClass
+from cassandra_audit.schema import BugClass
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "data/benchmark"

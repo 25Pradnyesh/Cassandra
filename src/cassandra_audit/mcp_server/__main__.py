@@ -14,7 +14,7 @@ except ModuleNotFoundError:
 
 def create_server(workspace: str | Path):
     root = tools._root(workspace)
-    server = MCPServer("sentinel")
+    server = MCPServer("cassandra")
 
     async def call(tool, *args):
         return await to_thread.run_sync(partial(tool, *args, workspace=root))
@@ -51,7 +51,7 @@ def create_server(workspace: str | Path):
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Run Sentinel's workspace audit tools over MCP stdio")
+    parser = argparse.ArgumentParser(description="Run Cassandra's workspace audit tools over MCP stdio")
     parser.add_argument("workspace", type=Path)
     args = parser.parse_args()
     try:

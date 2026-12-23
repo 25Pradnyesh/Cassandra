@@ -3,12 +3,12 @@ import re
 
 import pytest
 
-from sentinel.evals.__main__ import run_case
-from sentinel.evals.benchmark import (DATA, HINT, RAW, Case, Gold, functions, load_benchmark,
+from cassandra_audit.evals.__main__ import run_case
+from cassandra_audit.evals.benchmark import (DATA, HINT, RAW, Case, Gold, functions, load_benchmark,
                                       sanitize)
-from sentinel.evals.score import score, wilson
-from sentinel.evals.slither import _allows, _finding, audit
-from sentinel.schema import BugClass, Coverage, Finding, Report
+from cassandra_audit.evals.score import score, wilson
+from cassandra_audit.evals.slither import _allows, _finding, audit
+from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 
 B = BugClass
 needs_data = pytest.mark.skipif(not (RAW / "vulnerabilities.json").exists(),
@@ -133,8 +133,8 @@ def test_slither_finds_a_labelled_reentrancy():
 
 
 def test_damage_loses_only_the_functions_it_names():
-    from sentinel.agents.graph import function_bodies
-    from sentinel.evals.proof import FAULTS, damage
+    from cassandra_audit.agents.graph import function_bodies
+    from cassandra_audit.evals.proof import FAULTS, damage
     source = "contract C {\n" + "".join(
         f"function f{i}() public {{\n    a = {i};\n    b = {i};\n}}\n" for i in range(4)) + "}\n"
     text = source.splitlines()

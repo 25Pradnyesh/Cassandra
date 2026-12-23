@@ -2,7 +2,7 @@
 
 ```
 uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
-uv run python -m sentinel.evals --auditor slither|sentinel --split dev|test [--limit N] [--jobs J] [--resume] [--judge N]
+uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
 Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
@@ -12,7 +12,7 @@ refuses to mix commits or models. It cannot see uncommitted edits, so commit bef
 ## Slither baseline
 
 Slither 0.11.6, 2026-12-22, `--jobs 6` on one laptop shared with other work.
-Commands: `python -m sentinel.evals --auditor slither --split dev --jobs 6` and the same with `test`.
+Commands: `python -m cassandra_audit.evals --auditor slither --split dev --jobs 6` and the same with `test`.
 
 | | dev | test |
 |---|---|---|
@@ -47,7 +47,7 @@ are too small to turn the precision range into one number.
 - **Unlabelled findings** on buggy files are not called false: SmartBugs usually labels one bug per
   file. The precision range counts all of them as wrong, then all as right. `--judge N` asks an LLM
   about N of them and first tests the judge on up to 5 gold labels and 5 false claims. When it judges
-  Sentinel, it is the same model family as the auditor, so expect it to be lenient.
+  Cassandra, it is the same model family as the auditor, so expect it to be lenient.
 - **False-positive rate** is the share of clean controls with any finding that is not rejected.
   Crashed controls are left out of it and counted under errors.
 - **Error** means the audit crashed or any agent failed after retries (for example, quota ran out). The
@@ -92,7 +92,7 @@ so the version is no hint. They are small, so the rate says little about large p
 
 ## Proof of checking
 
-`uv run python -m sentinel.evals.proof` (30 model calls, about 420k tokens, 90 s).
+`uv run python -m cassandra_audit.evals.proof` (30 model calls, about 420k tokens, 90 s).
 
 A worker may only call a function checked if it quotes a full line from inside its body, and plain code
 finds that quote at that line of the original file. Otherwise the report says NOT PROVEN. The test

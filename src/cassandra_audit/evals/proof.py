@@ -1,6 +1,6 @@
 """Does proof of checking catch agents that never saw the code?
 
-uv run python -m sentinel.evals.proof [--contracts N] [--jobs J]
+uv run python -m cassandra_audit.evals.proof [--contracts N] [--jobs J]
 
 Damages the source on its way to one worker, then asks: for each damaged function, did the
 report still say it was checked? Compares the agent's word with verified quotes.
@@ -16,10 +16,10 @@ from pathlib import Path
 
 from pydantic import BaseModel
 
-from sentinel.agents import graph
-from sentinel.evals.benchmark import load_benchmark
-from sentinel.evals.score import wilson
-from sentinel.llm import complete
+from cassandra_audit.agents import graph
+from cassandra_audit.evals.benchmark import load_benchmark
+from cassandra_audit.evals.score import wilson
+from cassandra_audit.llm import complete
 
 FAULTS = ("healthy", "truncated", "elided", "emptied", "partial")
 CLAIM_RULE = "In `functions_checked` list only functions you really analysed.\n"
@@ -123,8 +123,8 @@ def main():
                 "intact_not_checked": sum(len(r["intact_not_checked"]) for r in ok),
                 "input_tokens": sum(r["input_tokens"] for r in ok),
                 "output_tokens": sum(r["output_tokens"] for r in ok)}
-    OUT.write_text(json.dumps({"model": os.getenv("SENTINEL_MODEL", "gpt-6.2-sol"),
-                               "effort": os.getenv("SENTINEL_EFFORT", "medium"), "summary": table, "runs": rows},
+    OUT.write_text(json.dumps({"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
+                               "effort": os.getenv("CASSANDRA_EFFORT", "medium"), "summary": table, "runs": rows},
                               indent=1) + "\n", encoding="utf-8", newline="\n")
     print(f"{'arm/fault':<20}{'lost':>5}{'falsely checked':>17}{'intact':>8}{'not checked':>13}")
     for k, t in table.items():

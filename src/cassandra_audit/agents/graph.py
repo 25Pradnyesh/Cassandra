@@ -19,9 +19,9 @@ from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from pydantic import BaseModel
 
-from sentinel.llm import Usage, complete
-from sentinel.mcp_server.tools import _directives
-from sentinel.schema import BugClass, Coverage, Evidence, Finding, Report
+from cassandra_audit.llm import Usage, complete
+from cassandra_audit.mcp_server.tools import _directives
+from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report
 
 B = BugClass
 WORKERS: dict[str, list[BugClass]] = {
@@ -166,7 +166,7 @@ def numbered(source: str) -> str:
 
 async def _slither_over_mcp(path: Path) -> dict:
     server = StdioServerParameters(command=sys.executable,
-                                   args=["-m", "sentinel.mcp_server", str(path.parent)])
+                                   args=["-m", "cassandra_audit.mcp_server", str(path.parent)])
     async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
         await session.initialize()
         result = await session.call_tool("slither", {"path": path.name})
@@ -304,7 +304,7 @@ def cite(state: State) -> dict:
     findings = [f.model_copy() for f in state["findings"]]
     kept = [f for f in findings if f.status != "rejected"]
     if kept:
-        from sentinel.rag import search  # loads the embedding model
+        from cassandra_audit.rag import search  # loads the embedding model
         for f in kept:
             f.references = [h.id for h in search(f"{f.bug_class}: {f.title}", k=3, rerank=False)]
     return {"findings": findings}

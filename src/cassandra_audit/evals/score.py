@@ -2,8 +2,8 @@
 
 import math
 
-from sentinel.evals.benchmark import Case, Gold, functions
-from sentinel.schema import Finding, Report
+from cassandra_audit.evals.benchmark import Case, Gold, functions
+from cassandra_audit.schema import Finding, Report
 
 
 def wilson(hits: int, n: int, z: float = 1.96) -> list[float]:

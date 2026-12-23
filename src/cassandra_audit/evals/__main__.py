@@ -1,4 +1,4 @@
-"""uv run python -m sentinel.evals --auditor slither|sentinel --split dev|test"""
+"""uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test"""
 
 import argparse
 import json
@@ -11,19 +11,19 @@ from datetime import UTC, datetime
 from importlib.metadata import version
 from pathlib import Path
 
-from sentinel.evals.benchmark import DATA, ROOT, Case, load_benchmark
-from sentinel.evals.score import score, unlabelled
-from sentinel.schema import Report
+from cassandra_audit.evals.benchmark import DATA, ROOT, Case, load_benchmark
+from cassandra_audit.evals.score import score, unlabelled
+from cassandra_audit.schema import Report
 
 
 def load_auditor(name: str) -> tuple[Callable[[Path], Report], str]:
     if name == "slither":
-        from sentinel.evals.slither import audit
+        from cassandra_audit.evals.slither import audit
         return audit, f"slither {version('slither-analyzer')}"
-    from sentinel.agents.graph import audit
-    # Same defaults as sentinel.llm, which does not export them.
-    return audit, (f"{os.getenv('SENTINEL_MODEL', 'gpt-6.2-sol')} "
-                   f"effort={os.getenv('SENTINEL_EFFORT', 'medium')}")
+    from cassandra_audit.agents.graph import audit
+    # Same defaults as cassandra_audit.llm, which does not export them.
+    return audit, (f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} "
+                   f"effort={os.getenv('CASSANDRA_EFFORT', 'medium')}")
 
 
 def run_case(auditor: Callable[[Path], Report], case: Case) -> Report:
@@ -54,8 +54,8 @@ def save(path: Path, record: dict) -> None:
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(prog="python -m sentinel.evals")
-    p.add_argument("--auditor", choices=["slither", "sentinel"], required=True)
+    p = argparse.ArgumentParser(prog="python -m cassandra_audit.evals")
+    p.add_argument("--auditor", choices=["slither", "cassandra"], required=True)
     p.add_argument("--split", choices=["dev", "test"], default="dev")
     p.add_argument("--limit", type=int, help="first N cases; saved to a separate -limitN file")
     p.add_argument("--jobs", type=int, default=4)
@@ -96,7 +96,7 @@ def main() -> None:
 
     record["scores"] = score(cases, reports)
     if args.judge:
-        from sentinel.evals.judge import judge
+        from cassandra_audit.evals.judge import judge
         record["judge"] = judge(cases, unlabelled(cases, reports), args.judge)
     elif not todo and "judge" in old:  # rescoring must not throw away paid-for LLM answers
         record["judge"] = old["judge"]
@@ -106,7 +106,7 @@ def main() -> None:
 
     os.environ.setdefault("WANDB_MODE", "offline")
     import wandb
-    with wandb.init(project="sentinel-evals", name=f"{out.stem}", dir=ROOT, config=record) as run:
+    with wandb.init(project="cassandra-evals", name=f"{out.stem}", dir=ROOT, config=record) as run:
         run.log(record["scores"])
 
 

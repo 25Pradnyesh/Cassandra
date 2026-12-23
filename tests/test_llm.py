@@ -1,7 +1,7 @@
 import pytest
 from pydantic import BaseModel
 
-from sentinel.llm import complete
+from cassandra_audit.llm import complete
 
 
 class Answer(BaseModel):

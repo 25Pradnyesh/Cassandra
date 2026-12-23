@@ -188,7 +188,7 @@ def _git(root: Path, args: list[str]) -> dict:
         if (objects / "info" / name).exists():
             return _error("invalid_workspace", "Git object alternates are unsupported")
 
-    with TemporaryDirectory(prefix="sentinel-git-") as tmp:
+    with TemporaryDirectory(prefix="cassandra-git-") as tmp:
         scratch = Path(tmp)
         clean_git = scratch / "repository"
         worktree = scratch / "worktree"
@@ -422,7 +422,7 @@ def slither(path: str, *, workspace: str | Path) -> dict:
         exe = _executable("slither", root)
         if exe is None:
             return _error("tool_missing", "slither is not installed or on PATH")
-        with TemporaryDirectory(prefix="sentinel-slither-") as tmp:
+        with TemporaryDirectory(prefix="cassandra-slither-") as tmp:
             scratch = Path(tmp)
             project = scratch / "project"
             specs = _stage_slither(root, source, project)
@@ -453,7 +453,7 @@ def _forge(root: Path, command: str, match_test: str | None = None) -> dict:
     exe = _executable("forge", root)
     if exe is None:
         return _error("tool_missing", "forge is not installed or on PATH")
-    with TemporaryDirectory(prefix="sentinel-forge-") as tmp:
+    with TemporaryDirectory(prefix="cassandra-forge-") as tmp:
         scratch = Path(tmp)
         project = scratch / "project"
         project.mkdir()

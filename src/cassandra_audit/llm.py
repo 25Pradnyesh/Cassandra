@@ -37,8 +37,8 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float = 240) -
         cmd = [exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
                "--ignore-user-config", "--ignore-rules", *(f"--disable={f}" for f in DISABLED),
                "-c", 'web_search="disabled"',
-               "-C", tmp, "-m", os.getenv("SENTINEL_MODEL", "gpt-6.2-sol"),
-               "-c", f'model_reasoning_effort="{os.getenv("SENTINEL_EFFORT", "medium")}"',
+               "-C", tmp, "-m", os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
+               "-c", f'model_reasoning_effort="{os.getenv("CASSANDRA_EFFORT", "medium")}"',
                "--output-schema", str(schema_file), "-o", str(answer), "-"]
         proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                                 stderr=subprocess.PIPE, text=True, encoding="utf-8")

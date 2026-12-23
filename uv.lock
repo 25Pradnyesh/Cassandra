@@ -173,6 +173,68 @@ wheels = [
 ]
 
 [[package]]
+name = "cassandra-audit"
+version = "0.1.0"
+source = { editable = "." }
+dependencies = [
+    { name = "pydantic" },
+]
+
+[package.optional-dependencies]
+agents = [
+    { name = "langgraph" },
+    { name = "mcp" },
+    { name = "pypdf" },
+    { name = "qdrant-client" },
+    { name = "rank-bm25" },
+    { name = "sentence-transformers" },
+    { name = "slither-analyzer" },
+    { name = "solc-select" },
+]
+evals = [
+    { name = "slither-analyzer" },
+    { name = "solc-select" },
+    { name = "wandb" },
+]
+mcp = [
+    { name = "mcp" },
+    { name = "slither-analyzer" },
+    { name = "solc-select" },
+]
+rag = [
+    { name = "pypdf" },
+    { name = "qdrant-client" },
+    { name = "rank-bm25" },
+    { name = "sentence-transformers" },
+]
+
+[package.dev-dependencies]
+dev = [
+    { name = "pytest" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "cassandra-audit", extras = ["mcp", "rag"], marker = "extra == 'agents'" },
+    { name = "langgraph", marker = "extra == 'agents'" },
+    { name = "mcp", marker = "extra == 'mcp'" },
+    { name = "pydantic", specifier = ">=2" },
+    { name = "pypdf", marker = "extra == 'rag'" },
+    { name = "qdrant-client", marker = "extra == 'rag'" },
+    { name = "rank-bm25", marker = "extra == 'rag'" },
+    { name = "sentence-transformers", marker = "extra == 'rag'" },
+    { name = "slither-analyzer", marker = "extra == 'evals'" },
+    { name = "slither-analyzer", marker = "extra == 'mcp'" },
+    { name = "solc-select", marker = "extra == 'evals'" },
+    { name = "solc-select", marker = "extra == 'mcp'" },
+    { name = "wandb", marker = "extra == 'evals'" },
+]
+provides-extras = ["evals", "mcp", "rag", "agents"]
+
+[package.metadata.requires-dev]
+dev = [{ name = "pytest" }]
+
+[[package]]
 name = "cbor2"
 version = "6.3.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2317,68 +2379,6 @@ sdist = { url = "https://files.pythonhosted.org/packages/f0/8a/c3183ff50acb741b3
 wheels = [
     { url = "https://files.pythonhosted.org/packages/81/33/efddeeec49af6ddae162e2824c77f8b1136c2ad43ec8d8fec53fb70c93ef/sentence_transformers-6.3.0-py3-none-any.whl", hash = "sha256:fb89d876edb6cb3a82b7a90f74bd7eb1118412ffabe56b249bd1884d35e705db", size = 780346, upload-time = "2026-11-11T14:34:58.244Z" },
 ]
-
-[[package]]
-name = "sentinel"
-version = "0.1.0"
-source = { editable = "." }
-dependencies = [
-    { name = "pydantic" },
-]
-
-[package.optional-dependencies]
-agents = [
-    { name = "langgraph" },
-    { name = "mcp" },
-    { name = "pypdf" },
-    { name = "qdrant-client" },
-    { name = "rank-bm25" },
-    { name = "sentence-transformers" },
-    { name = "slither-analyzer" },
-    { name = "solc-select" },
-]
-evals = [
-    { name = "slither-analyzer" },
-    { name = "solc-select" },
-    { name = "wandb" },
-]
-mcp = [
-    { name = "mcp" },
-    { name = "slither-analyzer" },
-    { name = "solc-select" },
-]
-rag = [
-    { name = "pypdf" },
-    { name = "qdrant-client" },
-    { name = "rank-bm25" },
-    { name = "sentence-transformers" },
-]
-
-[package.dev-dependencies]
-dev = [
-    { name = "pytest" },
-]
-
-[package.metadata]
-requires-dist = [
-    { name = "langgraph", marker = "extra == 'agents'" },
-    { name = "mcp", marker = "extra == 'mcp'" },
-    { name = "pydantic", specifier = ">=2" },
-    { name = "pypdf", marker = "extra == 'rag'" },
-    { name = "qdrant-client", marker = "extra == 'rag'" },
-    { name = "rank-bm25", marker = "extra == 'rag'" },
-    { name = "sentence-transformers", marker = "extra == 'rag'" },
-    { name = "sentinel", extras = ["mcp", "rag"], marker = "extra == 'agents'" },
-    { name = "slither-analyzer", marker = "extra == 'evals'" },
-    { name = "slither-analyzer", marker = "extra == 'mcp'" },
-    { name = "solc-select", marker = "extra == 'evals'" },
-    { name = "solc-select", marker = "extra == 'mcp'" },
-    { name = "wandb", marker = "extra == 'evals'" },
-]
-provides-extras = ["evals", "mcp", "rag", "agents"]
-
-[package.metadata.requires-dev]
-dev = [{ name = "pytest" }]
 
 [[package]]
 name = "setuptools"

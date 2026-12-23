@@ -6,7 +6,7 @@ pages; "unknown" means the pages did not say. Entries marked **checked** below w
 
 ## Closest matches
 
-| Project | What it shares with Sentinel | |
+| Project | What it shares with Cassandra | |
 |---|---|---|
 | [SwarmProof](https://ethglobal.com/showcase/swarmproof-9yxyf) (ETHOnline 2026) | Parallel bug-class agents, consensus step, sandboxed PoC, MCP | checked |
 | [Plamen](https://github.com/PlamenTSV/plamen) (MIT) | Multi-agent, RAG, MCP, verified PoCs; lists unfinished work in Appendix B | checked |
@@ -17,7 +17,7 @@ pages; "unknown" means the pages did not say. Entries marked **checked** below w
 | [Watson](https://ethglobal.com/showcase/watson-iwfjt) (ETHOnline 2025) | LangGraph, MCP, Slither, Foundry | checked |
 | [Onchor.ai](https://ethglobal.com/showcase/onchor-ai-mkuyn) (2026) | Triage, then deep agent; memory of past findings | checked |
 
-## What Sentinel must not claim
+## What Cassandra must not claim
 - First, or only, multi-agent auditor; first with PoC-confirmed findings; first to report gaps.
 - Best accuracy. Vendors self-report up to 112/117 on EVMbench. Scoring differs, so those numbers
   are not comparable with each other or with ours.
@@ -28,7 +28,7 @@ Not found in any public page we read (which does not prove nobody does it):
 2. A published measurement of what agent failure costs: recall with agents broken on purpose, and how
    often the report warned about the bugs that were missed as a result.
 
-Sentinel's evals are built around (2).
+Cassandra's evals are built around (2).
 
 ## Limits
 No logins, so in-app reports may differ from docs. Hacken, Cyfrin and Cantina were searched only

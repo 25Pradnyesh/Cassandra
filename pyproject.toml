@@ -1,5 +1,5 @@
 [project]
-name = "sentinel"
+name = "cassandra-audit"
 version = "0.1.0"
 description = "Multi-agent smart contract auditor that proves what it found and reports what it did not check"
 requires-python = ">=3.12,<3.14"
@@ -9,7 +9,7 @@ dependencies = ["pydantic>=2"]
 evals = ["slither-analyzer", "solc-select", "wandb"]
 mcp = ["mcp", "slither-analyzer", "solc-select"]
 rag = ["qdrant-client", "sentence-transformers", "rank-bm25", "pypdf"]
-agents = ["langgraph", "sentinel[mcp,rag]"]
+agents = ["langgraph", "cassandra-audit[mcp,rag]"]
 
 [dependency-groups]
 dev = ["pytest"]
@@ -19,7 +19,7 @@ requires = ["hatchling"]
 build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
-packages = ["src/sentinel"]
+packages = ["src/cassandra_audit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

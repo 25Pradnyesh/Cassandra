@@ -1,17 +1,17 @@
-# Sentinel MCP server
+# Cassandra MCP server
 
 Run the official MCP SDK over stdio with a single workspace root.
 
 ```powershell
-uv run --no-sync python -m sentinel.mcp_server D:\path\to\workspace
+uv run --no-sync python -m cassandra_audit.mcp_server D:\path\to\workspace
 ```
 
 The SDK calls its high-level server `MCPServer` in v2 and `FastMCP` in v1.
-For in-process use, import from `sentinel.mcp_server.tools` and pass the trusted
+For in-process use, import from `cassandra_audit.mcp_server.tools` and pass the trusted
 root as the keyword-only `workspace` argument.
 
 ```python
-from sentinel.mcp_server.tools import read_file, slither
+from cassandra_audit.mcp_server.tools import read_file, slither
 
 excerpt = read_file("src/Vault.sol", 1, 20, workspace=workspace)
 result = slither("src/Vault.sol", workspace=workspace)

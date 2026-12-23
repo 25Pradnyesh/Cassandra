@@ -4,7 +4,7 @@ import json
 import subprocess
 from collections import defaultdict
 
-from sentinel.evals.benchmark import DATA, RAW, case_id, sanitize
+from cassandra_audit.evals.benchmark import DATA, RAW, case_id, sanitize
 
 URL = "https://github.com/smartbugs/smartbugs-curated"
 COMMIT = "230e649123477eff332742a59a1c7cc6dc286cab"

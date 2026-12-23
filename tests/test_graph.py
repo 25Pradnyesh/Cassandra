@@ -2,10 +2,10 @@ from types import SimpleNamespace
 
 import pytest
 
-from sentinel.agents import graph
-from sentinel.evals.benchmark import Case
-from sentinel.evals.score import score
-from sentinel.llm import Usage
+from cassandra_audit.agents import graph
+from cassandra_audit.evals.benchmark import Case
+from cassandra_audit.evals.score import score
+from cassandra_audit.llm import Usage
 
 VAULT = """pragma solidity ^0.8.0;
 // function commented() public {}
@@ -34,7 +34,7 @@ def vault(tmp_path, monkeypatch):
         return {"ok": True, "findings": []}
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
-    monkeypatch.setattr("sentinel.rag.search", lambda q, k, rerank: [SimpleNamespace(id="SWC-107")])
+    monkeypatch.setattr("cassandra_audit.rag.search", lambda q, k, rerank: [SimpleNamespace(id="SWC-107")])
     return path
 
 
@@ -124,7 +124,7 @@ def test_slither_and_rag_down(vault, monkeypatch):
         raise RuntimeError("no index")
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
-    monkeypatch.setattr("sentinel.rag.search", search)
+    monkeypatch.setattr("cassandra_audit.rag.search", search)
     r = graph.audit(vault)
     assert unchecked(r) == {"slither", "references"} and len(r.findings) == 2
 

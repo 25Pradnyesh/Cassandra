@@ -13,7 +13,7 @@ from mcp.client.session import ClientSession
 from mcp.client.stdio import StdioServerParameters, stdio_client
 from solc_select.constants import SOLC_SELECT_DIR
 
-from sentinel.mcp_server import _process, tools
+from cassandra_audit.mcp_server import _process, tools
 
 
 REPO = Path(__file__).resolve().parents[1]
@@ -144,7 +144,7 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
         encoding="utf-8",
     )
     (tmp_path / ".env").write_text("WORKSPACE_TOKEN=test-value", encoding="utf-8")
-    monkeypatch.setenv("SENTINEL_TEST_SECRET", "parent-only")
+    monkeypatch.setenv("CASSANDRA_TEST_SECRET", "parent-only")
     monkeypatch.setenv("FOUNDRY_FFI", "true")
     monkeypatch.setattr(tools, "_executable", lambda *_: Path("forge"))
     monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
@@ -156,7 +156,7 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
         assert (cwd / config["src"] / "Example.sol").is_file()
         assert cwd != tmp_path and not (cwd / ".env").exists()
         assert env["FOUNDRY_FFI"] == "false"
-        assert "SENTINEL_TEST_SECRET" not in env
+        assert "CASSANDRA_TEST_SECRET" not in env
         assert args[0] == "test" and args[-2:] == ["--match-test", r"^testWithdraw\("]
         return {"ok": True, "stdout": "[PASS] testWithdraw() (gas: 1)"}
 
@@ -192,7 +192,7 @@ def test_real_stdio_mcp_round_trip():
     async def round_trip():
         params = StdioServerParameters(
             command=UV,
-            args=["--no-cache", "run", "--no-sync", "python", "-B", "-m", "sentinel.mcp_server", str(VAULT)],
+            args=["--no-cache", "run", "--no-sync", "python", "-B", "-m", "cassandra_audit.mcp_server", str(VAULT)],
             cwd=REPO,
         )
         with anyio.fail_after(30):

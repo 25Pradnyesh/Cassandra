@@ -11,7 +11,7 @@ from pathlib import Path
 
 from solc_select import solc_select
 
-from sentinel.schema import BugClass, Coverage, Finding, Report
+from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 
 B = BugClass
 # Fixed before the first benchmark run and not tuned on its results. Slither has no detector for

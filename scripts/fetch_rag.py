@@ -8,7 +8,7 @@ from tempfile import NamedTemporaryFile
 from urllib.request import urlopen
 from zipfile import ZipFile
 
-from sentinel.rag.corpus import AUDIT_REPO, AUDIT_REV, CACHE, REPORTS, SWC_REPO, SWC_REV
+from cassandra_audit.rag.corpus import AUDIT_REPO, AUDIT_REV, CACHE, REPORTS, SWC_REPO, SWC_REV
 
 
 def download(url: str, path: Path) -> None:

@@ -4,9 +4,9 @@ import random
 
 from pydantic import BaseModel
 
-from sentinel.evals.benchmark import Case, functions
-from sentinel.llm import Usage, complete
-from sentinel.schema import Finding
+from cassandra_audit.evals.benchmark import Case, functions
+from cassandra_audit.llm import Usage, complete
+from cassandra_audit.schema import Finding
 
 
 class Verdict(BaseModel):

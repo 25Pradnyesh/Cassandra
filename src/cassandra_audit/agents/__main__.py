@@ -1,9 +1,9 @@
-"""uv run python -m sentinel.agents contract.sol [--break worker=N]"""
+"""uv run python -m cassandra_audit.agents contract.sol [--break worker=N]"""
 
 import argparse
 from pathlib import Path
 
-from sentinel.agents.graph import WORKERS, audit
+from cassandra_audit.agents.graph import WORKERS, audit
 
 p = argparse.ArgumentParser()
 p.add_argument("path", type=Path)

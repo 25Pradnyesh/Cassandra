@@ -4,9 +4,9 @@ from types import SimpleNamespace
 import numpy as np
 import pypdf
 
-from sentinel.rag import Hit, retrieval, search
-from sentinel.rag.corpus import Chunk, audit_chunks, swc_chunks
-from sentinel.rag.eval import DATA, measure
+from cassandra_audit.rag import Hit, retrieval, search
+from cassandra_audit.rag.corpus import Chunk, audit_chunks, swc_chunks
+from cassandra_audit.rag.eval import DATA, measure
 
 
 def test_chunk_ids_and_section_boundaries(tmp_path, monkeypatch):

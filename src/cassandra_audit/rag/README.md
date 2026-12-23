@@ -1,17 +1,17 @@
-# Sentinel RAG
+# Cassandra RAG
 
-From the Sentinel checkout, fetch the public corpus and run the evaluation.
+From the Cassandra checkout, fetch the public corpus and run the evaluation.
 
 ```powershell
 uv run --no-sync python scripts/fetch_rag.py
-uv run --no-sync python -m sentinel.rag.eval
+uv run --no-sync python -m cassandra_audit.rag.eval
 uv run --no-sync pytest tests/test_rag.py --basetemp .swarm/b_rag/tmp -p no:cacheprovider
 ```
 
 The first search builds a local Qdrant index under `data/cache/rag/index-v1`. The first model load downloads pinned safetensors weights to `data/cache/rag/models`. Later searches reuse the index and model files. The search interface runs on CPU and needs no Docker, LLM, or credentials.
 
 ```python
-from sentinel.rag import search
+from cassandra_audit.rag import search
 
 hits = search("A payout callback can still see the caller's old credit", k=5)
 references = [hit.id for hit in hits]
@@ -38,7 +38,7 @@ The queries in `data/rag/queries.jsonl` were written and labelled by an AI agent
 
 `data/rag/results.json` records macro recall@1/3/5, MRR@10, mean and median latency, and each query's latency and top-ranked IDs for all four modes. Timing uses warm CPU models and excludes corpus download, index construction, and model initialization. Hybrid latency includes both first-stage searches and fusion. Hybrid plus rerank adds cross-encoder inference.
 
-`uv.exe run --no-sync python -X utf8 -m sentinel.rag.eval` measured 47 queries against 287 chunks. The command used `OMP_NUM_THREADS=4` and the locally cached models.
+`uv.exe run --no-sync python -X utf8 -m cassandra_audit.rag.eval` measured 47 queries against 287 chunks. The command used `OMP_NUM_THREADS=4` and the locally cached models.
 
 | Mode | Recall@1 | Recall@3 | Recall@5 | MRR@10 | Mean ms/query |
 | --- | ---: | ---: | ---: | ---: | ---: |
