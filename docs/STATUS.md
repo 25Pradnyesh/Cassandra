@@ -11,7 +11,7 @@ Start here when you pick the project up. Requirements: [PRD.md](PRD.md). Design:
 2. The website still shows the older scores. `web/src/data/results.json` has the new ones; showing them, and
    showing notes apart from bugs, are front-end changes that wait for the owner.
 3. Exploit writing is postponed until after v1. `exploit.py` has the checker; nothing calls it yet.
-4. Judge order test (V6). Fine-tuning needs the owner's Kaggle or Colab sign-in.
+4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning scripts are in `finetune/` and need the owner's Kaggle sign-in.
 5. Demo video, then release.
 
 ## Needs the owner

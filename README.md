@@ -48,6 +48,7 @@ flowchart LR
 |---|---|
 | Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with quotes (3 contracts, 1 run) |
 | Slither baseline, 125 buggy + 12 clean contracts | finds 0.736 of labelled bugs (95% CI 0.65–0.81), flags 4 of 12 clean ones |
+| Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
 
 **Current version, contracts it had never been run on (`holdout`)**
@@ -70,6 +71,31 @@ drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/READM
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 
+## Check another tool's audit
+
+Give it any AI tool's report, as text, and the contract. For each function it says whether the report quotes code that
+is really inside that function:
+
+```
+uv run python -m cassandra_audit.claims audit.md contract.sol
+
+  Treasury.setFee    VERIFIED    access_control
+  Treasury.enter     NOT PROVEN  no usable quote
+  Treasury.draw      NO CLAIM    the report only mentions the name
+```
+
+A model reads the report and lists its claims, without ever seeing the contract. Plain code does the comparing.
+We tried it on 18 reports that a single prompt to `gpt-6.2-sol` wrote about 3 contracts, 12 of them from damaged copies:
+
+| | Functions the tool could see | Functions whose code was removed first |
+|---|---|---|
+| Ordinary audit prompt | 0 of 61 proven | 0 of 20 |
+| Same prompt plus one sentence asking for a quoted line | **61 of 61 proven** | **0 of 20** |
+
+So an ordinary AI audit gives you nothing to check, and one sentence fixes that. The checker prints that sentence when it
+is needed. The agent described the damaged functions as empty or broken and did not bluff, so this does not show that
+the checker catches lies. One file at a time. We have not tried it on a commercial tool's report yet.
+
 ## How it differs
 
 Many AI auditors exist, and we do not claim to find more bugs than they do. We looked at [115 projects](docs/research/competitors.md).
@@ -80,7 +106,7 @@ What we concentrate on is the claim "no bug here":
 | [Hound](https://github.com/scabench-org/hound) | which parts of the code the agent loaded, as a percentage |
 | [Pashov Solidity Auditor](https://github.com/pashov/skills) | how many agents were lost during the run |
 | [Plamen](https://github.com/PlamenTSV/plamen) | unfinished work, and the guard behind a "safe" verdict |
-| **Cassandra** | every function x bug class: a quote that code compared with the file, or "not checked" |
+| **Cassandra** | every function x bug class: a quote that code compared with the file, or "not checked". Can also check other tools' reports |
 
 We also publish how often that check fails (6 of 44 above). From public pages and code; we did not run the other tools.
 
@@ -105,7 +131,8 @@ cd web && npm install && npm run build && cd ..
 uv run python -m cassandra_audit.server      # http://127.0.0.1:8765
 ```
 
-Tests: `uv run pytest`. They make no model calls. Put Foundry's `forge` on PATH to include the exploit test.
+Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
+and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
 
 ## Not there yet
 - Imported files are listed as not checked, not read. State variables and inheritance are listed as not proven.

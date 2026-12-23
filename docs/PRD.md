@@ -157,7 +157,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Built |
 | W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Built |
 | W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Built |
-| W7 | Page for the claim checker | S | Design proposal in progress; waits for the owner |
+| W7 | Page for the claim checker | S | [Proposal](proposals/report-and-check-page.md) ready; waits for the owner |
 
 ### 7.4 Evals
 | ID | Requirement | Pri | Status |
@@ -167,13 +167,13 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V3 | Cassandra on the 20-case dev split | M | Done, 9.4 |
 | V4 | Evidence check vs. trusting the agent, on silently damaged code | M | Built |
 | V5 | Retrieval: recall@k and MRR for four modes | M | Built |
-| V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Planned |
+| V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Done: 3 of 69 changed when reversed, 1 of 69 when asked twice |
 | V7 | Full 137-case test split | C | Later (quota) |
 | V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Done, 8 pairs, 9.4 |
 | V8a | Halve the clean contracts flagged without losing recall. Tune on dev only, then test on unseen contracts | M | Built. 12 of 12 found, 1 of 12 clean flagged (5 with notes), 9.4. "Halved" is not proven: the older version never ran on that set |
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Postponed |
-| V11 | Claim checker on ordinary AI audits, some written from damaged code | M | Running |
+| V11 | Claim checker on ordinary AI audits, some written from damaged code | M | Done: 61 of 61 seen functions proven when the prompt asks for a quote, 0 of 61 when it does not, 0 of 20 removed ones |
 | V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
 
 ## 8. Non-functional requirements
@@ -254,7 +254,7 @@ One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does
 | Clean contracts flagged | At most 1 of 4 on dev: **met**. At most 3 of 8 on new contracts, as Slither: **missed, 6 of 8** by the older version. The current one flags 1 of 12 on `holdout` (Slither 4), or 5 of 12 with notes |
 | Failed runs scored as clean | 0 |
 | Findings marked confirmed without a passing exploit | 0 |
-| Fresh clone to first report | Under 10 minutes, excluding downloads |
+| Fresh clone to first report | Under 10 minutes, excluding downloads. Setup took under 1 minute on 23 Dec with a warm package cache |
 
 The dev split has only 17 labels, so the interval will be wide and must be printed next to the number.
 
@@ -289,7 +289,7 @@ Full spec: [DESIGN.md](DESIGN.md).
 |---|---|
 | 23 Dec | PRD, repo, engine hardening, first web version and local API |
 | 24 Dec | Cut false alarms (V8a). V3 and V8 were finished a day early |
-| 25–26 Dec | Exploit writer postponed. Fresh-clone test and judge order test instead |
+| 25–26 Dec | Exploit writer postponed. Claim checker, fresh-clone test and judge order test were done on 23 Dec |
 | 27 Dec | Web polish with real results |
 | 28 Dec | Spare day for fixes |
 | 29 Dec | README with final tables |

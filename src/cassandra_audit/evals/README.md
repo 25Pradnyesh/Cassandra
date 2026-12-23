@@ -167,3 +167,29 @@ gpt-6.2-sol at medium effort, one run, 2026-12-22) and counts lost functions sti
 - Related work: Plamen records the guard behind a "safe" verdict and fuzzes it; Code-Augur
   (arXiv 2606.18619) turns such assumptions into assertions; Cisco's Foundry checks quotes for
   the bugs it reports.
+
+## Claim checker
+
+`uv run python -m cassandra_audit.evals.claims` (36 model calls, about 490k input tokens; `--reuse` keeps the saved
+audits). Results are in the main README, raw data in `results/claim-checker.json`.
+
+- Same 3 dev contracts as the proof test, 27 functions. Each was audited whole, with half the bodies replaced by
+  `// ...`, and with half emptied; with and without the sentence asking for quotes. One run, so the 61 and 20 are not independent.
+- "Proven" means the quote is inside the named function and not also elsewhere in the file, unless the report gives the
+  right line number.
+- The first pass verified 55 of 61. The six misses were functions named in other words ("Payable fallback").
+  We fixed the name matching and read the same saved reports again, so 61 of 61 is on data we had looked at.
+- Quotes of damaged code were `// ...` or empty, so they had nothing to match.
+
+## Judge order
+
+`uv run python -m cassandra_audit.evals.judge_order` (24 model calls, 348k input tokens). The 8 saved cases with the most
+findings, 69 findings, judged three times. Status changes against the first run:
+
+| | Changed | 95% CI | Of those, a different pick among duplicates |
+|---|---|---|---|
+| same order again | 1 of 69 | 0.00-0.08 | 0 |
+| reversed | 3 of 69 | 0.02-0.12 | 2 |
+
+Every change was between "bug" and "not a bug". The intervals overlap, so this shows no clear order effect, and a small one
+is possible. The judge prompt was tuned on `fresh`, which supplies part of these cases.
