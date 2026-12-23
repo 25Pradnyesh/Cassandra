@@ -26,7 +26,7 @@
 .art-moth { width: calc(var(--u) * 5.5); left: calc(var(--u) * 4); top: calc(var(--u) * 3); }
 .art-stag { width: calc(var(--u) * 7); right: calc(var(--u) * 20); top: calc(var(--u) * 5); }
 .art-scarab { width: calc(var(--u) * 5.5); right: calc(var(--u) * 6); top: calc(var(--u) * 3); }
-.art-planet { width: calc(var(--u) * 9); left: 50%; margin-left: calc(var(--u) * 11); bottom: calc(var(--u) * 11); }
+.art-planet { width: calc(var(--u) * 9); left: 50%; margin-left: calc(var(--u) * 12); bottom: calc(var(--u) * 9); }
 
 /* The text follows the wreath, so it is placed in the same unit. */
 .hero-text { position: absolute; z-index: 2; inset: 0; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--blue); }
@@ -65,11 +65,18 @@
   .art-owl { left: calc(var(--u) * 1); top: 45%; width: calc(var(--u) * 13); }
   .art-moth, .art-scarab { display: none; }
   .art-stag { right: calc(var(--u) * 3); top: 50%; }
-  .art-planet { margin-left: calc(var(--u) * -2); bottom: 36%; }
+  .art-planet { margin-left: calc(var(--u) * 3); bottom: 34%; }
 }
 @media (max-aspect-ratio: 1/1) and (min-width: 600px) {
   .art-arch { width: calc(var(--u) * 19); }
   .art-lynx { width: calc(var(--u) * 31); }
   .art-seer { width: calc(var(--u) * 25); left: calc(var(--u) * 6); }
   .art-owl, .art-stag { display: none; }
+}
+@media (max-width: 360px) {
+  .nav-links { font-size: 12.5px; letter-spacing: -0.02em; }
+}
+@media (max-aspect-ratio: 1/1) and (max-height: 760px) {
+  .art-owl, .art-stag { display: none; }
+  .art-arch { width: calc(var(--u) * 19); }
 }

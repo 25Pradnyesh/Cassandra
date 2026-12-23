@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <picture>
-        <source media="(max-width: 760px)" srcSet="art/coast-tall.webp" />
+        <source media="(max-width: 1000px)" srcSet="art/coast-tall.webp" />
         <img className="footer-art" src="art/coast.webp" alt="" loading="lazy" />
       </picture>
       <div className="wrap footer-top">
