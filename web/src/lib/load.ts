@@ -1,4 +1,4 @@
-import type { Bundle, Coverage, Evidence, Finding, Report } from './types.ts'
+import type { Bundle, ClaimResult, ClaimRow, ClaimSample, Coverage, Evidence, Finding, Report } from './types.ts'
 
 type Obj = Record<string, unknown>
 const fail = (what: string): never => {
@@ -74,12 +74,86 @@ export function parseBundle(json: string): Bundle {
   return toBundle(v)
 }
 
-export type Sample = 'healthy' | 'broken'
-export async function loadSample(name: Sample): Promise<Bundle> {
+const claimRow = (v: unknown): ClaimRow => {
+  const o = obj(v, 'a claim')
+  return {
+    function: str(o, 'function'), verdict: str(o, 'verdict'), kind: str(o, 'kind'), said: str(o, 'said'),
+    bug_classes: list(o, 'bug_classes', text), quotes: list(o, 'quotes', text), matched_lines: list(o, 'matched_lines', line),
+  }
+}
+export function toClaimResult(v: unknown): ClaimResult {
+  const o = obj(v, 'the result')
+  const functions = Object.entries(obj(o.functions, 'the function list'))
+  return {
+    functions: Object.fromEntries(functions.map(([name, verdict]) => [name, verdict === null ? null : text(verdict)])),
+    rows: list(o, 'rows', claimRow), named: list(o, 'named', text), dropped: num(o, 'dropped', 0),
+  }
+}
+
+async function sampleText(name: string): Promise<string> {
   const res = await fetch(`/samples/${name}.json`)
   // A static host may answer a missing file with the HTML page and status 200.
   if (!res.ok || res.headers.get('content-type')?.includes('html')) {
-    throw new Error(`The sample report /samples/${name}.json is not here yet.`)
+    throw new Error(`The sample /samples/${name}.json is not here yet.`)
   }
-  return parseBundle(await res.text())
+  return res.text()
+}
+export type Sample = 'healthy' | 'broken'
+export const loadSample = async (name: Sample): Promise<Bundle> => parseBundle(await sampleText(name))
+export async function loadClaimSample(): Promise<ClaimSample> {
+  const o = obj(JSON.parse(await sampleText('check')), 'the sample')
+  return {
+    filename: str(o, 'filename'), source: str(o, 'source'), report: str(o, 'report'), notice: str(o, 'notice'),
+    result: toClaimResult(o.result),
+  }
+}
+
+/** The local API. The public site has none, so its forms stay hidden. */
+type Answer = { live?: unknown; error?: string; id?: string; status?: string; seconds?: number; result?: unknown }
+const read = async (res: Response): Promise<Answer> => (await res.json().catch(() => ({}))) as Answer
+export const MAX_UPLOAD = 200_000 // same as MAX_BYTES in server.py
+
+export const isLive = (): Promise<boolean> =>
+  fetch('/api/config', { signal: AbortSignal.timeout(2000) })
+    .then(async (res) => res.ok && (await read(res)).live === true)
+    .catch(() => false)
+
+/** Starts a job and returns its id, or throws a sentence for the reader. */
+export async function startJob(url: string, body: object): Promise<string> {
+  const res = await fetch(url, {
+    method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body),
+  }).catch(() => { throw new Error('Could not reach the local server.') })
+  const a = await read(res)
+  if (res.ok && a.id) return a.id
+  if (res.status === 409) throw new Error('Another audit or check is running. Wait for it to finish, then try again.')
+  throw new Error(`Could not start: ${a.error ?? `the server answered ${res.status}`}.`)
+}
+
+/** Asks every two seconds until the job ends. Returns a function that stops asking. */
+export function followJob(url: string, on: { seconds: (n: number) => void; done: (result: unknown) => void; failed: (why: string) => void }) {
+  let timer = 0
+  let stopped = false
+  let misses = 0
+  const poll = async () => {
+    try {
+      const res = await fetch(url)
+      const a = await read(res)
+      if (stopped) return
+      if (res.status === 404) return on.failed('It is no longer in memory. Start it again.')
+      if (!res.ok) throw new Error(a.error)
+      misses = 0
+      on.seconds(Math.round(a.seconds ?? 0))
+      if (a.status === 'error') return on.failed(a.error ?? '')
+      if (a.status === 'done') return on.done(a.result)
+    } catch {
+      if (stopped) return
+      if (++misses >= 5) return on.failed('Lost contact with the local server.')
+    }
+    timer = window.setTimeout(poll, 2000)
+  }
+  void poll()
+  return () => {
+    stopped = true
+    clearTimeout(timer)
+  }
 }

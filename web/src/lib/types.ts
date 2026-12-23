@@ -32,3 +32,21 @@ export type Report = {
   error: string
 }
 export type Bundle = { filename: string; source: string; report: Report }
+
+// Mirrors src/cassandra_audit/claims.py
+export type ClaimRow = {
+  function: string
+  verdict: string
+  kind: string
+  bug_classes: string[]
+  said: string
+  quotes: string[]
+  matched_lines: number[]
+}
+export type ClaimResult = {
+  functions: Record<string, string | null> // best verdict for each function, null if nothing was claimed
+  rows: ClaimRow[]
+  named: string[] // no claim, but the report has the name
+  dropped: number
+}
+export type ClaimSample = { filename: string; source: string; report: string; notice: string; result: ClaimResult }

@@ -1,17 +1,19 @@
 import * as m from 'motion/react-m'
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, parseBundle, type Sample } from '../lib/load.ts'
-import { buildMatrix, className, findingFn, isRejected, shortName } from '../lib/matrix.ts'
-import { reducedMotion, useMedia } from '../lib/media.ts'
+import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName } from '../lib/matrix.ts'
+import { reducedMotion, useLineInView, useMedia } from '../lib/media.ts'
 import type { Bundle, Finding } from '../lib/types.ts'
 import { Claim, statusLabel } from './Claim.tsx'
 import { Code, type Marks } from './Code.tsx'
 import { Footer } from './Footer.tsx'
 import { LiveAudit } from './LiveAudit.tsx'
-import { Legend, Matrix, type Pick } from './Matrix.tsx'
+import { Legend, Matrix, type Pick, STATE_LABEL } from './Matrix.tsx'
 import { SiteNav } from './Nav.tsx'
 
 const MAX_FILE = 5_000_000
+const MINOR = ['low', 'informational', 'info', 'note']
+const isMinor = (f: Finding) => isNote(f) || MINOR.includes(f.severity.toLowerCase())
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function ReportPage({ sample }: { sample: Sample }) {
@@ -55,74 +57,139 @@ export function ReportPage({ sample }: { sample: Sample }) {
     }
   }
 
+  const matrix = useMemo(() => bundle && buildMatrix(bundle.report, bundle.source), [bundle])
+
   return (
     <div
       onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); void openFiles(e.dataTransfer.files) }}
     >
-      <header className="report-top">
-        <SiteNav />
-        <div className="wrap report-open">
-          <div className="choices" role="group" aria-label="Choose a report">
-            {([['healthy', 'All agents worked'], ['broken', 'One agent failed']] as const).map(([name, label]) => (
-              <button key={name} type="button" aria-pressed={origin === name} onClick={() => openSample(name)}>{label}</button>
-            ))}
+      <header className="page-top">
+        <div className="page-card">
+          <SiteNav />
+          <div className="page-head">
+            <img className="page-art" src="/art/owl.avif" alt="" />
+            <h1>{bundle?.filename ?? 'Audit report'}</h1>
+            {/* Stays mounted, so opening another report is announced. */}
+            <p className="report-sum" role="status">{bundle && matrix ? <Summary bundle={bundle} matrix={matrix} /> : error ? 'No report is open.' : 'Loading the report.'}</p>
+            {bundle?.report.error && <p className="report-fail"><b>Part of this audit failed.</b> {bundle.report.error}</p>}
+            <div className="report-open">
+              <nav className="choices" aria-label="Sample reports">
+                {([['healthy', '#/report', 'All agents worked'], ['broken', '#/report/broken', 'One agent failed']] as const).map(([name, href, label]) => (
+                  // With the sample already in the address nothing would change, so open it here.
+                  <a key={name} href={href} aria-current={origin === name ? 'page' : undefined} onClick={() => name === sample && openSample(name)}>{label}</a>
+                ))}
+              </nav>
+              <label className={dragging ? 'file dragging' : 'file'}>
+                <input type="file" accept=".json,.sol" multiple onChange={(e) => { void openFiles(e.target.files); e.target.value = '' }} />
+                <span>{dragging ? 'Drop it here' : 'Open or drop your own report'}</span>
+              </label>
+              <p role="alert" className="report-error">{error}</p>
+            </div>
+            <LiveAudit onResult={(b) => show(b, 'own')} onReady={() => setReady(true)} />
           </div>
-          <label className={dragging ? 'file dragging' : 'file'}>
-            <input type="file" accept=".json,.sol" multiple onChange={(e) => { void openFiles(e.target.files); e.target.value = '' }} />
-            <span>{dragging ? 'Drop it here' : 'Open or drop your own report'}</span>
-          </label>
-          <p role="alert" className="report-error">{error}</p>
         </div>
-        <LiveAudit onResult={(b) => show(b, 'own')} onReady={() => setReady(true)} />
       </header>
       <main>
-        {bundle && ready ? <Viewer key={opened} bundle={bundle} openFiles={openFiles} /> : (
-          <div className="wrap report-empty">{ready && <><h1>Audit report</h1><p>{error ? 'No report is open.' : 'Loading the report.'}</p></>}</div>
-        )}
+        {bundle && matrix && ready ? <Viewer key={opened} bundle={bundle} matrix={matrix} openFiles={openFiles} /> : <div className="report-empty" />}
       </main>
       <Footer />
     </div>
   )
 }
 
-function Viewer({ bundle, openFiles }: { bundle: Bundle; openFiles: (f: FileList | null) => void }) {
+function Summary({ bundle: { report }, matrix }: { bundle: Bundle; matrix: Data }) {
+  const kept = report.findings.filter((f) => !isRejected(f))
+  const minor = kept.filter(isMinor).length
+  const cells = matrix.rows.flat()
+  return (
+    <>
+      <b>{plural(kept.length - minor, 'finding')}</b>
+      {minor > 0 && <span>{plural(minor, 'minor note')}</span>}
+      <span><b>{cells.filter((c) => c.state === 'checked').length} of {cells.length}</b> checks have a verified quote</span>
+      {report.seconds > 0 && <span>{Math.round(report.seconds)} s</span>}
+      {report.input_tokens > 0 && <span>{report.input_tokens.toLocaleString('en')} tokens in, {report.output_tokens.toLocaleString('en')} out</span>}
+    </>
+  )
+}
+
+/** Phones: one function at a time, so nothing scrolls sideways. The answer opens under the row that was tapped. */
+function FunctionList({ data, cell, onSelect, children }: { data: Data; cell: Cell; onSelect: (p: Pick) => void; children: ReactNode }) {
+  const column = data.functions.indexOf(cell.fn)
+  return (
+    <>
+      <label className="field">Function
+        <select value={cell.fn} onChange={(e) => onSelect({ surface: cell.surface, fn: e.target.value })}>
+          {data.functions.map((fn) => {
+            const bugs = data.rows.some((r) => r[data.functions.indexOf(fn)]!.findings.length)
+            return <option key={fn} value={fn}>{shortName(fn, data.functions)}{bugs ? ' (bug reported)' : ''}</option>
+          })}
+        </select>
+      </label>
+      <ul className="fn-rows">
+        {data.rows.map((row) => {
+          const c = row[column]!
+          const on = c.surface === cell.surface
+          const bug = c.findings.length > 0
+          return (
+            <li key={c.surface}>
+              <button type="button" aria-expanded={on} onClick={() => onSelect({ surface: c.surface, fn: c.fn })}>
+                <span>{className(c.surface)}</span>
+                <span className={`tag ${bug ? 'tag-bug' : c.state === 'checked' ? 'tag-checked' : 'tag-gap'}`}>
+                  <span>{bug ? 'Bug reported' : c.state === 'checked' ? `Line ${c.evidence[0]!.line}` : STATE_LABEL[c.state]}</span>
+                </span>
+              </button>
+              {on && children}
+            </li>
+          )
+        })}
+      </ul>
+    </>
+  )
+}
+
+function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; openFiles: (f: FileList | null) => void }) {
   const { report, source, filename } = bundle
-  const matrix = useMemo(() => buildMatrix(report, source), [report, source])
   const cells = matrix.rows.flat()
   const kept = report.findings.filter((f) => !isRejected(f))
+  const bugs = kept.filter((f) => !isMinor(f))
+  const minor = kept.filter(isMinor)
   const rejected = report.findings.filter(isRejected)
-  const proven = cells.filter((c) => c.state === 'checked').length
 
   const [pick, setPick] = useState<Pick | null>(() => cells.find((c) => c.state !== 'checked') ?? cells.find((c) => c.findings.length) ?? cells[0] ?? null)
   const [focus, setFocus] = useState<Finding | null>(null)
   const cell = pick && cells.find((c) => c.surface === pick.surface && c.fn === pick.fn)
   const calm = useMedia(reducedMotion)
-  const code = useRef<HTMLDivElement>(null)
+  const phone = useMedia('(max-width: 700px)')
+  const narrow = useMedia('(max-width: 1023px)')
+  const answer = useRef<HTMLDivElement>(null)
+  const [picks, setPicks] = useState(0)
 
   const marks: Marks = focus
     ? { verified: [], finding: focus.lines }
     : { verified: cell?.state === 'checked' ? cell.evidence.map((e) => e.line) : [], finding: cell?.findings.flatMap((f) => f.lines) ?? [] }
-  const target = marks.verified[0] ?? marks.finding[0]
+  const code = useLineInView(marks.verified[0] ?? marks.finding[0], focus ?? pick)
 
+  const choose = (p: Pick) => { setPick(p); setFocus(null); setPicks(picks + 1) }
+  // On small screens the answer would otherwise open out of sight.
   useEffect(() => {
-    const box = code.current
-    const line = target && box?.querySelector<HTMLElement>(`[data-line="${target}"]`)
-    if (!box || !line) return
-    const top = line.getBoundingClientRect().top - box.getBoundingClientRect().top + box.scrollTop
-    box.scrollTo({ top: top - box.clientHeight / 2 + line.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' })
-  }, [target, pick, focus, calm])
+    if (picks && narrow) answer.current?.scrollIntoView({ block: 'nearest', behavior: calm ? 'auto' : 'smooth' })
+  }, [picks, narrow, calm])
 
-  const showFinding = (f: Finding) => { setFocus(f); setPick({ surface: f.bug_class, fn: findingFn(f) }) }
-  const card = (f: Finding, extra?: ReactNode) => (
+  const showFinding = (f: Finding) => {
+    setFocus(f)
+    const own = cells.find((c) => c.surface === f.bug_class && c.fn === findingFn(f)) // a note may not be in the grid
+    if (own) setPick(own)
+  }
+  const card = (f: Finding, Title: 'h3' | 'h4', extra?: ReactNode) => (
     <article key={report.findings.indexOf(f)} className={`finding-card${focus === f ? ' on' : ''}${isRejected(f) ? ' rejected' : ''}`}>
       <p className="claim-state">
-        <span className={isRejected(f) ? 'tag' : 'tag tag-bug'}>{f.severity} severity</span>
-        <span className="tag">{isRejected(f) ? 'Rejected by the judge' : statusLabel(f.status)}</span>
+        <span className={isRejected(f) || isNote(f) ? 'tag' : 'tag tag-bug'}>{f.severity} severity</span>
+        <span className="tag">{isRejected(f) ? 'Rejected by the judge' : isNote(f) ? 'Note, not a bug' : statusLabel(f.status)}</span>
         <span className="finding-class">{className(f.bug_class)}</span>
       </p>
-      <h3>{f.title}</h3>
+      <Title>{f.title}</Title>
       <p className="finding-where">
         <code>{findingFn(f)}</code>
         {f.lines.length > 0 && (source
@@ -136,18 +203,21 @@ function Viewer({ bundle, openFiles }: { bundle: Bundle; openFiles: (f: FileList
     </article>
   )
 
+  const level = (f: Finding) => f.severity.toLowerCase()
+  const groups = ([
+    ['High severity', bugs.filter((f) => level(f) === 'high')],
+    ['Medium severity', bugs.filter((f) => level(f) === 'medium')],
+    ['Other severity', bugs.filter((f) => !['high', 'medium'].includes(level(f)))],
+  ] as const).filter(([, found]) => found.length)
+  const detail = cell && (
+    <div className="detail" ref={answer} aria-live="polite">
+      <m.div key={`${cell.surface}/${cell.fn}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+        <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
+      </m.div>
+    </div>
+  )
+
   return (
-    <>
-      <div className="wrap report-head">
-        <h1>{filename}</h1>
-        <p className="report-sum" role="status">
-          <b>{plural(kept.length, 'finding')}</b>
-          <span><b>{proven} of {cells.length}</b> checks have a verified quote</span>
-          {report.seconds > 0 && <span>{Math.round(report.seconds)} s</span>}
-          {report.input_tokens > 0 && <span>{report.input_tokens.toLocaleString('en')} tokens in, {report.output_tokens.toLocaleString('en')} out</span>}
-        </p>
-        {report.error && <p className="report-fail"><b>Part of this audit failed.</b> {report.error}</p>}
-      </div>
       <div className="wrap report-grid">
         <div className="report-source">
           {source ? <Code ref={code} source={source} filename={filename} marks={marks} /> : (
@@ -160,25 +230,33 @@ function Viewer({ bundle, openFiles }: { bundle: Bundle; openFiles: (f: FileList
         <div className="report-body">
           <section aria-labelledby="coverage-title">
             <h2 id="coverage-title">What was checked</h2>
-            {cells.length ? (
+            {cell ? (
               <>
-                <p>Pick a cell to see its quote, or why there is none. Arrow keys move between cells.</p>
-                <Matrix data={matrix} selected={pick} onSelect={(p) => { setPick(p); setFocus(null) }} caption="Coverage: bug classes by function" />
-                <Legend />
-                <div className="detail" aria-live="polite">
-                  {cell ? (
-                    <m.div key={`${cell.surface}/${cell.fn}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
-                      <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
-                    </m.div>
-                  ) : <p className="empty">This pair is not in the grid.</p>}
-                </div>
+                <p>{phone ? 'Choose a function, then tap a kind of bug to see its quote, or why there is none.' : 'Pick a cell to see its quote, or why there is none. Arrow keys move between cells.'}</p>
+                {phone ? <FunctionList data={matrix} cell={cell} onSelect={choose}>{detail}</FunctionList> : (
+                  <>
+                    <Matrix data={matrix} selected={pick} onSelect={choose} caption="Coverage: bug classes by function" />
+                    <Legend />
+                    {detail}
+                  </>
+                )}
               </>
             ) : <p>The report lists no functions, so there is nothing to show as checked.</p>}
           </section>
 
           <section aria-labelledby="findings-title">
             <h2 id="findings-title">Findings</h2>
-            {kept.length ? kept.map((f) => card(f)) : <p>No findings in this report. That does not mean the contract has no bugs: look at what was not checked.</p>}
+            {bugs.length ? groups.map(([title, found]) => (
+              <div key={title} className="severity">
+                <h3>{title} <span>{found.length}</span></h3>
+                {found.map((f) => card(f, 'h4'))}
+              </div>
+            )) : <p>No high or medium findings in this report. That does not mean the contract has no bugs: look at what was not checked.</p>}
+          </section>
+
+          <section aria-labelledby="minor-title">
+            <h2 id="minor-title">Minor notes</h2>
+            {minor.length ? minor.map((f) => card(f, 'h3')) : <p>No minor notes in this report.</p>}
           </section>
 
           <section aria-labelledby="gaps-title">
@@ -194,11 +272,10 @@ function Viewer({ bundle, openFiles }: { bundle: Bundle; openFiles: (f: FileList
             <h2 id="rejected-title">Rejected findings</h2>
             {rejected.length ? rejected.map((f) => {
               const note = f.explanation.split('\nJudge: ').slice(1).join('\nJudge: ')
-              return card(f, note && <p className="judge"><b>Judge</b> {note}</p>)
+              return card(f, 'h3', note && <p className="judge"><b>Judge</b> {note}</p>)
             }) : <p>The judge rejected nothing in this run.</p>}
           </section>
         </div>
       </div>
-    </>
   )
 }
