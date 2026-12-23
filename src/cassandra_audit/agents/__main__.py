@@ -29,6 +29,11 @@ else:
         print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
               f"lines {f.lines}: {f.title}")
         print(f"    similar: {', '.join(f.references) or 'none'}")
+    for f in report.findings:
+        if f.status == "rejected":
+            title = " ".join(f.title.splitlines())
+            reason = " ".join(f.explanation.rpartition("\nJudge: ")[2].splitlines())
+            print(f"[REJECTED] {title}: {reason}")
     print("\nCoverage")
     for c in report.coverage:
         state = "checked, quote verified" if c.checked else "NOT PROVEN" if c.claimed else "NOT CHECKED"

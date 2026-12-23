@@ -1,4 +1,4 @@
-"""uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test"""
+"""uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh"""
 
 import argparse
 import json
@@ -56,7 +56,7 @@ def save(path: Path, record: dict) -> None:
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m cassandra_audit.evals")
     p.add_argument("--auditor", choices=["slither", "cassandra"], required=True)
-    p.add_argument("--split", choices=["dev", "test"], default="dev")
+    p.add_argument("--split", choices=["dev", "test", "fresh"], default="dev")
     p.add_argument("--limit", type=int, help="first N cases; saved to a separate -limitN file")
     p.add_argument("--jobs", type=int, default=4)
     p.add_argument("--resume", action="store_true", help="keep finished cases, rerun errors")

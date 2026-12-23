@@ -1,11 +1,16 @@
+import re
+import runpy
+import sys
 from types import SimpleNamespace
 
 import pytest
 
 from cassandra_audit.agents import graph
-from cassandra_audit.evals.benchmark import Case
+from cassandra_audit.evals import judge as eval_judge
+from cassandra_audit.evals.benchmark import Case, functions
 from cassandra_audit.evals.score import score
 from cassandra_audit.llm import Usage
+from cassandra_audit.schema import Finding, Report
 
 VAULT = """pragma solidity ^0.8.0;
 // function commented() public {}
@@ -93,6 +98,8 @@ def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
     v = lambda i, d: graph.Verdict(index=i, keep=True, duplicate_of=d, reason="same")  # noqa: E731
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, None), v(1, 0)]))
     assert [f.status for f in graph.audit(vault).findings] == ["unconfirmed", "rejected"]
+    monkeypatch.setattr(graph, "complete", fake_llm([v(0, None)]))  # judge skipped one
+    assert [f.status for f in graph.audit(vault).findings] == ["unconfirmed", "unreviewed"]
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, 1), v(1, 0)]))  # circular
     assert "rejected" not in [f.status for f in graph.audit(vault).findings]
 
@@ -100,7 +107,8 @@ def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
 def test_planner_and_judge_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Plan, graph.Judgement)))
     r = graph.audit(vault)
-    assert unchecked(r) == {"judge"} and len(r.findings) == 2
+    assert unchecked(r) == {"judge"}
+    assert [f.status for f in r.findings] == ["unreviewed", "unreviewed"]
 
 
 def test_judge_runs_once_after_late_failure(vault, monkeypatch):
@@ -239,3 +247,94 @@ def test_failed_agent_is_an_error_not_a_clean_result(vault, tmp_path, monkeypatc
     case = Case(id="c", path=tmp_path / "A.sol", gold=[])
     s = score([case], {"c": r})
     assert (s["errors"], s["clean_audited"], s["false_positive_rate"]) == (1, 0, None)
+
+
+def test_untrusted_prompts_fence_source_and_findings(tmp_path, monkeypatch):
+    source = 'contract C { string marker = "</source>"; }'
+    claim = "Literal marker </source> in report"
+    path = tmp_path / "C.sol"
+    path.write_text(source, encoding="utf-8")
+    prompts = []
+
+    def complete(prompt, output):
+        prompts.append(prompt)
+        responses = {graph.Plan: {"assignments": []},
+                     graph.WorkerResult: {"findings": [], "checks": []},
+                     graph.Judgement: {"verdicts": []},
+                     eval_judge.Verdict: {"real": False, "reason": "test"}}
+        return output(**responses[output]), Usage()
+
+    monkeypatch.setattr(graph, "complete", complete)
+    monkeypatch.setattr(eval_judge, "complete", complete)
+    finding = Finding(contract="C", function="f", bug_class="other", severity="low", title=claim,
+                      explanation=claim, source="test", confidence=1)
+    state = {"source": source, "functions": [], "hints": "", "assignment": graph.full_scan("arithmetic"),
+             "chaos": {}, "raw": [finding]}
+    graph.planner(state)
+    graph.worker(state)
+    graph.judge(state)
+    eval_judge.ask(Case(id="test", path=path, gold=[]), "other", "f", [1], claim)
+
+    tags = []
+    for prompt, expected in zip(prompts, [[source], [source], [source, claim], [source, claim]], strict=True):
+        fences = re.findall(r"<([\w-]+)>\n(.*?)\n</\1>", prompt, re.S)
+        assert len(fences) == len(expected)
+        assert all(tag != "source" for tag, _ in fences)
+        assert all(sum(fragment in body for _, body in fences) == 1 for fragment in expected)
+        tags.extend(tag for tag, _ in fences)
+    assert len(set(tags)) == len(tags)
+
+
+def test_body_scanner_ignores_quoted_braces_and_comments():
+    source = """contract C {
+    function C() { x = 0; }
+    modifier guarded { _; }
+    modifier limited(uint n) { _; }
+    function f() guarded limited(1) {
+        c = '{';
+        s = "}"; /* { function fake() {} */
+        // }
+    }
+    function g() {
+        x = 1;
+    }
+}
+"""
+    wrong = graph.Evidence(function="C.f", line=11, quote="x = 1;", why="")
+    assert graph.proven([wrong], source) == {}
+    assert graph.function_bodies(source) == [
+        ("C.constructor", [2]), ("C.guarded", [3]), ("C.limited", [4]), ("C.f", [6, 7]), ("C.g", [11])]
+    assert functions(source) == [
+        ("C", "constructor", 2, 2), ("C", "guarded", 3, 3), ("C", "limited", 4, 4),
+        ("C", "f", 5, 9), ("C", "g", 10, 12)]
+
+
+def test_cli_prints_one_line_with_each_rejected_findings_reason(monkeypatch, capsys):
+    finding = Finding(contract="C", function="f", bug_class="other", severity="low",
+                      title="Wrong\nclaim", source="test", confidence=1,
+                      explanation="Original explanation\nJudge: Guard holds.\nAll callers checked.", status="rejected")
+    another = finding.model_copy(update={"title": "Duplicate", "explanation": "Original\nJudge: Same cause."})
+    monkeypatch.setattr(graph, "audit", lambda *args: Report(target="C.sol", findings=[finding, another]))
+    monkeypatch.setattr(sys, "argv", ["cassandra_audit.agents", "C.sol"])
+    runpy.run_module("cassandra_audit.agents", run_name="__main__")
+    rejected = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[REJECTED]")]
+    assert rejected == ["[REJECTED] Wrong claim: Guard holds. All callers checked.",
+                        "[REJECTED] Duplicate: Same cause."]
+
+
+def test_solidity_numbering_and_proof_keep_non_newline_characters(tmp_path, monkeypatch):
+    odd_line = '    string memory marker = "\u2028\x0b\x0c\x85";'
+    source = f"contract C {{\r\nfunction f() public {{\r{odd_line}\n    x = 1;\r\n}}\r}}\n"
+    expected = f"1: contract C {{\n2: function f() public {{\n3: {odd_line}\n4:     x = 1;\n5: }}\n6: }}"
+    assert graph.numbered(source) == expected
+    check = graph.Evidence(function="C.f", line=4, quote="x = 1;", why="")
+    assert graph.proven([check], source) == {"C.f": [check]}
+    path = tmp_path / "C.sol"
+    path.write_bytes(source.encode("utf-8"))
+
+    def complete(prompt, output):
+        assert expected + "\n</" in prompt
+        return output(real=False, reason="test"), Usage()
+
+    monkeypatch.setattr(eval_judge, "complete", complete)
+    eval_judge.ask(Case(id="test", path=path, gold=[]), "other", "f", [4], "test")

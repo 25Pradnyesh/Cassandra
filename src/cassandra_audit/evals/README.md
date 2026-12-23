@@ -2,7 +2,7 @@
 
 ```
 uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
-uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test [--limit N] [--jobs J] [--resume] [--judge N]
+uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
 Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which

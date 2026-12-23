@@ -3,11 +3,13 @@ import re
 
 import pytest
 
+from cassandra_audit.evals import slither
 from cassandra_audit.evals.__main__ import run_case
 from cassandra_audit.evals.benchmark import (DATA, HINT, RAW, Case, Gold, functions, load_benchmark,
                                       sanitize)
 from cassandra_audit.evals.score import score, wilson
-from cassandra_audit.evals.slither import _allows, _finding, audit
+from cassandra_audit.evals.slither import _finding, audit
+from cassandra_audit.mcp_server.tools import satisfies
 from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 
 B = BugClass
@@ -61,7 +63,8 @@ def test_split_is_stratified_and_has_controls():
 
 
 @needs_data
-def test_no_hint_survives():
+def test_no_hint_survives(tmp_path, monkeypatch):
+    monkeypatch.setattr("cassandra_audit.evals.benchmark.NEUTRAL", tmp_path)
     sources = {e["id"]: e for e in json.loads((DATA / "manifest.json").read_text("utf-8"))["cases"]}
     for case in load_benchmark("dev") + load_benchmark("test"):
         text = case.path.read_text("utf-8")
@@ -100,6 +103,15 @@ def test_location_is_three_lines_or_same_function(cases, f, hit):
     assert s["recall_class"] == 1 and s["recall_located"] == hit
 
 
+def test_fresh_contracts_are_pairs_and_compile_labels_point_at_code():
+    cases = load_benchmark("fresh")
+    assert len(cases) == 16 and sum(bool(c.gold) for c in cases) == 8
+    for c in cases:
+        text = c.path.read_text(encoding="utf-8").splitlines()
+        assert all("function" in text[g.lines[0] - 1] for g in c.gold)
+        assert not any(w in "\n".join(text).lower() for w in ("vulnerab", "bug", "attack", "reentran"))
+
+
 def test_wilson_known_value():
     assert wilson(8, 10) == [0.49, 0.943]
     assert wilson(0, 0) == [0.0, 1.0]
@@ -116,7 +128,19 @@ def test_crash_becomes_a_report(cases):
     (">=0.4.22 <0.6.0", (0, 5, 17), True), (">=0.4.22 <0.6.0", (0, 6, 0), False),
     ("^0.4.0 || ^0.8.0", (0, 8, 1), True)])
 def test_pragma(pragma, version, ok):
-    assert _allows(pragma, version) is ok
+    assert satisfies(version, pragma) is ok
+
+
+@pytest.mark.parametrize("pragma, expected", [
+    ("0.4.0 - 0.6.0", "0.5.17"), ("0.8", "0.8.24"),
+])
+def test_slither_selects_compiler_using_solidity_pragma(tmp_path, monkeypatch, pragma, expected):
+    monkeypatch.setattr(slither, "_available", lambda: [(0, 5, 17), (0, 8, 24), (0, 9, 0)])
+    monkeypatch.setattr(slither.solc_select, "installed_versions", lambda: ["0.5.17", "0.8.24", "0.9.0"])
+    monkeypatch.setattr(slither.solc_select, "artifact_path", lambda version: tmp_path / version)
+    assert slither.solc_for(f"pragma solidity {pragma};") == tmp_path / expected
+    source = f"// pragma solidity =0.9.0;\npragma /* compiler */ solidity {pragma};"
+    assert slither.solc_for(source) == tmp_path / expected
 
 
 def test_contract_wide_slither_result_is_not_a_location():

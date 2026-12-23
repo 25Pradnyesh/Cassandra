@@ -3,6 +3,7 @@ from types import SimpleNamespace
 
 import numpy as np
 import pypdf
+import pytest
 
 from cassandra_audit.rag import Hit, retrieval, search
 from cassandra_audit.rag.corpus import Chunk, audit_chunks, swc_chunks
@@ -82,6 +83,32 @@ def test_reciprocal_rank_fusion_and_metrics():
     assert measure(["wrong", "a", "wrong-again", "b"], {"a", "b"}) == {
         "recall@1": 0.0, "recall@3": 0.5, "recall@5": 1.0, "mrr@10": 0.5,
     }
+
+
+@pytest.mark.parametrize("changed", ["corpus", "EMBEDDER", "EMBEDDER_REV"])
+def test_index_rebuilds_when_its_inputs_change(tmp_path, monkeypatch, changed):
+    from cassandra_audit.rag import corpus
+
+    source = tmp_path / "corpus.py"
+    source.write_bytes(b"first corpus")
+    monkeypatch.setattr(corpus, "__file__", str(source))
+    monkeypatch.setattr(retrieval, "embedder", lambda _: SimpleNamespace(
+        encode=lambda values, **_: np.array([[1.0, 0.0]] * len(values))))
+
+    def load(_):
+        return [Chunk(id="a", title="Corpus", text=source.read_text(), source="test")]
+
+    monkeypatch.setattr(retrieval, "load_corpus", load)
+    cache = tmp_path / "cache"
+    before = retrieval.Index(cache)
+    assert retrieval.Index(cache).path == before.path
+    if changed == "corpus":
+        source.write_bytes(b"updated corpus")
+    else:
+        monkeypatch.setattr(retrieval, changed, "updated")
+    after = retrieval.Index(cache)
+    assert after.path != before.path
+    assert after.chunks["a"] == load(cache)[0]
 
 
 def test_labels_are_unique_and_cover_both_sources():

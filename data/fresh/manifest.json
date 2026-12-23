@@ -1,0 +1,194 @@
+{
+ "written": "2026-12-23",
+ "cases": [
+  {
+   "id": "075c460f4b",
+   "source": "075c460f4b.sol",
+   "pair": "Payroll",
+   "gold": [
+    {
+     "bug_class": "unchecked_low_level_calls",
+     "lines": [
+      15,
+      16,
+      17,
+      18,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "id": "0891544291",
+   "source": "0891544291.sol",
+   "pair": "CoinToss",
+   "gold": []
+  },
+  {
+   "id": "0e57c8aa06",
+   "source": "0e57c8aa06.sol",
+   "pair": "CreditLedger",
+   "gold": []
+  },
+  {
+   "id": "1454f688b6",
+   "source": "1454f688b6.sol",
+   "pair": "Bounty",
+   "gold": []
+  },
+  {
+   "id": "5a4605e444",
+   "source": "5a4605e444.sol",
+   "pair": "CreditLedger",
+   "gold": [
+    {
+     "bug_class": "reentrancy",
+     "lines": [
+      16,
+      17,
+      18,
+      19,
+      20,
+      21
+     ]
+    }
+   ]
+  },
+  {
+   "id": "60b62a8a7b",
+   "source": "60b62a8a7b.sol",
+   "pair": "Subscription",
+   "gold": [
+    {
+     "bug_class": "access_control",
+     "lines": [
+      10,
+      11,
+      12,
+      13,
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "639a29caa8",
+   "source": "639a29caa8.sol",
+   "pair": "PawnShop",
+   "gold": [
+    {
+     "bug_class": "price_oracle",
+     "lines": [
+      25,
+      26,
+      27,
+      28
+     ]
+    }
+   ]
+  },
+  {
+   "id": "704b351aea",
+   "source": "704b351aea.sol",
+   "pair": "HighestOffer",
+   "gold": [
+    {
+     "bug_class": "denial_of_service",
+     "lines": [
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17
+     ]
+    }
+   ]
+  },
+  {
+   "id": "81c6bd6e64",
+   "source": "81c6bd6e64.sol",
+   "pair": "Payroll",
+   "gold": []
+  },
+  {
+   "id": "9b6b7c199b",
+   "source": "9b6b7c199b.sol",
+   "pair": "Subscription",
+   "gold": []
+  },
+  {
+   "id": "aff8523dec",
+   "source": "aff8523dec.sol",
+   "pair": "Bounty",
+   "gold": [
+    {
+     "bug_class": "front_running",
+     "lines": [
+      11,
+      12,
+      13,
+      14
+     ]
+    }
+   ]
+  },
+  {
+   "id": "be8490ef2f",
+   "source": "be8490ef2f.sol",
+   "pair": "PawnShop",
+   "gold": []
+  },
+  {
+   "id": "e2b87bd4a9",
+   "source": "e2b87bd4a9.sol",
+   "pair": "Coupons",
+   "gold": [
+    {
+     "bug_class": "arithmetic",
+     "lines": [
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f1d1808c2b",
+   "source": "f1d1808c2b.sol",
+   "pair": "HighestOffer",
+   "gold": []
+  },
+  {
+   "id": "f4aa80fd81",
+   "source": "f4aa80fd81.sol",
+   "pair": "Coupons",
+   "gold": []
+  },
+  {
+   "id": "f8a74d812f",
+   "source": "f8a74d812f.sol",
+   "pair": "CoinToss",
+   "gold": [
+    {
+     "bug_class": "bad_randomness",
+     "lines": [
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15
+     ]
+    }
+   ]
+  }
+ ]
+}

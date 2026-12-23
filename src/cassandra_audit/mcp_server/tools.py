@@ -265,7 +265,7 @@ _SOURCE_TOKEN = re.compile(
 _CONSTRAINT = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?")
 
 
-def _directives(text: str):
+def directives(text: str):
     tokens = [
         token for token in _SOURCE_TOKEN.finditer(text)
         if not token.group().startswith(("//", "/*"))
@@ -290,7 +290,7 @@ def _directives(text: str):
             kind = None
 
 
-def _satisfies(version: tuple[int, ...], spec: str) -> bool:
+def satisfies(version: tuple[int, ...], spec: str) -> bool:
     for alternative in spec.split("||"):
         alternative = alternative.strip()
         range_match = re.fullmatch(r"(\d+\.\d+\.\d+)\s+-\s+(\d+\.\d+\.\d+)", alternative)
@@ -337,7 +337,7 @@ def _compiler(specs: list[str], scratch: Path) -> Path | None:
             if re.fullmatch(r"\d+\.\d+\.\d+", version) and binary.is_file():
                 candidates.append((tuple(map(int, version.split("."))), binary))
     for version, binary in sorted(candidates, reverse=True):
-        if all(_satisfies(version, spec) for spec in specs):
+        if all(satisfies(version, spec) for spec in specs):
             if os.name != "nt":
                 return binary
             # solc-select omits the executable suffix and older builds ship adjacent DLLs.
@@ -377,7 +377,7 @@ def _stage_slither(root: Path, file: Path, project: Path) -> list[str]:
         target = project / source.relative_to(root)
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        for kind, value in _directives(data.decode("utf-8")):
+        for kind, value in directives(data.decode("utf-8")):
             if kind == "pragma":
                 specs.append(value)
             else:
@@ -491,7 +491,7 @@ def _forge(root: Path, command: str, match_test: str | None = None) -> dict:
             target.parent.mkdir(parents=True, exist_ok=True)
             data = source.read_bytes()
             target.write_bytes(data)
-            for kind, value in _directives(data.decode("utf-8")):
+            for kind, value in directives(data.decode("utf-8")):
                 if kind == "pragma":
                     specs.append(value)
                 else:

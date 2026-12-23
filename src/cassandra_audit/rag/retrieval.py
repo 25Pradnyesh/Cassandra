@@ -1,3 +1,4 @@
+import hashlib
 import json
 import re
 from collections import defaultdict
@@ -6,6 +7,7 @@ from pathlib import Path
 from threading import Lock
 from uuid import NAMESPACE_URL, uuid5
 
+from . import corpus
 from .corpus import CACHE, Chunk, load_corpus
 
 EMBEDDER = "BAAI/bge-small-en-v1.5"
@@ -57,7 +59,9 @@ class Index:
         from rank_bm25 import BM25Okapi
 
         self.cache = cache
-        self.path = cache / "index-v1"
+        signature = hashlib.sha256(Path(corpus.__file__).read_bytes())
+        signature.update(f"\0{EMBEDDER}\0{EMBEDDER_REV}".encode())
+        self.path = cache / f"index-v1-{signature.hexdigest()[:12]}"
         self.path.mkdir(parents=True, exist_ok=True)
         self.model = embedder(cache)
         self.reranker = None

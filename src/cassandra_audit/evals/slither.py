@@ -11,6 +11,7 @@ from pathlib import Path
 
 from solc_select import solc_select
 
+from cassandra_audit.mcp_server.tools import directives, satisfies
 from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 
 B = BugClass
@@ -51,17 +52,6 @@ CONFIDENCE = {"High": 0.9, "Medium": 0.6, "Low": 0.3}
 _install = threading.Lock()
 
 
-def _allows(pragma: str, version: tuple[int, ...]) -> bool:
-    def one(op: str, *parts: str) -> bool:
-        want = tuple(int(p or 0) for p in parts)
-        return {"^": want <= version < (want[0], want[1] + 1), "~": want <= version < (want[0], want[1] + 1),
-                ">=": version >= want, "<=": version <= want, ">": version > want,
-                "<": version < want}.get(op, version == want)
-
-    return any(all(one(*c) for c in re.findall(r"([\^~]|[<>]=?|=)?\s*v?(\d+)\.(\d+)(?:\.(\d+))?", part))
-               for part in pragma.split("||"))
-
-
 @cache
 def _available() -> list[tuple[int, ...]]:
     return sorted(tuple(map(int, v.split("."))) for v in solc_select.get_available_versions())
@@ -69,9 +59,9 @@ def _available() -> list[tuple[int, ...]]:
 
 def solc_for(source: str) -> Path:
     """Newest compiler every pragma allows, run by path so the global solc version is untouched."""
-    pragmas = re.findall(r"pragma\s+solidity\s+([^;]+);", source)
+    pragmas = [value for kind, value in directives(source) if kind == "pragma"]
     with _install:
-        fits = [v for v in _available() if all(_allows(p, v) for p in pragmas)]
+        fits = [v for v in _available() if all(satisfies(v, p) for p in pragmas)]
         if not fits:
             raise ValueError(f"no solc for pragma {pragmas}")
         version = ".".join(map(str, fits[-1]))

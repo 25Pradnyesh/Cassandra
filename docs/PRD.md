@@ -132,11 +132,11 @@ Priority: **M** must for v1, **S** should, **C** could.
 | E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Planned |
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
 | E4 | Accept a "checked" claim only with a verified quote | M | Built |
-| E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Building |
+| E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Built |
 | E6 | List unread imports as not checked | M | Built |
 | E7 | Attach up to three similar past bugs | S | Built |
-| E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for | M | Planned |
-| E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Planned |
+| E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for. First trial, 2026-12-23: 8 attempts, 0 confirmed; the model provider's safety filter refused 4 | M | Blocked, see question 5 |
+| E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Built (`exploit.py`), not connected to audits |
 | E8b | If imports are missing or the contract cannot be compiled, leave the finding unconfirmed and say why | M | Planned |
 | E9 | Audit imported files too | C | Later |
 
@@ -167,7 +167,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V5 | Retrieval: recall@k and MRR for four modes | M | Built |
 | V6 | Judge order test: does the verdict flip when the evidence order changes? | S | Planned |
 | V7 | Full 137-case test split | C | Later (quota) |
-| V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Planned |
+| V8 | At least 10 newly written buggy and clean contracts that are in no public benchmark, because models may remember famous ones | M | Written (8 pairs), not run |
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Planned |
 | V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
@@ -280,3 +280,5 @@ needs the owner's Kaggle or Colab sign-in, and can also ship in January.
 2. Which sign-in for free GPU time: Kaggle or Colab?
 3. Is the Apache Cassandra overlap acceptable for a public launch?
 4. Where should the site be hosted, if at all?
+5. Exploit writing: apply for OpenAI's approved security access, use another model, or ship v1 without it?
+   We do not reword prompts to get around the provider's filter.

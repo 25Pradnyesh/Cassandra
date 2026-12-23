@@ -6,6 +6,7 @@ import shutil
 import subprocess
 import tempfile
 from pathlib import Path
+from uuid import uuid4
 
 from pydantic import BaseModel
 
@@ -19,6 +20,12 @@ DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "br
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
+
+
+def fence_untrusted(label: str, text: str) -> str:
+    """Give each untrusted prompt fragment a fresh delimiter."""
+    tag = f"{label}-{uuid4().hex}"
+    return f"<{tag}>\n{text}\n</{tag}>"
 
 
 def complete[T: BaseModel](prompt: str, output: type[T], timeout: float = 240) -> tuple[T, Usage]:

@@ -30,7 +30,7 @@ class Finding(BaseModel):
     source: str  # worker or tool that raised it
     confidence: float = Field(ge=0, le=1)
     references: list[str] = []  # ids of similar past bugs from cassandra_audit.rag
-    status: str = "unconfirmed"  # "confirmed" only when a Foundry PoC passes
+    status: str = "unconfirmed"  # or rejected, unreviewed (no verdict from the judge), confirmed (exploit ran)
     poc_path: str | None = None
 
 

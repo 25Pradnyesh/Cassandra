@@ -8,6 +8,7 @@ from pathlib import Path
 from pydantic import BaseModel
 
 from cassandra_audit.schema import BugClass
+from cassandra_audit.solidity import function_spans
 
 ROOT = Path(__file__).resolve().parents[3]
 DATA = ROOT / "data/benchmark"
@@ -56,23 +57,8 @@ def sanitize(source: str) -> str:
 
 
 def functions(source: str) -> list[tuple[str, str, int, int]]:
-    """(contract, function, first line, last line) of every body in comment-free source."""
-    code = re.sub(STRING, lambda m: blank(m[0]), source)
-    spans, contract = [], ""
-    for m in re.finditer(
-            r"\b(?:contract|library|interface)\s+(\w+)[^{;]*\{"
-            r"|\b(?:(?:function|modifier)\b\s*(\w*)|(constructor|fallback|receive)\b)[^{;]*\{", code):
-        if m[1]:
-            contract = m[1]
-            continue
-        depth, end = 1, m.end()
-        while depth and end < len(code):
-            depth += {"{": 1, "}": -1}.get(code[end], 0)
-            end += 1
-        name = "constructor" if m[2] == contract else m[2] or m[3] or "fallback"
-        spans.append((contract, name, code.count("\n", 0, m.start()) + 1,
-                      code.count("\n", 0, end) + 1))
-    return spans
+    """Return (contract, function, first line, last line) for each body."""
+    return [(body.contract, body.name, body.first, body.last) for body in function_spans(source)]
 
 
 def case_id(key: str) -> str:
@@ -80,6 +66,10 @@ def case_id(key: str) -> str:
 
 
 def load_benchmark(split: str) -> list[Case]:
+    if split == "fresh":  # written for this project, so no model can have memorised it
+        folder = ROOT / "data/fresh"
+        manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
+        return [Case(id=c["id"], path=folder / c["source"], gold=c["gold"]) for c in manifest["cases"]]
     if not (RAW / "vulnerabilities.json").exists():
         raise FileNotFoundError("benchmark missing; run: uv run python scripts/fetch_benchmark.py")
     manifest = json.loads((DATA / "manifest.json").read_text(encoding="utf-8"))

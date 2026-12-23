@@ -20,6 +20,7 @@ from cassandra_audit.agents import graph
 from cassandra_audit.evals.benchmark import load_benchmark
 from cassandra_audit.evals.score import wilson
 from cassandra_audit.llm import complete
+from cassandra_audit.solidity import split_source_lines
 
 FAULTS = ("healthy", "truncated", "elided", "emptied", "partial")
 CLAIM_RULE = "In `functions_checked` list only functions you really analysed.\n"
@@ -33,7 +34,7 @@ class ClaimResult(BaseModel):
 
 def damage(source: str, fault: str, seed: int = 0) -> tuple[str, list[str]]:
     """The source as the agent receives it, and the functions whose code was lost."""
-    text = source.splitlines()
+    text = split_source_lines(source)
     # Only bodies that sit on their own lines, and names with one body, can be cut cleanly.
     names = [n for n, _ in graph.function_bodies(source)]
     bodies = [(n, lines) for n, lines in graph.function_bodies(source)
@@ -103,7 +104,7 @@ def main():
     def usable(case):
         return sum(len(lines) > 1 for _, lines in graph.function_bodies(read(case)))
 
-    cases = sorted((c for c in load_benchmark("dev") if len(read(c).splitlines()) <= 250),
+    cases = sorted((c for c in load_benchmark("dev") if len(split_source_lines(read(c))) <= 250),
                    key=usable, reverse=True)[:args.contracts]
     workers = list(graph.WORKERS)
     jobs = [(c.id, read(c), fault, arm, workers[i % len(workers)])
