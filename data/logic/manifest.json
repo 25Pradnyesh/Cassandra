@@ -1,0 +1,280 @@
+{
+ "written": "2026-12-23",
+ "cases": [
+  {
+   "id": "070c6792ca",
+   "source": "070c6792ca.sol",
+   "pair": "PrintShop",
+   "gold": []
+  },
+  {
+   "id": "0e52aabce0",
+   "source": "0e52aabce0.sol",
+   "pair": "LicenseMarket",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49
+     ]
+    }
+   ]
+  },
+  {
+   "id": "25ac84b642",
+   "source": "25ac84b642.sol",
+   "pair": "BoxOffice",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2b3c638a5c",
+   "source": "2b3c638a5c.sol",
+   "pair": "PrintShop",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33,
+      34
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2d4a139440",
+   "source": "2d4a139440.sol",
+   "pair": "TeamGrants",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50
+     ]
+    }
+   ]
+  },
+  {
+   "id": "36df1b9ca0",
+   "source": "36df1b9ca0.sol",
+   "pair": "SeasonPool",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3a16b6024d",
+   "source": "3a16b6024d.sol",
+   "pair": "ArcadeCredits",
+   "gold": []
+  },
+  {
+   "id": "3ab4ff139c",
+   "source": "3ab4ff139c.sol",
+   "pair": "ArcadeCredits",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29
+     ]
+    }
+   ]
+  },
+  {
+   "id": "458a7364ee",
+   "source": "458a7364ee.sol",
+   "pair": "VoucherMint",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48,
+      49,
+      50,
+      51,
+      52
+     ]
+    }
+   ]
+  },
+  {
+   "id": "491fcb1271",
+   "source": "491fcb1271.sol",
+   "pair": "JobEscrow",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      42,
+      43,
+      44,
+      45,
+      46,
+      47,
+      48
+     ]
+    }
+   ]
+  },
+  {
+   "id": "4cfe972564",
+   "source": "4cfe972564.sol",
+   "pair": "JobEscrow",
+   "gold": []
+  },
+  {
+   "id": "57d433cd8a",
+   "source": "57d433cd8a.sol",
+   "pair": "RoyaltyShares",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6b9106ecc4",
+   "source": "6b9106ecc4.sol",
+   "pair": "SeasonPool",
+   "gold": []
+  },
+  {
+   "id": "7397e7f243",
+   "source": "7397e7f243.sol",
+   "pair": "TeamGrants",
+   "gold": []
+  },
+  {
+   "id": "77cb8a2260",
+   "source": "77cb8a2260.sol",
+   "pair": "LicenseMarket",
+   "gold": []
+  },
+  {
+   "id": "a326fd86ef",
+   "source": "a326fd86ef.sol",
+   "pair": "ClubPass",
+   "gold": []
+  },
+  {
+   "id": "d2bbd9c695",
+   "source": "d2bbd9c695.sol",
+   "pair": "ClubPass",
+   "gold": [
+    {
+     "bug_class": "accounting",
+     "lines": [
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24
+     ]
+    }
+   ]
+  },
+  {
+   "id": "f680215e76",
+   "source": "f680215e76.sol",
+   "pair": "RoyaltyShares",
+   "gold": []
+  },
+  {
+   "id": "f74fec5955",
+   "source": "f74fec5955.sol",
+   "pair": "VoucherMint",
+   "gold": []
+  },
+  {
+   "id": "fc9a7f87c9",
+   "source": "fc9a7f87c9.sol",
+   "pair": "BoxOffice",
+   "gold": []
+  }
+ ]
+}

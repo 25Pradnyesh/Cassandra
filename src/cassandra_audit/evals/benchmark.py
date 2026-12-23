@@ -69,8 +69,8 @@ def load_benchmark(split: str) -> list[Case]:
     if split == "holdout":  # fixed by hash on 2026-12-23, before Cassandra had seen any test case
         ranked = sorted(load_benchmark("test"), key=lambda c: hashlib.sha256(f"holdout{c.id}".encode()).digest())
         return [c for c in ranked if c.gold][:12] + [c for c in ranked if not c.gold][:12]
-    if split == "fresh":  # written for this project, so no model can have memorised it
-        folder = ROOT / "data/fresh"
+    if split in ("fresh", "logic"):  # written for this project, so no model can have memorised them
+        folder = ROOT / "data" / split
         manifest = json.loads((folder / "manifest.json").read_text(encoding="utf-8"))
         return [Case(id=c["id"], path=folder / c["source"], gold=c["gold"]) for c in manifest["cases"]]
     if not (RAW / "vulnerabilities.json").exists():
