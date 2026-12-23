@@ -11,31 +11,33 @@ Reference sites were opened on 2026-12-23 for principles only. No layouts, asset
 | Motion | Code and install command as interface, one yellow action | One loud accent, used rarely |
 | React Bits | Editor window with live presets | Let visitors change something real |
 
-## Hero: the painted ceiling
-Chosen by the owner on 2026-12-23. Cassandra is a figure from Greek myth, so the home page opens on a Baroque ceiling
-where robed figures hunt beetles (bugs) with magnifying glasses, a lantern, a net, a jar and a laptop. The headline sits
-in the open sky at the centre. The owner's reference was a video studio's site with camera crews; ours is an original
-painting made with Gemini's image generator, not a copy. Two files: `web/public/ceiling.webp` (wide) and
-`ceiling-tall.webp` (upright phones and tablets). The interactive demo comes straight after it.
+## Direction: engraved in blue ink
+Chosen by the owner on 2026-12-24, from two references: the Social Impact Capital home page (blue toile engraving around
+a light serif headline) and a blue engraved coast used as a footer scene. It replaces the painted ceiling of 2026-12-23.
+
+The style and page structure follow the references. The artwork is ours: Gemini drew it, `scripts/cut_art.py` cuts it
+into transparent single-ink pieces in `web/public/art/`. A winged seer with a magnifying glass, a man in a deerstalker
+following beetles, a lynx, an owl and beetles stand for the search for bugs. The footer is the coast of Troy, Cassandra's city.
+
+The hero pieces are separate images placed with one shared unit (`--u` in `hero.css`), so the scene fits any screen.
 
 ## Idea: the thread
-Cassandra's claim is tied to a line of code. A marigold highlighter runs over the exact quoted line and
-a thin thread connects it to the claim. When an agent breaks, the thread lets go and the cell turns to
-hatching. That is the only animated signature effect.
+Cassandra's claim is tied to a line of code. The quoted line is printed in solid blue and a thin blue thread connects it
+to the claim. When an agent breaks, the thread lets go and the cell turns to hatching.
 
 ## Tokens
 | Token | Value | Use |
 |---|---|---|
-| aegean | `#1437D6` | Section field, tint of the painted sky |
-| ink | `#0A0F24` | Text, code window, footer |
-| paper | `#F5F7FC` | Reading sections |
-| marigold | `#FFC83D` | Verified line. Nothing else |
-| vermilion | `#E5391B` | Findings only |
-| mist | `#C9D2EA` | Borders |
+| blue | `#2626C6` | The one ink: art, headlines, rules, verified lines |
+| ink | `#15154F` | Body text |
+| paper | `#F9F9FB` | Page |
+| cream | `#EFE7D7` | Footer only |
+| vermilion | `#D2341A` | Reported bugs only |
+| mist | `#D3D3F0` | Quiet lines |
 
 Not checked = diagonal hatching plus a text label, so state never depends on colour alone.
-Type: Schibsted Grotesk (UI, headlines, tight tracking) and JetBrains Mono (code, labels), self-hosted.
-Corners 4 px. Borders 1 px. No shadows, glass, gradients, glow, or rows of icon cards.
+Type: Libre Caslon Display (headlines, uppercase, never small), Schibsted Grotesk (text), JetBrains Mono (code), all self-hosted.
+No shadows, glass, gradients, glow, or rows of icon cards.
 
 ## Motion
 1. Lenis: smooth page scroll, off on touch and for reduced motion.
