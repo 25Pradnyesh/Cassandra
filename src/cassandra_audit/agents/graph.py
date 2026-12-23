@@ -21,7 +21,7 @@ from pydantic import BaseModel
 from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
 from cassandra_audit.llm import Usage, complete, fence_untrusted
 from cassandra_audit.mcp_server.tools import directives
-from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report
+from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
 from cassandra_audit.solidity import contract_level, function_spans, numbered, split_source_lines, strip_comments
 
 B = BugClass
@@ -68,7 +68,7 @@ class RawFinding(BaseModel):
     function: str
     lines: list[int]
     bug_class: BugClass
-    severity: str
+    severity: Severity
     title: str
     explanation: str
     confidence: float

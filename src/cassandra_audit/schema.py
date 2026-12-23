@@ -1,6 +1,7 @@
 """Types shared by every module. Changing one affects all of them."""
 
 from enum import StrEnum
+from typing import Literal
 
 from pydantic import BaseModel, Field
 
@@ -20,12 +21,15 @@ class BugClass(StrEnum):
     OTHER = "other"
 
 
+Severity = Literal["high", "medium", "low"]  # the website groups findings by these
+
+
 class Finding(BaseModel):
     contract: str
     function: str
     lines: list[int] = []
     bug_class: BugClass
-    severity: str
+    severity: Severity
     title: str
     explanation: str
     source: str  # worker or tool that raised it
