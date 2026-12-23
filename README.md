@@ -9,7 +9,7 @@ ordinary code compares that quote with the file.
 
 > In the myth, Cassandra told the truth and nobody believed her. This one shows its evidence.
 
-![Home page: a painted ceiling of bug hunters around the headline](docs/images/home-desktop.jpg)
+![Home page: blue engravings of bug hunters and insects around the headline](docs/images/home-desktop.jpg)
 
 It helps a human reviewer. It does not replace an audit, and "checked" never means "safe".
 Not related to the Apache Cassandra database.
@@ -175,4 +175,4 @@ Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](do
 
 [MIT](LICENSE), for the code and the files written for this project. Benchmark contracts and audit texts are downloaded
 at setup and keep their own licences; they are not included, but the result files quote single lines of them.
-`results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The ceiling paintings were made with Google Gemini.
+`results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The engravings on the website were made with Google Gemini.

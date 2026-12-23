@@ -14,9 +14,8 @@ reading each hit, 4 of 10 clean twins flagged. The other three planted bugs were
 ## Next, in order
 1. Fair test of the new judge: done, README "Measured results". It shows no clear advantage over Slither once
    Slither's low-severity alerts are hidden. `dev`, `fresh`, `holdout` and `logic` are all used now: the next change needs new cases.
-2. The website still shows the older scores. `web/src/data/results.json` has the new ones; showing them, and
-   showing notes apart from bugs, are front-end changes. All are approved, on hold until the owner sends design
-   resources. The page also needs the name of the new class (`BUG_CLASSES` in `web/src/lib/matrix.ts`).
+2. The website was rebuilt on 24 December from the owner's two references: blue engravings, see [DESIGN.md](DESIGN.md).
+   Its two sample audits still come from five agents. New ones need the owner's yes, because they use the Codex plan.
 3. Exploit writing is postponed until after v1. `exploit.py` has the checker; nothing calls it yet. A review
    showed that it can confirm a bug that is not there and that tests can reach the network. Fix both before connecting it.
 4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning scripts are in `finetune/` and need the owner's Kaggle sign-in.
