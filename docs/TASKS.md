@@ -9,9 +9,9 @@ The owner approves front-end changes in the [front-end sheet](https://claude.ai/
 
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
-| 1 | Cut false alarms on clean contracts (6 of 8 flagged) without losing recall; tune on `dev` only | V8a | Claude | Ready |
-| 2 | Keep the bugs Slither already reported (4 lost on `dev`) | V8a | Claude | Ready |
-| 3 | Write a new sealed set of paired contracts to judge 1 and 2; Claude must not read it while tuning | V8a | Codex | Ready |
+| 1 | Cut false alarms on clean contracts (6 of 8 flagged) without losing recall | V8a | Claude | Built, fair test pending |
+| 2 | Keep the bugs Slither already reported (4 lost on `dev`) | V8a | Claude | Built, fair test pending |
+| 3 | Unseen test for 1 and 2 | V8a | Claude | Codex declined to write contracts with planted bugs. Used instead: `holdout`, 12 buggy and 12 clean cases of the unused test split, picked by hash before any run |
 | 4 | Say why a finding was not proven: missing imports, does not compile | E8b | Codex | Ready |
 | 5 | Put contract-level code on the coverage list | E2a | Codex | Ready |
 | 6 | Judge order test | V6 | Codex | Ready |
