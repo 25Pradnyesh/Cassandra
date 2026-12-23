@@ -47,7 +47,8 @@ def numbered(source: str) -> str:
 
 
 def strip_comments(source: str) -> str:
-    return _NON_CODE.sub(lambda m: m[0] if m[0][0] in "\"'" else " ", source)
+    """Line breaks inside a comment stay, so line numbers do not move."""
+    return _NON_CODE.sub(lambda m: m[0] if m[0][0] in "\"'" else " " + "\n" * m[0].count("\n"), source)
 
 
 def _mask(match: re.Match) -> str:

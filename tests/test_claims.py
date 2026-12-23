@@ -63,14 +63,49 @@ def test_a_proven_claim_does_not_hide_an_unproven_one():
     weak = claim(["setFee"]).model_copy(update={"bug_classes": ["arithmetic"]})
     report = "I checked it. feeBps = newFee;"
     result = verify([claim(["setFee"], ["feeBps = newFee;"]), weak], report, SOURCE)
-    assert "VERIFIED    reentrancy; not proven: arithmetic" in claims.show(result, report)
+    assert "VERIFIED    reentrancy; not proven: arithmetic" in claims.show(result)
+
+
+def test_the_same_bug_class_claimed_again_without_code_is_shown():
+    report = "I checked it. feeBps = newFee; Fee has no limit."
+    result = verify([claim(["setFee"], ["feeBps = newFee;"]), claim(["setFee"], said="Fee has no limit.")], report, SOURCE)
+    assert "VERIFIED    reentrancy; also claimed without code: reentrancy" in claims.show(result)
+
+
+TWICE = """contract A {
+    function f() public {
+        /* a comment
+           of two lines */ total = total + 1;
+        paid[msg.sender] = // why
+            true;
+        total = total + 1;
+    }
+    function g() public { other = 12345; }
+}
+"""
+
+
+@pytest.mark.parametrize("quote, lines, matched", [
+    ("other = 12345;", [], [9]),
+    ("paid[msg.sender] = true;", [], [5, 6]),
+    ("paid[...] = true;", [], [5, 6]),
+    ("total = total + 1;", [], []),  # twice in one function: the report did not say which
+    ("total = total + 1;", [7], [7]),
+    ("total = total + 1;", [4], [4]),
+    ("total = total + 2;", [4], []),
+])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_matched_lines_are_exact_or_empty(quote, lines, matched, newline):
+    source = TWICE.replace("\n", newline)
+    rows = verify([claim(["g" if "other" in quote else "f"], [quote], lines)], f"I checked it. {quote}", source).rows
+    assert rows[0].matched_lines == matched
 
 
 def test_a_claim_about_two_functions_may_quote_only_one():
     report = "I checked it. feeBps = newFee;"
     result = verify([claim(["setFee", "draw"], ["feeBps = newFee;"])], report, SOURCE)
     assert result.functions["Treasury.draw"] == V.ELSEWHERE
-    assert "do not fit" not in claims.show(result, report)
+    assert "do not fit" not in claims.show(result)
 
 
 def test_same_name_in_two_contracts_is_not_missing():

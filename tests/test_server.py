@@ -4,7 +4,9 @@ import time
 import pytest
 from starlette.testclient import TestClient
 
-from cassandra_audit import server
+from cassandra_audit import claims, server
+from cassandra_audit.claims import Claim
+from cassandra_audit.llm import Usage
 from cassandra_audit.schema import Report
 
 GOOD = {"filename": "A.sol", "source": "contract A {}"}
@@ -18,9 +20,9 @@ def client(monkeypatch):
                       headers={"origin": "http://127.0.0.1:8765"})
 
 
-def finish(client, key):
+def finish(client, key, kind="audits"):
     for _ in range(100):
-        state = client.get(f"/api/audits/{key}").json()
+        state = client.get(f"/api/{kind}/{key}").json()
         if state["status"] != "running":
             return state
         time.sleep(0.02)
@@ -67,3 +69,43 @@ def test_rebound_host_is_refused(client):
     ({"filename": "A.sol"}, 400), ([1], 400), ({"filename": "A.sol", "source": "x" * 200_001}, 413)])
 def test_bad_input(client, body, code):
     assert client.post("/api/audits", json=body).status_code == code
+
+
+CHECK = {"report": "f was checked: x = 12345;", "contract": "contract A { function f() public { x = 12345; } }"}
+
+
+@pytest.fixture
+def checker(client, monkeypatch):
+    found = Claim(said="f was checked", kind="safe", functions=["f"], bug_classes=[], quotes=["x = 12345;"], lines=[])
+    monkeypatch.setattr(claims, "extract", lambda report: ([found], Usage(input_tokens=5)))
+    return client
+
+
+def test_claim_check_round_trip(checker):
+    r = checker.post("/api/claims", json=CHECK)
+    assert r.status_code == 202
+    key = r.json()["id"]
+    result = finish(checker, key, "claims")["result"]
+    assert result["functions"] == {"A.f": "quote verified"} and result["rows"][0]["matched_lines"] == [1]
+    assert checker.get(f"/api/audits/{key}").status_code == 404  # an audit page must not read it as a report
+
+
+@pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])
+def test_an_audit_and_a_claim_check_do_not_overlap(checker, monkeypatch, first, second):
+    gate = threading.Event()
+    monkeypatch.setattr(server, "audit", lambda path: gate.wait(5) and Report(target="x"))
+    monkeypatch.setattr(server, "check", lambda *a: gate.wait(5) and claims.Result(functions={}, rows=[]))
+    bodies = {"audits": GOOD, "claims": CHECK}
+    key = checker.post(f"/api/{first}", json=bodies[first]).json()["id"]
+    assert checker.post(f"/api/{second}", json=bodies[second]).status_code == 409
+    gate.set()
+    assert finish(checker, key, first)["status"] == "done"
+
+
+@pytest.mark.parametrize("change, headers, code", [
+    ({}, {"origin": "https://evil.example"}, 403), ({}, {"content-type": "text/plain"}, 415),
+    ({"report": " "}, {}, 400), ({"report": 1}, {}, 400), ({"contract": "contract A {}"}, {}, 400),
+    ({"contract": None}, {}, 400), ({"report": "x" * 200_001}, {}, 413)])
+def test_bad_claim_checks_are_refused(checker, change, headers, code):
+    r = checker.post("/api/claims", json=CHECK | change, headers=headers)
+    assert r.status_code == code and r.json()["error"] and server._job == {}

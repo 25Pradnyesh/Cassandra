@@ -56,11 +56,13 @@ class Row(BaseModel):
     bug_classes: list[BugClass]
     said: str
     quotes: list[str]
+    matched_lines: list[int] = []  # lines of the file that hold a verified quote; empty if that is not certain
 
 
 class Result(BaseModel):
     functions: dict[str, Verdict | None]  # best verdict for each function in the file, None if nothing was claimed
     rows: list[Row]
+    named: list[str] = []  # functions with no claim whose name is in the report
     dropped: int = 0  # claims the model listed whose sentence is not in the report
     input_tokens: int = 0
     output_tokens: int = 0
@@ -99,8 +101,31 @@ def _name(raw: str) -> str:
     return ".".join(words)
 
 
+def _parts(quote: str) -> list[str]:
+    return [p for p in re.split(r"\.\.\.|…", squash(quote)) if p]  # reports shorten code with dots
+
+
+def _mentions(name: str, text: str) -> bool:
+    return bool(re.search(rf"(?<![\w$]){re.escape(name.rpartition('.')[2])}(?![\w$])", text))
+
+
+def _locate(quote: str, lines: list[int], text: list[str], span: range) -> set[int]:
+    """Lines of `span` that hold the quote. `text` has no comments. Empty if it fits several places."""
+    placed = [(c, n) for n in span for c in "".join(text[n - 1].split())]
+    code, found = "".join(c for c, _ in placed), set()
+    for part in _parts(quote):
+        places = {frozenset(n for _, n in placed[m.start():m.start() + len(part)])
+                  for m in re.finditer(f"(?={re.escape(part)})", code)}
+        if len(places) > 1:
+            places = {p for p in places if p & set(lines)}
+        if len(places) != 1:
+            return set()
+        found |= places.pop()
+    return found
+
+
 def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], span: range) -> Verdict:
-    parts = [p for p in re.split(r"\.\.\.|…", squash(quote)) if p]  # reports shorten code with dots
+    parts = _parts(quote)
     if sum(map(len, parts)) < MIN_QUOTE or re.fullmatch(r"[\w$.…]*", strip_comments(quote).strip()):
         return Verdict.NO_QUOTE
     if not all(p in code for p in parts):
@@ -121,6 +146,7 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
     text, code, said_text = split_source_lines(source), squash(source), "".join(report.split())
     # shortcut: overloads share a name, so one verified body counts for all; key by signature when that matters.
     bodies = [(f"{b.contract}.{b.name}", range(b.first, b.last + 1), squash(b.text)) for b in function_spans(source)]
+    bare = strip_comments("\n".join(text)).split("\n")
     result = Result(functions={name: None for name, *_ in bodies}, rows=[])
     for claim in claims:
         said = "".join(claim.said.split())
@@ -134,19 +160,22 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
                        or f.startswith(f"{name}.")]
             for function in targets or [name]:
                 # Public variables have getters and imported functions have callers: real names, but no body here.
-                known = targets or re.search(rf"(?<![\w$]){re.escape(name.rpartition('.')[2])}(?![\w$])", strip_comments(source))
-                verdicts = [Verdict.NO_QUOTE if known else Verdict.NO_FUNCTION]
+                known = targets or _mentions(name, "\n".join(bare))
+                verdicts, matched = [Verdict.NO_QUOTE if known else Verdict.NO_FUNCTION], set()
                 for owner, span, body in bodies:
-                    if owner == function:
-                        verdicts += [_judge(q, claim.lines, body, code, text, span) for q in quotes]
+                    for q in quotes if owner == function else []:
+                        verdicts.append(_judge(q, claim.lines, body, code, text, span))
+                        if verdicts[-1] is Verdict.VERIFIED:
+                            matched |= _locate(q, claim.lines, bare, span)
                 # Any quote that fails is worth more to the reader than "no quote".
                 shown = [v for v in verdicts if v is not Verdict.NO_QUOTE] or verdicts
                 best = min(shown, key=RANK.index)
                 result.rows.append(Row(function=function, verdict=best, kind=claim.kind, said=claim.said,
-                                       bug_classes=claim.bug_classes, quotes=quotes))
+                                       bug_classes=claim.bug_classes, quotes=quotes, matched_lines=sorted(matched)))
                 if targets:
                     old = result.functions[function]
                     result.functions[function] = min([best, old or best], key=RANK.index)
+    result.named = [f for f, v in result.functions.items() if v is None and _mentions(f, report)]
     return result
 
 
@@ -157,7 +186,7 @@ def check(report: str, source: str) -> Result:
     return result
 
 
-def show(result: Result, report: str) -> str:
+def show(result: Result) -> str:
     states = result.functions
     verified = [f for f, v in states.items() if v is Verdict.VERIFIED]
     claimed = [f for f, v in states.items() if v and v is not Verdict.VERIFIED]
@@ -166,15 +195,17 @@ def show(result: Result, report: str) -> str:
     width = max(map(len, states), default=0)
     for function, verdict in states.items():
         if verdict is None:
-            named = re.search(rf"(?<![\w$]){re.escape(function.rpartition('.')[2])}(?![\w$])", report)
-            out.append(f"  {function:<{width}}  NO CLAIM    {'the name is in the report, but no claim was found' if named else 'not in the report'}")
+            out.append(f"  {function:<{width}}  NO CLAIM    {'the name is in the report, but no claim was found' if function in result.named else 'not in the report'}")
         elif verdict is Verdict.VERIFIED:
             rows = [r for r in result.rows if r.function == function]
             proven = {c for r in rows if r.verdict is verdict for c in r.bug_classes}
             # One proven claim must not hide the others about the same function.
-            unproven = {c for r in rows if r.verdict is not verdict for c in r.bug_classes} - proven
+            # The same bug class again may be the same finding told twice, so it only says what is there.
+            others = {c for r in rows if r.verdict is not verdict for c in r.bug_classes}
+            unproven, again = others - proven, others & proven
             out.append(f"  {function:<{width}}  VERIFIED    {', '.join(sorted(proven)) or 'bug class not stated'}"
-                       + (f"; not proven: {', '.join(sorted(unproven))}" if unproven else ""))
+                       + (f"; not proven: {', '.join(sorted(unproven))}" if unproven else "")
+                       + (f"; also claimed without code: {', '.join(sorted(again))}" if again else ""))
         else:
             out.append(f"  {function:<{width}}  NOT PROVEN  {verdict}")
     fits = {r.said for r in result.rows if r.verdict is Verdict.VERIFIED}  # a claim may be about two functions
@@ -204,7 +235,7 @@ def main() -> None:
         p.error(f"no functions found in {args.contract}")
     result = check(report, source)
     sys.stdout.reconfigure(encoding="utf-8")  # reports hold characters a Windows console code page lacks
-    print(result.model_dump_json(indent=2) if args.json else show(result, report))
+    print(result.model_dump_json(indent=2) if args.json else show(result))
 
 
 if __name__ == "__main__":
