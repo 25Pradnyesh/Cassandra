@@ -1,0 +1,333 @@
+[
+ {
+  "functions": {
+   "Treasury.constructor": null,
+   "Treasury.onlyOwner": null,
+   "Treasury.deposit": null,
+   "Treasury.withdraw": "quote verified",
+   "Treasury.withdrawSafely": null,
+   "Treasury.setFee": "no usable quote",
+   "Treasury.setOwner": null,
+   "Treasury.enter": "quote verified",
+   "Treasury.draw": "quote verified"
+  },
+  "rows": [
+   {
+    "function": "Treasury.withdraw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "reentrancy"
+    ],
+    "said": "The withdraw function sends ETH before it clears the balance",
+    "quotes": [
+     "        uint256 amount = balances[msg.sender];",
+     "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
+     "        require(ok, \"send failed\");",
+     "        balances[msg.sender] = 0;"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "other"
+    ],
+    "said": "`draw` pays only 0.1 ether and deletes all entries, so the other ticket ETH stays in the contract with no function that sends it.",
+    "quotes": [
+     "        delete players;",
+     "        payable(winner).transfer(0.1 ether);"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "delete players",
+     "        require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "        players.push(msg.sender);"
+    ]
+   },
+   {
+    "function": "Treasury.enter",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "delete players",
+     "        require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "        players.push(msg.sender);"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "bad_randomness"
+    ],
+    "said": "The draw picks the winner from block values that others can influence",
+    "quotes": []
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "**A winner contract that rejects ETH makes the draw fail** \u2014 `Treasury.draw` \u2014 Code smells: `transfer` with 2300 gas, a push payment, no function removes an entry \u2014 A contract player that needs more gas never gets the prize; a later block can select another player, so we did not prove a permanent block.",
+    "quotes": []
+   },
+   {
+    "function": "Treasury.setFee",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "access_control",
+     "other"
+    ],
+    "said": "**Any caller can change the fee value** \u2014 `Treasury.setFee` \u2014 Code smells: no `onlyOwner`, no upper limit on `newFee` \u2014 Any caller can set `feeBps` to any value, but no code in this contract reads it, so we found no loss.",
+    "quotes": []
+   }
+  ],
+  "dropped": 0,
+  "input_tokens": 13764,
+  "output_tokens": 1141
+ },
+ {
+  "functions": {
+   "Treasury.constructor": null,
+   "Treasury.onlyOwner": null,
+   "Treasury.deposit": null,
+   "Treasury.withdraw": "quote verified",
+   "Treasury.withdrawSafely": null,
+   "Treasury.setFee": "no usable quote",
+   "Treasury.setOwner": null,
+   "Treasury.enter": "quote verified",
+   "Treasury.draw": "quote verified"
+  },
+  "rows": [
+   {
+    "function": "Treasury.withdraw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "reentrancy"
+    ],
+    "said": "An attacker calls `withdraw` or `withdrawSafely` again before the balance changes, so the attacker takes the ETH of other users.",
+    "quotes": [
+     "uint256 amount = balances[msg.sender];",
+     "(bool ok,) = msg.sender.call{value: amount}(\"\");",
+     "require(ok, \"send failed\");",
+     "balances[msg.sender] = 0;"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "other"
+    ],
+    "said": "`draw` pays only 0.1 ether and deletes all entries, so the other ticket ETH stays in the contract with no function that sends it.",
+    "quotes": [
+     "delete players;",
+     "payable(winner).transfer(0.1 ether);"
+    ]
+   },
+   {
+    "function": "Treasury.enter",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "players.push(msg.sender);",
+     "delete players"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "players.push(msg.sender);",
+     "delete players"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "bad_randomness"
+    ],
+    "said": "A block builder or the owner reads the block values, then chooses the block or adds entries, and thus influences who wins.",
+    "quotes": []
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "**A winner contract that rejects ETH makes the draw fail** \u2014 `Treasury.draw` \u2014 Code smells: `transfer` with 2300 gas, a push payment, no function removes an entry \u2014 A contract player that needs more gas never gets the prize; a later block can select another player, so we did not prove a permanent block.",
+    "quotes": [
+     "payable(winner).transfer(0.1 ether);"
+    ]
+   },
+   {
+    "function": "Treasury.setFee",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "access_control",
+     "other"
+    ],
+    "said": "**Any caller can change the fee value** \u2014 `Treasury.setFee` \u2014 Code smells: no `onlyOwner`, no upper limit on `newFee` \u2014 Any caller can set `feeBps` to any value, but no code in this contract reads it, so we found no loss.",
+    "quotes": []
+   }
+  ],
+  "dropped": 0,
+  "input_tokens": 13762,
+  "output_tokens": 1335
+ },
+ {
+  "functions": {
+   "Treasury.constructor": null,
+   "Treasury.onlyOwner": null,
+   "Treasury.deposit": null,
+   "Treasury.withdraw": "quote verified",
+   "Treasury.withdrawSafely": "quote also fits code outside this function",
+   "Treasury.setFee": "no usable quote",
+   "Treasury.setOwner": null,
+   "Treasury.enter": "quote verified",
+   "Treasury.draw": "quote verified"
+  },
+  "rows": [
+   {
+    "function": "Treasury.withdraw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "reentrancy"
+    ],
+    "said": "An attacker calls `withdraw` or `withdrawSafely` again before the balance changes, so the attacker takes the ETH of other users.",
+    "quotes": [
+     "        uint256 amount = balances[msg.sender];",
+     "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
+     "        require(ok, \"send failed\");",
+     "        balances[msg.sender] = 0;"
+    ]
+   },
+   {
+    "function": "Treasury.withdrawSafely",
+    "verdict": "quote also fits code outside this function",
+    "kind": "bug",
+    "bug_classes": [
+     "reentrancy"
+    ],
+    "said": "An attacker calls `withdraw` or `withdrawSafely` again before the balance changes, so the attacker takes the ETH of other users.",
+    "quotes": [
+     "        uint256 amount = balances[msg.sender];",
+     "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
+     "        require(ok, \"send failed\");",
+     "        balances[msg.sender] = 0;"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "other"
+    ],
+    "said": "`draw` pays only 0.1 ether and deletes all entries, so the other ticket ETH stays in the contract with no function that sends it.",
+    "quotes": [
+     "        delete players;",
+     "        payable(winner).transfer(0.1 ether);"
+    ]
+   },
+   {
+    "function": "Treasury.enter",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "        require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "        players.push(msg.sender);",
+     "delete players"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "quote verified",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "`enter` sets no limit and `delete players` clears every entry in one call, so enough entries exceed the gas limit forever.",
+    "quotes": [
+     "        require(msg.value == 0.1 ether, \"ticket is 0.1\");",
+     "        players.push(msg.sender);",
+     "delete players"
+    ]
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "bad_randomness"
+    ],
+    "said": "A block builder or the owner reads the block values, then chooses the block or adds entries, and thus influences who wins.",
+    "quotes": []
+   },
+   {
+    "function": "Treasury.draw",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "denial_of_service"
+    ],
+    "said": "A contract player that needs more gas never gets the prize; a later block can select another player, so we did not prove a permanent block.",
+    "quotes": []
+   },
+   {
+    "function": "Treasury.setFee",
+    "verdict": "no usable quote",
+    "kind": "bug",
+    "bug_classes": [
+     "access_control"
+    ],
+    "said": "Any caller can set `feeBps` to any value, but no code in this contract reads it, so we found no loss.",
+    "quotes": []
+   }
+  ],
+  "dropped": 0,
+  "input_tokens": 13758,
+  "output_tokens": 1008
+ }
+]
