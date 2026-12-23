@@ -4,6 +4,7 @@
   --paper: #f5f7fc;
   --marigold: #ffc83d;
   --vermilion: #e5391b;
+  --umber: #2b1d12;
   --mist: #c9d2ea;
   --ink-soft: color-mix(in srgb, var(--ink) 74%, var(--paper));
   --edge: color-mix(in srgb, var(--ink) 55%, var(--paper));
@@ -55,12 +56,15 @@ section[id] { scroll-margin-top: 24px; }
 .wordmark span { margin-left: 10px; font-weight: 400; letter-spacing: 0; color: var(--on-field); }
 
 /* Hero */
-.hero { background: var(--aegean); color: var(--paper); padding-bottom: clamp(56px, 7vw, 104px); }
-/* --art is the painting's width, --sky the round opening in its centre. Text is sized to the opening. */
-.ceiling { --art: 100vw; --sky: calc(var(--art) * 0.361); position: relative; height: calc(var(--art) * 0.5625); overflow: hidden; }
-.ceiling img { position: absolute; left: 50%; top: 0; width: var(--art); max-width: none; height: 100%; transform: translateX(-50%); }
+.hero { --on-field: color-mix(in srgb, var(--paper) 86%, var(--umber)); position: relative; background: var(--umber); color: var(--paper); padding-bottom: clamp(56px, 7vw, 104px); }
+.hero .nav { position: absolute; z-index: 2; inset: 0 0 auto; }
+/* --art is the painting's width, always enough to cover the screen; --sky is the round opening in its centre. Text is sized to the opening. */
+.ceiling { --art: max(100vw, 177.78svh); --sky: calc(var(--art) * 0.361); position: relative; height: max(100svh, calc(var(--sky) * 1.15)); overflow: hidden; }
+.ceiling img { position: absolute; left: 50%; top: 50%; width: var(--art); max-width: none; height: auto; transform: translate(-50%, -50%); }
+/* Shade behind the menu, so it reads on the pale stonework. */
+.ceiling::before { content: ''; position: absolute; z-index: 1; inset: 0 0 auto; height: 150px; background: linear-gradient(color-mix(in srgb, var(--umber) 88%, transparent), color-mix(in srgb, var(--umber) 70%, transparent) 45%, transparent); }
 /* Deepens the painted sky so white text stays readable. */
-.ceiling::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--sky); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--aegean); mix-blend-mode: multiply; opacity: 0.38; }
+.ceiling::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--sky); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: #000; opacity: 0.32; }
 .oculus { position: absolute; z-index: 1; left: 50%; top: 50%; width: calc(var(--sky) * 0.8); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: max(16px, calc(var(--sky) * 0.036)); text-align: center; }
 .oculus h1 { max-width: 4.6em; font-size: calc(var(--sky) * 0.147); letter-spacing: -0.045em; line-height: 0.95; }
 .oculus p { max-width: 34ch; font-size: clamp(16px, calc(var(--sky) * 0.0375), 24px); line-height: 1.4; text-wrap: balance; }
@@ -290,15 +294,14 @@ mark { background: var(--marigold); color: var(--ink); padding: 2px 4px; box-dec
   .report-source .code { height: 34vh; border-radius: 0; }
   html:has(.report-source) { scroll-padding-top: 38vh; }
 }
-@media (max-width: 1023px) and (orientation: portrait) {
-  .ceiling { --sky: calc(var(--art) * 0.557); height: calc(var(--art) * 1.7778); }
+@media (orientation: portrait) {
+  .ceiling { --art: max(100vw, 56.25svh); --sky: calc(var(--art) * 0.557); }
 }
 @media (max-width: 1023px) and (orientation: landscape) {
   .oculus p { display: none; }
 }
 @media (max-width: 700px) {
   .wordmark span { display: none; }
-  .ceiling { --art: 120vw; }
   .oculus p { display: none; }
   .sheet-claim, .sheet-matrix { padding: 16px; }
   .steps li { grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; }

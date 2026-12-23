@@ -153,7 +153,7 @@ export function Hero() {
       <SiteNav />
       <div className="ceiling">
         <picture>
-          <source media="(max-width: 1023px) and (orientation: portrait)" srcSet="ceiling-tall.webp" />
+          <source media="(orientation: portrait)" srcSet="ceiling-tall.webp" />
           <img src="ceiling.webp" width="1344" height="756" fetchPriority="high" alt="Painted ceiling: robed figures from Greek myth hunt beetles with magnifying glasses, a lantern, a net and a laptop." />
         </picture>
         <div className="oculus">
