@@ -22,7 +22,7 @@ from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
 from cassandra_audit.llm import Usage, complete, fence_untrusted
 from cassandra_audit.mcp_server.tools import directives
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report
-from cassandra_audit.solidity import contract_level, function_spans, numbered, split_source_lines
+from cassandra_audit.solidity import contract_level, function_spans, numbered, split_source_lines, strip_comments
 
 B = BugClass
 WORKERS: dict[str, list[BugClass]] = {
@@ -129,12 +129,12 @@ def proven(checks: list[Evidence], source: str) -> dict[str, list[Evidence]]:
     Shows the agent had that line, not that its reasoning about it is right.
     """
     text = split_source_lines(source)
-    squash = lambda s: "".join(s.split("//")[0].split())  # noqa: E731
+    squash = lambda s: "".join(strip_comments(s).split())  # noqa: E731
     good: dict[str, list[Evidence]] = {}
     failed = set()
     for name, lines in function_bodies(source):
         hits = [c for c in checks if c.function == name and c.line in lines
-                and squash(c.quote) and squash(c.quote) == squash(text[c.line - 1])]
+                and any(x.isalnum() or x == "_" for x in squash(c.quote)) and squash(c.quote) == squash(text[c.line - 1])]
         good.setdefault(name, []).extend(hits)
         if not hits:
             failed.add(name)
@@ -164,9 +164,13 @@ def static_analysis(state: State) -> dict:
     if not result["ok"]:
         raise RuntimeError(result["message"])
     alerts: dict[tuple, Finding] = {}
+    spans = list(function_spans(state["source"]))
     for f in result["findings"]:
         if f["impact"] in ("High", "Medium", "Low"):
             name = listed_name(f["function"], state["functions"])
+            if name not in state["functions"]:  # several contracts have it: the lines say which one
+                name = next((f"{b.contract}.{b.name}" for b in spans if b.name == name
+                             and any(b.first <= n <= b.last for n in f["lines"])), name)
             alert = alerts.setdefault((f["check"], name), Finding(
                 contract=name.rpartition(".")[0], function=name.rpartition(".")[2],
                 bug_class=DETECTORS.get(f["check"], B.OTHER), severity=f["impact"].lower(), source="slither",
@@ -238,7 +242,7 @@ def worker(state: WorkerInput) -> dict:
                 lines=[n for n in f.lines if 1 <= n <= total], bug_class=f.bug_class,
                 severity=f.severity, title=f.title, explanation=f.explanation, source=a.worker,
                 confidence=min(max(f.confidence, 0), 1))
-        for f in result.findings if f.bug_class in classes]
+        for f in result.findings]
     proof = proven(result.checks, state["source"])
     claims = {c.function for c in result.checks}
     unproven = [f for f in state["functions"] if f in claims and f not in proof]
@@ -267,9 +271,17 @@ def worker_failed(state: WorkerInput, error: NodeError) -> Command:
 
 def unreviewed(state: State) -> list[Finding]:
     """Everything the judge must rule on: agent findings, then Slither alerts no agent took up."""
-    taken = {(f.bug_class, f.contract, f.function) for f in state["raw"]}
-    ignored = [a for a in state["alerts"] if (a.bug_class, a.contract, a.function) not in taken]
-    return [f.model_copy(update={"status": "unreviewed"}) for f in [*state["raw"], *ignored]]
+    place = lambda f: (f.bug_class, f.contract, f.function)  # noqa: E731
+    own = lambda f: f.bug_class in WORKERS.get(f.source, BugClass)  # noqa: E731
+    found = [f for f in state["raw"] if own(f)]
+    # Outside its own classes an agent only adds what nobody else reported there.
+    for f in state["raw"]:
+        if not own(f) and place(f) not in map(place, found):
+            found.append(f)
+    # The same class in the same function can still be another bug, on other lines.
+    same = lambda a, f: place(a) == place(f) and (not a.lines or not f.lines or set(a.lines) & set(f.lines))  # noqa: E731
+    ignored = [a for a in state["alerts"] if not any(same(a, f) for f in found)]
+    return [f.model_copy(update={"status": "unreviewed"}) for f in [*found, *ignored]]
 
 
 def judge(state: State) -> dict:

@@ -402,3 +402,46 @@ def test_ignored_slither_alert_reaches_the_judge_and_notes_are_not_bugs(vault, m
     assert score([case], {"x": r})["findings_on_clean"] == 2
     monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Judgement,)))
     assert [f.status for f in graph.audit(vault).findings] == ["unreviewed"] * 3
+
+
+def test_text_after_slashes_in_a_string_is_compared():
+    source = 'contract C {\n function f() public {\n  uri = "https://a.example"; owner = msg.sender;\n }\n}'
+    check = lambda quote: graph.proven([graph.Evidence(function="C.f", line=3, quote=quote, why="")], source)  # noqa: E731
+    assert not check('uri = "https://b.example"; require(msg.sender == owner);')
+    assert check('uri = "https://a.example"; owner = msg.sender; // set')
+
+
+def test_punctuation_is_not_evidence():
+    source = "contract C {\n function f() public {\n  g(\n   a\n  );\n }\n}"
+    assert not graph.proven([graph.Evidence(function="C.f", line=5, quote=");", why="")], source)
+
+
+def found(source, bug_class, lines, contract="C"):
+    return Finding(contract=contract, function="f", lines=lines, bug_class=bug_class, severity="high", title="t",
+                   explanation="e", source=source, confidence=1)
+
+
+def test_an_alert_on_other_lines_still_reaches_the_judge():
+    calls = lambda s, n: found(s, "unchecked_low_level_calls", n)  # noqa: E731
+    listed = graph.unreviewed({"raw": [calls("calls_and_dos", [5])],
+                               "alerts": [calls("slither", [40]), calls("slither", [5, 6])]})
+    assert [f.lines for f in listed] == [[5], [40]]
+
+
+def test_a_finding_outside_the_agents_classes_is_kept_once():
+    listed = graph.unreviewed({"alerts": [], "raw": [
+        found("reentrancy", "access_control", [3]), found("arithmetic", "access_control", [3]),
+        found("reentrancy", "arithmetic", [7]), found("arithmetic", "arithmetic", [8])]})
+    assert [(f.source, f.bug_class) for f in listed] == [("arithmetic", "arithmetic"), ("reentrancy", "access_control")]
+
+
+def test_alerts_in_two_contracts_stay_apart(monkeypatch):
+    source = "contract A {\n function pay() public { x = 1; }\n}\ncontract B {\n function pay() public { x = 1; }\n}"
+
+    async def slither(path):
+        return {"ok": True, "findings": [{"check": "unchecked-send", "impact": "Medium", "confidence": "Medium",
+                                          "function": "pay", "lines": [n]} for n in (2, 5)]}
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    alerts = graph.static_analysis({"path": "x.sol", "source": source, "functions": graph.list_functions(source)})["alerts"]
+    assert [(a.contract, a.lines) for a in alerts] == [("A", [2]), ("B", [5])]
