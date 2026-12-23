@@ -30,7 +30,10 @@ def judge(function, *quotes, lines=(), source=SOURCE):
     ("setFee", "newFee", [], V.NO_QUOTE),
     ("onlyOwner", "_;", [], V.NO_QUOTE),
     ("sweep", "owner = next;", [], V.NO_FUNCTION),
-    ("feeBps", "", [], V.NO_QUOTE),  # the getter of a public variable
+    ("Treasury.feeBps()", "", [], V.NO_QUOTE),  # the getter of a public variable
+    ("Payable Constructor", "owner = msg.sender;", [], V.VERIFIED),
+    ("`Treasury` constructor", "owner = msg.sender;", [], V.VERIFIED),
+    ("the `withdraw` function", "uint256 amount = balances[msg.sender];", [], V.VERIFIED),
     # `require(ok, "send failed");` is in withdraw (27) and in withdrawSafely (34)
     ("withdraw", 'require(ok, "send failed");', [], V.NOT_SPECIFIC),
     ("withdraw", 'require(ok, "send failed");', [27], V.VERIFIED),

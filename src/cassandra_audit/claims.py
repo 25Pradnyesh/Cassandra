@@ -89,6 +89,15 @@ def extract(report: str) -> tuple[list[Claim], Usage]:
     return result.claims, usage
 
 
+def _name(raw: str) -> str:
+    """Reports write `Vault fallback`, `Payable fallback`, `Constructor` or `Vault::f(uint256)`."""
+    words = [w for w in re.findall(r"[\w$*]+", raw.split("(")[0])
+             if w.lower() not in ("payable", "function", "modifier", "the", "default")]
+    if words and words[-1].lower() in ("constructor", "fallback", "receive"):
+        words[-1] = words[-1].lower()
+    return ".".join(words)
+
+
 def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], span: range) -> Verdict:
     parts = [p for p in re.split(r"\.\.\.|…", squash(quote)) if p]  # reports shorten code with dots
     if sum(map(len, parts)) < MIN_QUOTE or re.fullmatch(r"[\w$]*", "".join(parts)):
@@ -119,12 +128,12 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
             continue
         quotes = [q for q in claim.quotes if "".join(q.split()) in said_text]
         for raw in dict.fromkeys(claim.functions):
-            name = raw.split("(")[0].replace("::", ".").strip(" `")
+            name = _name(raw)
             targets = [f for f in result.functions if name in ("*", f) or f.endswith(f".{name}")
                        or f.startswith(f"{name}.")]
             for function in targets or [name]:
                 # Public variables have getters and imported functions have callers: real names, but no body here.
-                known = targets or re.search(rf"(?<![\w$]){re.escape(name)}(?![\w$])", strip_comments(source))
+                known = targets or re.search(rf"(?<![\w$]){re.escape(name.rpartition('.')[2])}(?![\w$])", strip_comments(source))
                 verdicts = [Verdict.NO_QUOTE if known else Verdict.NO_FUNCTION]
                 for owner, span, body in bodies:
                     if owner == function:
