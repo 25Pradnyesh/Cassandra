@@ -228,3 +228,12 @@ def test_forge_confirms_only_a_working_exploit():
     assert not blocked["ok"] and "ffi" in blocked["stdout"].lower(), blocked
     for name in ("test_nothing", "test_dra"):  # forge exits 0 here although nothing ran
         assert tools.forge_test(name, workspace=exploit)["error"] == "test_not_run"
+
+
+def test_a_comment_cannot_silence_slither(tmp_path):
+    source = tmp_path / "A.sol"
+    source.write_bytes(b"pragma solidity ^0.8.0;\r\n//slither-disable-next-line all\r\ncontract A {}\r\n")
+    project = tmp_path / "staged"
+    tools._stage_slither(tmp_path, source, project)
+    staged = (project / "A.sol").read_bytes()
+    assert b"slither-disable" not in staged and staged.count(b"\n") == 3

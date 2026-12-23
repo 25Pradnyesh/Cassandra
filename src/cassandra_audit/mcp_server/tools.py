@@ -376,7 +376,8 @@ def _stage_slither(root: Path, file: Path, project: Path) -> list[str]:
         data = source.read_bytes()
         target = project / source.relative_to(root)
         target.parent.mkdir(parents=True, exist_ok=True)
-        target.write_bytes(data)
+        # A comment in the audited file must not switch detectors off.
+        target.write_bytes(data.replace(b"slither-disable", b"slither-ignored"))
         for kind, value in directives(data.decode("utf-8")):
             if kind == "pragma":
                 specs.append(value)
