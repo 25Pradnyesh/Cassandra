@@ -207,6 +207,18 @@ rag = [
     { name = "rank-bm25" },
     { name = "sentence-transformers" },
 ]
+web = [
+    { name = "langgraph" },
+    { name = "mcp" },
+    { name = "pypdf" },
+    { name = "qdrant-client" },
+    { name = "rank-bm25" },
+    { name = "sentence-transformers" },
+    { name = "slither-analyzer" },
+    { name = "solc-select" },
+    { name = "starlette" },
+    { name = "uvicorn" },
+]
 
 [package.dev-dependencies]
 dev = [
@@ -215,6 +227,7 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "cassandra-audit", extras = ["agents"], marker = "extra == 'web'" },
     { name = "cassandra-audit", extras = ["mcp", "rag"], marker = "extra == 'agents'" },
     { name = "langgraph", marker = "extra == 'agents'" },
     { name = "mcp", marker = "extra == 'mcp'" },
@@ -227,9 +240,11 @@ requires-dist = [
     { name = "slither-analyzer", marker = "extra == 'mcp'" },
     { name = "solc-select", marker = "extra == 'evals'" },
     { name = "solc-select", marker = "extra == 'mcp'" },
+    { name = "starlette", marker = "extra == 'web'" },
+    { name = "uvicorn", marker = "extra == 'web'" },
     { name = "wandb", marker = "extra == 'evals'" },
 ]
-provides-extras = ["evals", "mcp", "rag", "agents"]
+provides-extras = ["evals", "mcp", "rag", "web", "agents"]
 
 [package.metadata.requires-dev]
 dev = [{ name = "pytest" }]
