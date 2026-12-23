@@ -31,7 +31,18 @@ WORKERS: dict[str, list[BugClass]] = {
     "arithmetic": [B.ARITHMETIC, B.SHORT_ADDRESSES],
     "calls_and_dos": [B.UNCHECKED_CALLS, B.DENIAL_OF_SERVICE],
     "manipulation": [B.PRICE_ORACLE, B.FRONT_RUNNING, B.BAD_RANDOMNESS, B.TIME_MANIPULATION],
+    "accounting": [B.ACCOUNTING],
 }
+# The other class names explain themselves.
+METHOD = {"accounting": (
+    "`accounting` means the contract's own money rules are wrong, with every call succeeding and every caller "
+    "allowed. List what value comes in, where it is recorded and every way it goes out. Follow the amounts "
+    "through each function and through sequences of calls by several users. Report it if value can stay in the "
+    "contract that nobody can take out, if someone can get more or less than the contract's rules owe them, or "
+    "if a stored balance, share, total or fee stops agreeing with the money it stands for. No attacker is needed: "
+    "ordinary use that loses money counts. A bug that belongs to "
+    "another class, such as reentrancy, a missing permission check, overflow or an ignored return value, is not "
+    "yours.\n")}
 PROOF_RULE = (
     "In `checks` add one entry per function you really analysed: `line` and `quote` are one "
     "complete line copied exactly from inside its body, the one that decides your verdict (if the "
@@ -209,6 +220,7 @@ def worker(state: WorkerInput) -> dict:
     classes = WORKERS[a.worker]
     prompt = (
         f"You are a smart contract auditor who only looks for: {', '.join(classes)}.\n"
+        + METHOD.get(a.worker, "") +
         f"Planner focus: {a.focus} Look first at: {a.look_first}\n"
         f"Check each of these functions and modifiers: {state['functions']}\n"
         "Report a bug only if you can name the attacker's steps and the harm. No style remarks. "

@@ -16,6 +16,7 @@ class BugClass(StrEnum):
     TIME_MANIPULATION = "time_manipulation"
     SHORT_ADDRESSES = "short_addresses"
     PRICE_ORACLE = "price_oracle"
+    ACCOUNTING = "accounting"  # the contract's own money rules are wrong
     OTHER = "other"
 
 

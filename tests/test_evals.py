@@ -146,7 +146,7 @@ def test_slither_selects_compiler_using_solidity_pragma(tmp_path, monkeypatch, p
 def test_contract_wide_slither_result_is_not_a_location():
     f = _finding({"check": "locked-ether", "impact": "Medium", "confidence": "High", "description": "",
                   "elements": [{"type": "contract", "name": "A", "source_mapping": {"lines": [2, 3, 4]}}]})
-    assert f.lines == [2] and f.bug_class == B.OTHER
+    assert f.lines == [2] and f.bug_class == B.ACCOUNTING
 
 
 @pytest.mark.live  # may download a compiler

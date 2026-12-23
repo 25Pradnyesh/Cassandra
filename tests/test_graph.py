@@ -79,7 +79,7 @@ def test_clean_run(vault):
     assert unchecked(r) == {"contract-level code"}
     assert {c.surface for c in r.coverage} == (set(graph.BugClass) - {"other"}) | {"contract-level code"}
     assert [f.lines for f in r.findings] == [[9], [9]]  # out-of-range line and off-topic workers dropped
-    assert r.input_tokens == 7
+    assert r.input_tokens == 8
 
 
 def test_one_failure_is_retried(vault):

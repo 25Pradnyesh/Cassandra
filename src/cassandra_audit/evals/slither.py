@@ -42,6 +42,8 @@ DETECTORS: dict[str, BugClass] = {
     "gelato-unprotected-randomness": B.BAD_RANDOMNESS,
     "weak-prng": B.BAD_RANDOMNESS,
     "timestamp": B.TIME_MANIPULATION,
+    "locked-ether": B.ACCOUNTING,  # these two were OTHER before the class existed, 2026-12-23
+    "divide-before-multiply": B.ACCOUNTING,
     "chainlink-feed-registry": B.PRICE_ORACLE,
     "chronicle-unchecked-price": B.PRICE_ORACLE,
     "pyth-deprecated-functions": B.PRICE_ORACLE,
