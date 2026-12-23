@@ -9,7 +9,7 @@
 
 ## 1. Summary
 
-Cassandra is an open-source AI auditor for Solidity smart contracts. Five specialist agents look for
+Cassandra is an open-source AI auditor for Solidity smart contracts. Six specialist agents look for
 different kinds of bugs in parallel, a judge tries to refute what they find, and the report says three
 things most tools blur together: what was found, what was checked, and what was **not** checked.
 
@@ -49,7 +49,7 @@ silently removed from the input, agents still reported those functions as checke
 - Whole-project audits, proxies, or cross-contract reasoning over imported files.
 - Languages other than Solidity.
 - Accounts, payments, hosting other people's code, or scanning live on-chain addresses.
-- Attacking anything: exploits run only in a local sandbox against the supplied source.
+- Attacking anything: exploits run only on this computer against the supplied source.
 
 ## 4. Users
 
@@ -85,7 +85,8 @@ flowchart LR
   C --> W3[Arithmetic]
   C --> W4[Calls and DoS]
   C --> W5[Manipulation]
-  W1 & W2 & W3 & W4 & W5 --> P[Quote check in plain code]
+  C --> W6[Money logic]
+  W1 & W2 & W3 & W4 & W5 & W6 --> P[Quote check in plain code]
   P --> J[Judge]
   J --> X[Exploit writer + Foundry, planned]
   X --> R[Look up similar past bugs]
@@ -97,7 +98,7 @@ Retrieval adds context to the report. It does not feed the agents today, so it c
 | Part | Technology | Why this one | Status |
 |---|---|---|---|
 | Orchestration | LangGraph (parallel `Send`, retries, error handlers) | Failure routes are part of the graph | Built |
-| Tools | MCP server, 7 allowlisted tools in a process sandbox | Same tools work from any MCP client | Built |
+| Tools | MCP server, 7 allowlisted tools on a staged copy | Same tools work from any MCP client | Built |
 | Hints | Slither | Free, deterministic, a fair baseline | Built |
 | Evidence check | Own Solidity scanner + exact quote match | Catches invented checks; does not prove the whole body was read (9.3) | Built |
 | Retrieval | bge-small + BM25 + reciprocal rank fusion, Qdrant | Best MRR of the four modes we measured | Built |
@@ -128,7 +129,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
 | E1 | Accept one `.sol` file; list every function and modifier | M | Built |
-| E2 | Run five bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
+| E2 | Run six bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
 | E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Built: listed as not proven |
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
 | E4 | Accept a "checked" claim only with a verified quote | M | Built |
@@ -174,7 +175,8 @@ Priority: **M** must for v1, **S** should, **C** could.
 | V9 | Recall with and without retrieval feeding the agents | C | Later |
 | V10 | Exploit writer: confirmed rate on labelled bugs, and false confirmations on clean contracts | M | Postponed |
 | V11 | Claim checker on ordinary AI audits, some written from damaged code | M | Done: 61 of 61 seen functions proven when the prompt asks for a quote, 0 of 61 when it does not, 0 of 20 removed ones |
-| V11 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
+| V12 | Money logic agent: bugs found and clean twins flagged on a sealed set of 10 pairs its author never read, plus a check that the older sets did not get worse | M | Set ready, run pending |
+| V13 | Commit raw reports with model name, effort and commit, so tables can be re-scored without model calls. Model output varies between runs; say how many runs were made | M | Built |
 
 ## 8. Non-functional requirements
 
@@ -191,7 +193,8 @@ Priority: **M** must for v1, **S** should, **C** could.
 ### Security and privacy
 - Source reaches the model as fenced, untrusted text. The model has no shell, browser or network tools.
 - Compilers and Foundry run on a staged copy, with a clean environment, time and output limits,
-  and shell access (`ffi`) forced off even if the project asks for it.
+  and shell access (`ffi`) forced off even if the project asks for it. The network is **not** blocked: a hostile
+  Foundry test can still reach it, so this must be closed before the exploit writer is connected.
 - The API binds to `127.0.0.1`, checks the `Host` and `Origin` headers, limits file size and runs one audit at a time.
 - Contract source is sent to the model provider behind the Codex login. The UI must say so before a run.
 

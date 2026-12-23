@@ -1,7 +1,7 @@
 # Cassandra
 
 **AI audits you can check.** Cassandra is an open-source AI auditor for Solidity smart contracts.
-Five specialist agents look for bugs in parallel, a judge tries to refute them, and the report states
+Six specialist agents look for bugs in parallel, a judge tries to refute them, and the report states
 what was found, what was checked, and what was **not** checked.
 
 An agent cannot just say "I checked this function". It must quote a real line from inside it, and
@@ -16,7 +16,8 @@ Not related to the Apache Cassandra database.
 
 ## Example
 
-`examples/Treasury.sol` is vulnerable on purpose. These are two real runs, saved in `web/public/samples/`:
+`examples/Treasury.sol` is vulnerable on purpose. These are two real runs, made
+before the sixth agent (money logic) was added and saved in `web/public/samples/`:
 
 | | All agents working | Access-control agent broken on purpose |
 |---|---|---|
@@ -30,7 +31,7 @@ Not related to the Apache Cassandra database.
 
 ```mermaid
 flowchart LR
-  A[Contract] --> B[Slither over MCP] --> C[Planner] --> D[5 agents in parallel]
+  A[Contract] --> B[Slither over MCP] --> C[Planner] --> D[6 agents in parallel]
   D --> E[Quote check in plain code] --> F[Judge] --> G[Similar past bugs] --> H[Report]
 ```
 
@@ -68,6 +69,9 @@ One run per contract, 24 contracts picked by hash before any run. **This does no
 
 An older version found 12 of 17 and 8 of 8 bugs on two sets that were later used for tuning. Those tables, and the
 drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/README.md).
+
+Every score above was made before the sixth agent, for money logic bugs, was added on 23 December. It is not measured
+yet. Slither alone finds 1 of the 10 money logic bugs in the new sealed set (`logic`) and flags 7 of its 10 clean twins.
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 

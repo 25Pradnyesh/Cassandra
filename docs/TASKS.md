@@ -11,12 +11,12 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
-| 14 | Pick from the [design proposal](proposals/report-and-check-page.md): report page and "Check another audit" page | W2, W7 | Owner | Three decisions at the end of the proposal, on their laptop |
-| 7 | Build the approved front end, with the new scores | W1-W7 | Claude, from Gemini's proposal | After 14 |
-| 17 | API route for the claim checker, with line numbers for highlighting | W7 | Codex | After 14 |
-| 11 | Two-minute demo video | Plan | Gemini writes the script, Claude records | After 7 |
-| 12 | Make the repository public | Plan | Owner decides, Claude does it | MIT licence is in place |
-| 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | On their laptop. Scripts are ready but untested on a GPU |
+| 14 | Design resources for the website | W1-W7 | Owner | Front end on hold until they arrive |
+| 7 | Build the whole front end: the ten changes in the sheet, the "Check another audit" page, the new scores, the money logic class | W1-W7 | Claude, with Gemini's [design](proposals/report-and-check-page.md) and the [15 problems found](proposals/web-problems.md) | Approved on 23 Dec, after 14 |
+| 18 | Measure the money logic agent on the sealed set, then check the older sets for new false alarms | V12 | Claude | Waits for the Codex limit |
+| 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) is ready; after 7 |
+| 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
+| 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | The script would not have trained at all; fixed on 23 Dec, still untested on a GPU |
 
 ## Done
 
@@ -33,6 +33,10 @@ Updated 2026-12-23, evening. Target: version 1 on 31 December.
 | 15 | Claim checker on a real tool's report | E10 | Claude | Pashov's auditor, one contract. Three functions proven, two findings without code; three faults found in our checker and fixed |
 | 13 | Claim checker | E10, V11 | Claude | 61 of 61 seen functions proven with one extra sentence in the prompt, 0 of 61 without |
 | 7a | Home page: painted ceiling | W1 | Gemini painted, Claude built | Approved direction, live in `web/` |
+| 17 | Server route for the claim checker, with the exact lines a quote matches | W7 | Claude, after Codex hit its limit | `POST /api/claims` |
+| 19 | Agent for money logic bugs | E2 | Claude | Built, see 18 |
+| 20 | Engine review: 8 faults proven | E4, E10 | Claude helper found, Claude fixed 7 | The last one is in the exploit writer, see 10 |
+| 21 | Check before going public | Plan | Claude helper | No secrets in the history |
 
 **Postponed by the owner until after version 1:** 10, the exploit writer (E8, V10).
 
