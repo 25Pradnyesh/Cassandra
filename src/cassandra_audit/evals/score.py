@@ -30,8 +30,8 @@ def located(finding: Finding, gold: Gold, spans: list[tuple[str, str, int, int]]
 
 
 def active(report: Report) -> list[Finding]:
-    """A crashed audit delivered nothing, whatever it had found before."""
-    return [] if report.error else [f for f in report.findings if f.status != "rejected"]
+    """What the report calls a bug. A crashed audit delivered nothing, whatever it had found before."""
+    return [] if report.error else [f for f in report.findings if f.status not in ("rejected", "note")]
 
 
 def matches(case: Case, finding: Finding, spans: list) -> bool:

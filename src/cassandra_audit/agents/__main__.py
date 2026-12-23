@@ -22,18 +22,19 @@ report = audit(args.path, chaos)
 if args.json:
     print(report.model_dump_json(indent=2))
 else:
-    kept = [f for f in report.findings if f.status != "rejected"]
-    print(f"{report.target}: {len(kept)} findings, {len(report.findings) - len(kept)} rejected, "
+    kept = [f for f in report.findings if f.status not in ("rejected", "note")]
+    notes = sum(f.status == "note" for f in report.findings)
+    print(f"{report.target}: {len(kept)} findings, {notes} notes, {len(report.findings) - len(kept) - notes} rejected, "
           f"{report.seconds:.0f}s, {report.input_tokens}+{report.output_tokens} tokens\n")
     for f in kept:
         print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
               f"lines {f.lines}: {f.title}")
         print(f"    similar: {', '.join(f.references) or 'none'}")
     for f in report.findings:
-        if f.status == "rejected":
+        if f.status in ("note", "rejected"):
             title = " ".join(f.title.splitlines())
             reason = " ".join(f.explanation.rpartition("\nJudge: ")[2].splitlines())
-            print(f"[REJECTED] {title}: {reason}")
+            print(f"[{f.status.upper()}] {title}: {reason}")
     print("\nCoverage")
     for c in report.coverage:
         state = "checked, quote verified" if c.checked else "NOT PROVEN" if c.claimed else "NOT CHECKED"

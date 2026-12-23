@@ -95,9 +95,11 @@ def test_dead_worker_is_reported_and_others_finish(vault):
 
 
 def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
-    v = lambda i, d: graph.Verdict(index=i, keep=True, duplicate_of=d, reason="same")  # noqa: E731
+    v = lambda i, d: graph.Verdict(index=i, ruling="bug", duplicate_of=d, reason="same")  # noqa: E731
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, None), v(1, 0)]))
-    assert [f.status for f in graph.audit(vault).findings] == ["unconfirmed", "rejected"]
+    found = graph.audit(vault).findings
+    assert [f.status for f in found] == ["unconfirmed", "rejected"]
+    assert 'Same root cause as "t"' in found[1].explanation
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, None)]))  # judge skipped one
     assert [f.status for f in graph.audit(vault).findings] == ["unconfirmed", "unreviewed"]
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, 1), v(1, 0)]))  # circular
@@ -269,7 +271,7 @@ def test_untrusted_prompts_fence_source_and_findings(tmp_path, monkeypatch):
     finding = Finding(contract="C", function="f", bug_class="other", severity="low", title=claim,
                       explanation=claim, source="test", confidence=1)
     state = {"source": source, "functions": [], "hints": "", "assignment": graph.full_scan("arithmetic"),
-             "chaos": {}, "raw": [finding]}
+             "chaos": {}, "raw": [finding], "alerts": []}
     graph.planner(state)
     graph.worker(state)
     graph.judge(state)
@@ -338,3 +340,23 @@ def test_solidity_numbering_and_proof_keep_non_newline_characters(tmp_path, monk
 
     monkeypatch.setattr(eval_judge, "complete", complete)
     eval_judge.ask(Case(id="test", path=path, gold=[]), "other", "f", [4], "test")
+
+
+def test_ignored_slither_alert_reaches_the_judge_and_notes_are_not_bugs(vault, monkeypatch):
+    async def slither(path):
+        alert = {"check": "timestamp", "impact": "Low", "confidence": "Medium", "function": "deposit", "lines": [7]}
+        taken = {"check": "reentrancy-eth", "impact": "High", "confidence": "Medium", "function": "withdraw", "lines": [9]}
+        return {"ok": True, "findings": [alert, alert, taken, {**alert, "impact": "Informational"}]}
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    v = lambda i, r, d=None: graph.Verdict(index=i, ruling=r, duplicate_of=d, reason="why")  # noqa: E731
+    monkeypatch.setattr(graph, "complete", fake_llm([v(0, "bug", 1), v(1, "note"), v(2, "bug")]))
+    r = graph.audit(vault)
+    assert [(f.source, f.status) for f in r.findings] == [
+        ("reentrancy", "unconfirmed"), ("reentrancy", "note"), ("slither", "unconfirmed")]
+    assert r.findings[2].bug_class == "time_manipulation" and r.findings[2].function == "deposit"
+    assert r.findings[2].explanation.endswith("Judge: why")
+    case = Case(id="x", path=vault, gold=[])
+    assert score([case], {"x": r})["findings_on_clean"] == 2
+    monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Judgement,)))
+    assert [f.status for f in graph.audit(vault).findings] == ["unreviewed"] * 3
