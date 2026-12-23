@@ -151,15 +151,22 @@ export function Hero() {
   return (
     <header className="hero">
       <SiteNav />
-      <div className="wrap">
-        <h1>AI audits you can check.</h1>
-        <div className="hero-intro">
-          <p>
-            Cassandra audits Solidity contracts. To say it checked a function, an agent must quote a line from it, and
-            plain code compares that quote with your file. What was not checked is in the report too.
-          </p>
+      <div className="ceiling">
+        <picture>
+          <source media="(max-width: 1023px) and (orientation: portrait)" srcSet="ceiling-tall.webp" />
+          <img src="ceiling.webp" width="1344" height="756" fetchPriority="high" alt="Painted ceiling: robed figures from Greek myth hunt beetles with magnifying glasses, a lantern, a net and a laptop." />
+        </picture>
+        <div className="oculus">
+          <h1>AI audits you can check.</h1>
+          <p>Cassandra hunts bugs in Solidity contracts and quotes the line behind every check.</p>
           <a className="button" href={broken ? '#/report/broken' : '#/report'}>Open the full report</a>
         </div>
+      </div>
+      <div className="wrap">
+        <p className="hero-intro">
+          To say it checked a function, an agent must quote a line from it, and plain code compares that quote with your
+          file. What was not checked is in the report too.
+        </p>
 
         <div className="bench" ref={box}>
           <div className="sheet sheet-claim" ref={claim} aria-live="polite">

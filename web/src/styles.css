@@ -56,9 +56,15 @@ section[id] { scroll-margin-top: 24px; }
 
 /* Hero */
 .hero { background: var(--aegean); color: var(--paper); padding-bottom: clamp(56px, 7vw, 104px); }
-.hero h1 { font-size: clamp(50px, 7.6vw, 114px); letter-spacing: -0.05em; line-height: 0.95; margin-top: clamp(16px, 2.6vw, 40px); }
-.hero-intro { display: flex; justify-content: space-between; align-items: end; gap: 24px 48px; margin: clamp(20px, 2vw, 30px) 0 clamp(28px, 3vw, 44px); }
-.hero-intro p { max-width: 66ch; font-size: clamp(17px, 1.35vw, 19px); }
+/* --art is the painting's width, --sky the round opening in its centre. Text is sized to the opening. */
+.ceiling { --art: 100vw; --sky: calc(var(--art) * 0.361); position: relative; height: calc(var(--art) * 0.5625); overflow: hidden; }
+.ceiling img { position: absolute; left: 50%; top: 0; width: var(--art); max-width: none; height: 100%; transform: translateX(-50%); }
+/* Deepens the painted sky so white text stays readable. */
+.ceiling::after { content: ''; position: absolute; left: 50%; top: 50%; width: var(--sky); aspect-ratio: 1; transform: translate(-50%, -50%); border-radius: 50%; background: var(--aegean); mix-blend-mode: multiply; opacity: 0.38; }
+.oculus { position: absolute; z-index: 1; left: 50%; top: 50%; width: calc(var(--sky) * 0.8); transform: translate(-50%, -50%); display: grid; justify-items: center; gap: max(16px, calc(var(--sky) * 0.036)); text-align: center; }
+.oculus h1 { max-width: 4.6em; font-size: calc(var(--sky) * 0.147); letter-spacing: -0.045em; line-height: 0.95; }
+.oculus p { max-width: 34ch; font-size: clamp(16px, calc(var(--sky) * 0.0375), 24px); line-height: 1.4; text-wrap: balance; }
+.hero-intro { max-width: 66ch; font-size: clamp(17px, 1.35vw, 19px); margin: clamp(36px, 4vw, 64px) 0 clamp(28px, 3vw, 44px); }
 .bench { position: relative; display: grid; grid-template: auto 1fr / minmax(0, 500px) minmax(0, 1fr); column-gap: clamp(56px, 7vw, 104px); }
 .bench-code { grid-area: 1 / 2 / 3 / 3; }
 .bench-code .code { height: 100%; min-height: 692px; }
@@ -284,10 +290,16 @@ mark { background: var(--marigold); color: var(--ink); padding: 2px 4px; box-dec
   .report-source .code { height: 34vh; border-radius: 0; }
   html:has(.report-source) { scroll-padding-top: 38vh; }
 }
+@media (max-width: 1023px) and (orientation: portrait) {
+  .ceiling { --sky: calc(var(--art) * 0.557); height: calc(var(--art) * 1.7778); }
+}
+@media (max-width: 1023px) and (orientation: landscape) {
+  .oculus p { display: none; }
+}
 @media (max-width: 700px) {
   .wordmark span { display: none; }
-  .hero-intro { display: block; }
-  .hero-intro .button { margin-top: 18px; }
+  .ceiling { --art: 120vw; }
+  .oculus p { display: none; }
   .sheet-claim, .sheet-matrix { padding: 16px; }
   .steps li { grid-template-columns: 56px minmax(0, 1fr); column-gap: 20px; }
   .tally { grid-template-columns: minmax(0, 1fr); }

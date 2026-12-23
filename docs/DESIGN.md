@@ -11,15 +11,22 @@ Reference sites were opened on 2026-12-23 for principles only. No layouts, asset
 | Motion | Code and install command as interface, one yellow action | One loud accent, used rarely |
 | React Bits | Editor window with live presets | Let visitors change something real |
 
+## Hero: the painted ceiling
+Chosen by the owner on 2026-12-23. Cassandra is a figure from Greek myth, so the home page opens on a Baroque ceiling
+where robed figures hunt beetles (bugs) with magnifying glasses, a lantern, a net, a jar and a laptop. The headline sits
+in the open sky at the centre. The owner's reference was a video studio's site with camera crews; ours is an original
+painting made with Gemini's image generator, not a copy. Two files: `web/public/ceiling.webp` (wide) and
+`ceiling-tall.webp` (upright phones and tablets). The interactive demo comes straight after it.
+
 ## Idea: the thread
 Cassandra's claim is tied to a line of code. A marigold highlighter runs over the exact quoted line and
 a thin thread connects it to the claim. When an agent breaks, the thread lets go and the cell turns to
-hatching. That is the only signature effect.
+hatching. That is the only animated signature effect.
 
 ## Tokens
 | Token | Value | Use |
 |---|---|---|
-| aegean | `#1437D6` | Hero and section field |
+| aegean | `#1437D6` | Section field, tint of the painted sky |
 | ink | `#0A0F24` | Text, code window, footer |
 | paper | `#F5F7FC` | Reading sections |
 | marigold | `#FFC83D` | Verified line. Nothing else |
