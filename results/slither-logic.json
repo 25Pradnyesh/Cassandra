@@ -1,0 +1,2302 @@
+{
+ "auditor": "slither",
+ "split": "logic",
+ "model": "slither 0.11.6",
+ "git_commit": "ec372719f9459d3d7a0ed2c33c7444d117b883a4",
+ "uncommitted_changes": false,
+ "dataset_commit": "230e649123477eff332742a59a1c7cc6dc286cab",
+ "date": "2026-12-23T14:10:00+00:00",
+ "jobs": 4,
+ "scores": {
+  "cases": 20,
+  "buggy": 10,
+  "clean": 10,
+  "recall_class": 0.1,
+  "recall_class_ci95": [
+   0.018,
+   0.404
+  ],
+  "recall_located": 0.1,
+  "recall_located_ci95": [
+   0.018,
+   0.404
+  ],
+  "per_class": {
+   "accounting": {
+    "n": 10,
+    "class": 1,
+    "located": 1,
+    "recall_class": 0.1,
+    "recall_located": 0.1
+   }
+  },
+  "clean_audited": 10,
+  "clean_flagged": 7,
+  "false_positive_rate": 0.7,
+  "false_positive_rate_ci95": [
+   0.397,
+   0.892
+  ],
+  "findings": 16,
+  "findings_matching_label": 1,
+  "findings_unlabelled": 6,
+  "findings_on_clean": 9,
+  "precision_range": [
+   0.062,
+   0.438
+  ],
+  "uncovered_share": 1.0,
+  "errors": 0,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "seconds_mean": 2.06,
+  "seconds_p95": 3.07
+ },
+ "reports": {
+  "070c6792ca": {
+   "target": "070c6792ca",
+   "findings": [
+    {
+     "contract": "PrintShop",
+     "function": "restock",
+     "lines": [
+      43
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "PrintShop.restock(uint256) (contract.sol#41-44) should emit an event for: \n\t- stock += count (contract.sol#43) \n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 3.0711639000001014,
+   "error": ""
+  },
+  "0e52aabce0": {
+   "target": "0e52aabce0",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 3.0705417999997735,
+   "error": ""
+  },
+  "25ac84b642": {
+   "target": "25ac84b642",
+   "findings": [
+    {
+     "contract": "BoxOffice",
+     "function": "setPrice",
+     "lines": [
+      28
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "BoxOffice.setPrice(uint256) (contract.sol#26-29) should emit an event for: \n\t- price = newPrice (contract.sol#28) \n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "BoxOffice",
+     "function": "refund",
+     "lines": [
+      47,
+      49
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-events",
+     "explanation": "Reentrancy in BoxOffice.refund() (contract.sol#40-50):\n\tExternal calls:\n\t- (ok,None) = msg.sender.call{value: amount}() (contract.sol#47)\n\tEvent emitted after the call(s):\n\t- Returned(msg.sender,quantity,amount) (contract.sol#49)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 3.0668815999997605,
+   "error": ""
+  },
+  "2b3c638a5c": {
+   "target": "2b3c638a5c",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 3.0767727000020386,
+   "error": ""
+  },
+  "2d4a139440": {
+   "target": "2d4a139440",
+   "findings": [
+    {
+     "contract": "TeamGrants",
+     "function": "create",
+     "lines": [
+      25
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "TeamGrants.create(address,uint256) (contract.sol#22-28) uses a dangerous strict equality:\n\t- require(bool,string)(grants[member].total == 0,exists) (contract.sol#25)\n",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "TeamGrants",
+     "function": "claim",
+     "lines": [
+      47,
+      49
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-events",
+     "explanation": "Reentrancy in TeamGrants.claim() (contract.sol#42-50):\n\tExternal calls:\n\t- (ok,None) = msg.sender.call{value: amount}() (contract.sol#47)\n\tEvent emitted after the call(s):\n\t- Claimed(msg.sender,amount) (contract.sol#49)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.7734725000009348,
+   "error": ""
+  },
+  "36df1b9ca0": {
+   "target": "36df1b9ca0",
+   "findings": [
+    {
+     "contract": "SeasonPool",
+     "function": "claim",
+     "lines": [
+      49,
+      51
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-events",
+     "explanation": "Reentrancy in SeasonPool.claim() (contract.sol#42-52):\n\tExternal calls:\n\t- (ok,None) = msg.sender.call{value: amount}() (contract.sol#49)\n\tEvent emitted after the call(s):\n\t- Paid(msg.sender,amount) (contract.sol#51)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.770470800001931,
+   "error": ""
+  },
+  "3a16b6024d": {
+   "target": "3a16b6024d",
+   "findings": [
+    {
+     "contract": "ArcadeCredits",
+     "function": "_send",
+     "lines": [
+      64
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "ArcadeCredits._send(address,uint256) (contract.sol#63-66) sends eth to arbitrary user\n\tDangerous calls:\n\t- (sent,None) = to.call{value: value}() (contract.sol#64)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "ArcadeCredits",
+     "function": "buy",
+     "lines": [
+      37
+     ],
+     "bug_class": "accounting",
+     "severity": "medium",
+     "title": "divide-before-multiply",
+     "explanation": "ArcadeCredits.buy(uint256) (contract.sol#32-38) performs a multiplication on the result of a division:\n\t- w.gifted += (count / BULK) * BONUS (contract.sol#37)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.7826512999999977,
+   "error": ""
+  },
+  "3ab4ff139c": {
+   "target": "3ab4ff139c",
+   "findings": [
+    {
+     "contract": "ArcadeCredits",
+     "function": "buy",
+     "lines": [
+      25
+     ],
+     "bug_class": "accounting",
+     "severity": "medium",
+     "title": "divide-before-multiply",
+     "explanation": "ArcadeCredits.buy(uint256) (contract.sol#20-29) performs a multiplication on the result of a division:\n\t- total += (amount / BULK) * BONUS (contract.sol#25)\n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.7690718000012566,
+   "error": ""
+  },
+  "458a7364ee": {
+   "target": "458a7364ee",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8163490000006277,
+   "error": ""
+  },
+  "491fcb1271": {
+   "target": "491fcb1271",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8454368000020622,
+   "error": ""
+  },
+  "4cfe972564": {
+   "target": "4cfe972564",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8393700999986322,
+   "error": ""
+  },
+  "57d433cd8a": {
+   "target": "57d433cd8a",
+   "findings": [
+    {
+     "contract": "RoyaltyShares",
+     "function": "transfer",
+     "lines": [
+      29,
+      30,
+      31,
+      32,
+      33,
+      34,
+      35
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "erc20-interface",
+     "explanation": "RoyaltyShares (contract.sol#4-46) has incorrect ERC20 function interface:RoyaltyShares.transfer(address,uint256) (contract.sol#29-35)\n",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.806648400000995,
+   "error": ""
+  },
+  "6b9106ecc4": {
+   "target": "6b9106ecc4",
+   "findings": [
+    {
+     "contract": "SeasonPool",
+     "function": "award",
+     "lines": [
+      21
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "SeasonPool.award(address,uint256) (contract.sol#19-23) should emit an event for: \n\t- totalPoints += score (contract.sol#21) \n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.7689036999981909,
+   "error": ""
+  },
+  "7397e7f243": {
+   "target": "7397e7f243",
+   "findings": [
+    {
+     "contract": "TeamGrants",
+     "function": "vested",
+     "lines": [
+      44
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "TeamGrants.vested(address) (contract.sol#42-47) uses a dangerous strict equality:\n\t- s.amount == 0 (contract.sol#44)\n",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "TeamGrants",
+     "function": "create",
+     "lines": [
+      38
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "TeamGrants.create(address,uint64) (contract.sol#33-40) uses a dangerous strict equality:\n\t- require(bool,string)(grants[member].amount == 0,exists) (contract.sol#38)\n",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.795777300001646,
+   "error": ""
+  },
+  "77cb8a2260": {
+   "target": "77cb8a2260",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8019144000027154,
+   "error": ""
+  },
+  "a326fd86ef": {
+   "target": "a326fd86ef",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.763128799997503,
+   "error": ""
+  },
+  "d2bbd9c695": {
+   "target": "d2bbd9c695",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8275796000016271,
+   "error": ""
+  },
+  "f680215e76": {
+   "target": "f680215e76",
+   "findings": [
+    {
+     "contract": "RoyaltyShares",
+     "function": "transfer",
+     "lines": [
+      39,
+      40,
+      41,
+      42,
+      43,
+      44,
+      45,
+      46,
+      47
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "erc20-interface",
+     "explanation": "RoyaltyShares (contract.sol#4-58) has incorrect ERC20 function interface:RoyaltyShares.transfer(address,uint256) (contract.sol#39-47)\n",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8367982000017946,
+   "error": ""
+  },
+  "f74fec5955": {
+   "target": "f74fec5955",
+   "findings": [
+    {
+     "contract": "VoucherMint",
+     "function": "redeem",
+     "lines": [
+      37
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "VoucherMint.redeem(uint256) (contract.sol#30-40) should emit an event for: \n\t- totalSupply -= value (contract.sol#37) \n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8309332999997423,
+   "error": ""
+  },
+  "fc9a7f87c9": {
+   "target": "fc9a7f87c9",
+   "findings": [
+    {
+     "contract": "BoxOffice",
+     "function": "setPrice",
+     "lines": [
+      53
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "BoxOffice.setPrice(uint128) (contract.sol#50-54) should emit an event for: \n\t- price = next (contract.sol#53) \n",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8409869999995863,
+   "error": ""
+  }
+ }
+}

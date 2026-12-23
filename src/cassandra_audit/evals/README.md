@@ -2,7 +2,7 @@
 
 ```
 uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
-uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout [--limit N] [--jobs J] [--resume] [--judge N]
+uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout|logic [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
 Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
@@ -206,6 +206,21 @@ What the report taught us about our own checker, all fixed:
 The fixes were made after seeing this report, so it is not an independent test of them. Two claims of the same bug class
 on one function still share a line: the lead about a winner who rejects ETH has no quote, and is hidden by the proven
 claim about the player list.
+
+## Money logic set
+
+`data/logic`: 10 contracts with one planted money logic bug each and 10 clean twins, for the class `accounting`. A
+separate Claude agent wrote them on 23 December while the lead added the auditor's money logic agent. Neither saw the
+other's work, and the set was committed before any run. All 20 compile, and a Foundry test per pair showed the wrong
+amount on the buggy one and the right amount on the twin.
+
+| Tool | Bugs found, right class | Clean twins flagged |
+|---|---|---|
+| Slither | 1 of 10 | 7 of 10 |
+| Cassandra | not run yet | not run yet |
+
+Slither's `locked-ether` and `divide-before-multiply` count as `accounting`. That was decided before this run.
+Both sides are written by AI models and each bug is planted, so this is easier than real code.
 
 ## Judge order
 
