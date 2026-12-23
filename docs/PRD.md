@@ -257,11 +257,13 @@ The dev split has only 17 labels, so the interval will be wide and must be print
 
 ## 11. Competition
 
-From our [survey of 103 projects](research/competitors.md).
+From our [survey of 115 projects](research/competitors.md).
 
 | | Multi-agent | Runs exploits | Says what was not checked | Verifies quotes behind "no bug here" |
 |---|---|---|---|---|
 | Plamen | yes | yes | yes, lists unfinished work | records and fuzzes the assumed guard; quote check not found |
+| Pashov Solidity Auditor | yes, 12 | not checked | lost agents | not found |
+| Hound | two model roles | not checked | share of code visited | not found |
 | SwarmProof | yes | yes | not found | not found |
 | V12 | not stated | yes | yes, partial-review labels | not found |
 | QuillShield | yes | not verified | yes | not found |
@@ -284,10 +286,10 @@ Full spec: [DESIGN.md](DESIGN.md).
 |---|---|
 | 23 Dec | PRD, repo, engine hardening, first web version and local API |
 | 24 Dec | Cut false alarms (V8a). V3 and V8 were finished a day early |
-| 25–26 Dec | Exploit writer with control check (E8), measured (V10) |
+| 25–26 Dec | Exploit writer postponed. Fresh-clone test and judge order test instead |
 | 27 Dec | Web polish with real results |
-| 28 Dec | Judge order test (V6) |
-| 29 Dec | README with final tables, fresh-clone test |
+| 28 Dec | Spare day for fixes |
+| 29 Dec | README with final tables |
 | 30 Dec | Two-minute demo video |
 | 31 Dec | v1.0. Public release only after the owner approves |
 
@@ -311,9 +313,9 @@ Who does each task: [TASKS.md](TASKS.md).
 | Dataset licences unclear | Cannot redistribute | Download at setup; keep only labels and hashes |
 
 ## 15. Open questions for the owner
-1. Should the GitHub repository be public, and under which licence? MIT is suggested.
-2. Which sign-in for free GPU time: Kaggle or Colab?
+1. When should the GitHub repository go public? Licence decided on 23 December: MIT.
+2. Free GPU time: Kaggle, decided on 23 December. The owner will sign in later.
 3. Is the Apache Cassandra overlap acceptable for a public launch?
 4. Where should the site be hosted, if at all?
-5. Exploit writing: apply for OpenAI's approved security access, use another model, or ship v1 without it?
+5. Exploit writing: postponed by the owner on 23 December, so v1 ships without it. Later: apply for OpenAI's approved security access, or use another model?
    We do not reword prompts to get around the provider's filter.

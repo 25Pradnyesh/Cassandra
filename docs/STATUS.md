@@ -10,13 +10,13 @@ Start here when you pick the project up. Requirements: [PRD.md](PRD.md). Design:
    Slither's low-severity alerts are hidden. `dev`, `fresh` and `holdout` are all used now: the next change needs new cases.
 2. The website still shows the older scores. `web/src/data/results.json` has the new ones; showing them, and
    showing notes apart from bugs, are front-end changes that wait for the owner.
-3. Decide on exploit writing (PRD question 5). `exploit.py` has the checker; nothing calls it yet.
+3. Exploit writing is postponed until after v1. `exploit.py` has the checker; nothing calls it yet.
 4. Judge order test (V6). Fine-tuning needs the owner's Kaggle or Colab sign-in.
 5. Demo video, then release.
 
 ## Needs the owner
-- Decide when the private GitHub repository goes public, and pick a licence first.
-- Sign in to Kaggle or Colab for fine-tuning.
+- Decide when the private GitHub repository goes public. The licence is MIT.
+- Sign in to Kaggle for fine-tuning (planned, on their laptop).
 - Anything that costs money.
 
 ## Good to know

@@ -18,9 +18,9 @@ The owner approves front-end changes in the [front-end sheet](https://claude.ai/
 | 7 | Approved front-end changes | W1-W6 | Gemini designs, Claude builds | Home page done. Report page and new score table wait for the owner |
 | 8 | Fine-tuning data and scripts (training needs the owner's sign-in) | Stretch | Codex | Ready |
 | 9 | Fresh-clone test following the README | Goal 5 | Codex | Ready |
-| 10 | Exploit writer | E8, V10 | Claude | Waiting for the owner (PRD question 5) |
+| 10 | Exploit writer | E8, V10 | Claude | Postponed by the owner until after v1 |
 | 11 | Demo video | Plan | Claude and Gemini | After 7 |
-| 12 | Public release (private repository exists) | Plan | Claude | Waiting for the owner |
+| 12 | Public release (private repository exists) | Plan | Claude | MIT licence added. Date waits for the owner |
 
 ## Rules
 - Two agents never edit the same files at once. Tasks 1, 2, 4, 5 all touch `agents/graph.py`: run them one after another.

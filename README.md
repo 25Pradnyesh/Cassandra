@@ -9,6 +9,8 @@ ordinary code compares that quote with the file.
 
 > In the myth, Cassandra told the truth and nobody believed her. This one shows its evidence.
 
+![Home page: a painted ceiling of bug hunters around the headline](docs/images/home-desktop.jpg)
+
 It helps a human reviewer. It does not replace an audit, and "checked" never means "safe".
 Not related to the Apache Cassandra database.
 
@@ -21,6 +23,8 @@ Not related to the Apache Cassandra database.
 | Finds `withdraw` reentrancy | yes | yes |
 | Finds that anyone can call `setFee` | yes | **no** |
 | Report says | access control checked | **access control NOT CHECKED: agent failed after retries** |
+
+![Report page: the code next to a grid of what was checked](docs/images/report-desktop.jpg)
 
 ## How it works
 
@@ -61,26 +65,24 @@ One run per contract, 24 contracts picked by hash before any run. **This does no
 - 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
   remember them. The clean ones were written for this project.
 
-**Older version, before the judge learned to separate bugs from notes**
-
-| Set | Tool | Bugs found, right class | Clean contracts flagged |
-|---|---|---|---|
-| Known contracts (SmartBugs, dev) | Slither | 10 of 17 (95% CI 0.36–0.78) | 2 of 4 |
-| | **Cassandra** | **12 of 17** (0.47–0.87) | **1 of 4** |
-| | Both together | 16 of 17 (0.73–0.99) | 3 of 4 |
-| New contracts (`data/fresh`) | Slither | 3 of 8 (0.14–0.69) | 3 of 8 |
-| | **Cassandra** | **8 of 8** (0.68–1.00) | **6 of 8** |
-
-One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does and does not show:
-- **That version was noisy.** It raised something on 6 of 8 new clean contracts. All 10 of those findings were
-  medium or low, none high. Some describe real trade-offs, but they still cost a reader time.
-- On the known set the intervals overlap, so this does not show it beats Slither there.
-- It reads Slither's alerts as hints and still missed 4 bugs Slither had reported.
-- The new contracts were written by an AI model, with one planted bug each. That is easier than real code.
-- "Both together" was computed afterwards from the two result files. It is not a mode you can run.
-
+An older version found 12 of 17 and 8 of 8 bugs on two sets that were later used for tuning. Those tables, and the
+drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/README.md).
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
+
+## How it differs
+
+Many AI auditors exist, and we do not claim to find more bugs than they do. We looked at [115 projects](docs/research/competitors.md).
+What we concentrate on is the claim "no bug here":
+
+| | What the report shows about coverage |
+|---|---|
+| [Hound](https://github.com/scabench-org/hound) | which parts of the code the agent loaded, as a percentage |
+| [Pashov Solidity Auditor](https://github.com/pashov/skills) | how many agents were lost during the run |
+| [Plamen](https://github.com/PlamenTSV/plamen) | unfinished work, and the guard behind a "safe" verdict |
+| **Cassandra** | every function x bug class: a quote that code compared with the file, or "not checked" |
+
+We also publish how often that check fails (6 of 44 above). From public pages and code; we did not run the other tools.
 
 ## Run it
 
@@ -108,8 +110,13 @@ Tests: `uv run pytest`. They make no model calls. Put Foundry's `forge` on PATH 
 ## Not there yet
 - Imported files are listed as not checked, not read. State variables and inheritance are listed as not proven.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
-- No finding is confirmed by an exploit yet. The checker that would decide is built (`exploit.py`), but in a
+- No finding is confirmed by an exploit yet, and version 1 will ship without that. The checker that would decide is built (`exploit.py`), but in a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
 - If one line of a function survives, the quote check can still be fooled.
 
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).
+
+## Licence
+
+[MIT](LICENSE), for the code and the files written for this project. Benchmark contracts and audit texts are downloaded
+at setup, are not included, and keep their own licences. The ceiling paintings were made with Google Gemini.
