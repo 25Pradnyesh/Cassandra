@@ -28,6 +28,7 @@ def judge(function, *quotes, lines=(), source=SOURCE):
     ("setFee", "require(newFee <= 1000);", [], V.NOT_IN_FILE),
     ("setFee", "function setFee(uint256 newFee) external", [], V.ELSEWHERE),  # a signature survives a lost body
     ("setFee", "newFee", [], V.NO_QUOTE),
+    ("draw", "delete players", [], V.VERIFIED),  # two words are code, one name is not
     ("onlyOwner", "_;", [], V.NO_QUOTE),
     ("sweep", "owner = next;", [], V.NO_FUNCTION),
     ("Treasury.feeBps()", "", [], V.NO_QUOTE),  # the getter of a public variable
@@ -56,6 +57,20 @@ def test_whole_contract_claims_and_unclaimed_functions():
     result = verify([claim(["setFee"], ["feeBps = newFee;"]), claim(["*"])], report, SOURCE)
     assert result.functions.pop("Treasury.setFee") == V.VERIFIED  # the weaker claim does not undo the proof
     assert set(result.functions.values()) == {V.NO_QUOTE}
+
+
+def test_a_proven_claim_does_not_hide_an_unproven_one():
+    weak = claim(["setFee"]).model_copy(update={"bug_classes": ["arithmetic"]})
+    report = "I checked it. feeBps = newFee;"
+    result = verify([claim(["setFee"], ["feeBps = newFee;"]), weak], report, SOURCE)
+    assert "VERIFIED    reentrancy; not proven: arithmetic" in claims.show(result, report)
+
+
+def test_a_claim_about_two_functions_may_quote_only_one():
+    report = "I checked it. feeBps = newFee;"
+    result = verify([claim(["setFee", "draw"], ["feeBps = newFee;"])], report, SOURCE)
+    assert result.functions["Treasury.draw"] == V.ELSEWHERE
+    assert "do not fit" not in claims.show(result, report)
 
 
 def test_same_name_in_two_contracts_is_not_missing():
@@ -87,6 +102,6 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     claims.main()
     out = capsys.readouterr().out
     assert "9 functions: 0 with a verified quote, 1 claimed without proof, 8 with no claim" in out
-    assert "Treasury.constructor: quote is not in the file" in out and "only mentions the name" in out
+    assert "Treasury.constructor: quote is not in the file" in out and "no claim was found" in out
     assert claims.ASK in out
     assert "keccak256" not in prompts[0]  # the model never sees the contract

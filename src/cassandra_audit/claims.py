@@ -74,7 +74,8 @@ def extract(report: str) -> tuple[list[Claim], Usage]:
     result, usage = complete(
         "Below is a smart contract audit report written by another tool. List every statement that says or "
         "implies that a function or modifier was reviewed: a bug found in it (kind `bug`), or a verdict that it "
-        "is fine for something (kind `safe`). Do not judge whether a statement is true.\n"
+        "is fine for something (kind `safe`). Include leads, notes and other uncertain or minor findings. List a "
+        "finding once, not again for a summary table. Do not judge whether a statement is true.\n"
         "- `said`: the statement, copied exactly from the report, one sentence or table row.\n"
         "- `functions`: the names as the report writes them, `*` if it speaks of the whole contract. Only "
         "functions the statement is about, not ones it mentions in passing.\n"
@@ -100,7 +101,7 @@ def _name(raw: str) -> str:
 
 def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], span: range) -> Verdict:
     parts = [p for p in re.split(r"\.\.\.|…", squash(quote)) if p]  # reports shorten code with dots
-    if sum(map(len, parts)) < MIN_QUOTE or re.fullmatch(r"[\w$]*", "".join(parts)):
+    if sum(map(len, parts)) < MIN_QUOTE or re.fullmatch(r"[\w$.…]*", strip_comments(quote).strip()):
         return Verdict.NO_QUOTE
     if not all(p in code for p in parts):
         return Verdict.NOT_IN_FILE
@@ -166,14 +167,19 @@ def show(result: Result, report: str) -> str:
     for function, verdict in states.items():
         if verdict is None:
             named = re.search(rf"(?<![\w$]){re.escape(function.rpartition('.')[2])}(?![\w$])", report)
-            out.append(f"  {function:<{width}}  NO CLAIM    {'the report only mentions the name' if named else 'not in the report'}")
+            out.append(f"  {function:<{width}}  NO CLAIM    {'the name is in the report, but no claim was found' if named else 'not in the report'}")
         elif verdict is Verdict.VERIFIED:
-            classes = sorted({c for r in result.rows if r.function == function and r.verdict is verdict
-                              for c in r.bug_classes})
-            out.append(f"  {function:<{width}}  VERIFIED    {', '.join(classes) or 'bug class not stated'}")
+            rows = [r for r in result.rows if r.function == function]
+            proven = {c for r in rows if r.verdict is verdict for c in r.bug_classes}
+            # One proven claim must not hide the others about the same function.
+            unproven = {c for r in rows if r.verdict is not verdict for c in r.bug_classes} - proven
+            out.append(f"  {function:<{width}}  VERIFIED    {', '.join(sorted(proven)) or 'bug class not stated'}"
+                       + (f"; not proven: {', '.join(sorted(unproven))}" if unproven else ""))
         else:
             out.append(f"  {function:<{width}}  NOT PROVEN  {verdict}")
-    bad = [r for r in result.rows if r.verdict in (Verdict.NOT_IN_FILE, Verdict.NO_FUNCTION, Verdict.ELSEWHERE)]
+    fits = {r.said for r in result.rows if r.verdict is Verdict.VERIFIED}  # a claim may be about two functions
+    bad = [r for r in result.rows if r.verdict in (Verdict.NOT_IN_FILE, Verdict.NO_FUNCTION)
+           or r.verdict is Verdict.ELSEWHERE and r.said not in fits]
     if bad:
         out += ["", "Claims that do not fit the file"]
         for r in bad:
