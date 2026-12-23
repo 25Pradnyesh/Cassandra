@@ -20,6 +20,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from pydantic import BaseModel
 
 from sentinel.llm import Usage, complete
+from sentinel.mcp_server.tools import _directives
 from sentinel.schema import BugClass, Coverage, Evidence, Finding, Report
 
 B = BugClass
@@ -88,6 +89,7 @@ class State(TypedDict):
     raw: Annotated[list[Finding], operator.add]
     coverage: Annotated[list[Coverage], operator.add]
     usage: Annotated[list[Usage], operator.add]
+    errors: Annotated[list[str], operator.add]  # agents that failed after retries
     findings: list[Finding]
 
 
@@ -100,7 +102,7 @@ class WorkerInput(TypedDict):
 
 
 def function_bodies(source: str) -> list[tuple[str, list[int]]]:
-    """(`Contract.function`, line numbers holding its code) for every function with a body.
+    """(`Contract.function`, line numbers holding its code) for every function or modifier with a body.
 
     shortcut: regex, not a parser; switch to Slither's AST when assembly-heavy code confuses it.
     """
@@ -108,7 +110,8 @@ def function_bodies(source: str) -> list[tuple[str, list[int]]]:
     code = re.sub(r'//[^\n]*|/\*.*?\*/|"(?:\\.|[^"\\\n])*"', blank, source, flags=re.S)
     bodies, contract = [], ""
     pattern = (r"\b(?:contract|library|interface)\s+(\w+)[^{;]*\{"
-               r"|\b(?:function\b\s*(\w*)|(constructor|fallback|receive)\b)\s*\([^{;]*\{")
+               r"|\b(?:function\b\s*(\w*)|(constructor|fallback|receive)\b)\s*\([^{;]*\{"
+               r"|\bmodifier\s+(\w+)[^{;]*\{")
     for m in re.finditer(pattern, code):
         if m[1]:
             contract = m[1]
@@ -121,7 +124,7 @@ def function_bodies(source: str) -> list[tuple[str, list[int]]]:
             inside = code[m.end():end].split("\n")
             lines = [first + i for i, text in enumerate(inside) if text.strip(" \t\r{}")]
             header = code.count("\n", 0, m.start()) + 1
-            bodies.append((f"{contract}.{m[2] or m[3] or 'fallback'}",
+            bodies.append((f"{contract}.{m[2] or m[3] or m[4] or 'fallback'}",
                            lines or list(range(header, first + 1))))  # empty body: quote the header
     return bodies
 
@@ -146,6 +149,15 @@ def proven(checks: list[Evidence], source: str) -> dict[str, list[Evidence]]:
         if not hits:
             failed.add(name)
     return {name: hits for name, hits in good.items() if name not in failed}
+
+
+def listed_name(name: str, functions: list[str]) -> str:
+    """Agents also write `f` or `A.f(uint256)` for `A.f`; an unknown name is returned as it is."""
+    name = name.split("(")[0].strip()
+    if name in functions:
+        return name
+    same = [f for f in functions if f.rpartition(".")[2] == name]
+    return same[0] if len(same) == 1 else name
 
 
 def numbered(source: str) -> str:
@@ -178,7 +190,7 @@ def static_failed(state: State, error: NodeError) -> Command:
 def planner(state: State) -> dict:
     surfaces = "\n".join(f"- {name}: {', '.join(c)}" for name, c in WORKERS.items())
     prompt = (
-        "You plan a smart contract audit. Every worker checks every function; for each worker "
+        "You plan a smart contract audit. Every worker checks every function and modifier; for each worker "
         "below, list the functions to look at first (names exactly as given) and a one-sentence "
         "focus.\n"
         f"Workers:\n{surfaces}\nFunctions: {state['functions']}\n"
@@ -196,7 +208,7 @@ def full_scan(name: str) -> Assignment:
 def plan_everything(state: State, error: NodeError) -> Command:
     """Planner failed: lose the focus hints, not the coverage."""
     plan = [full_scan(w) for w in WORKERS]
-    return Command(update={"plan": plan}, goto=dispatch({**state, "plan": plan}))
+    return Command(update={"plan": plan, "errors": [f"planner failed: {error.error}"[:300]]}, goto=dispatch({**state, "plan": plan}))
 
 
 def dispatch(state: State) -> list[Send]:
@@ -213,7 +225,7 @@ def worker(state: WorkerInput) -> dict:
     prompt = (
         f"You are a smart contract auditor who only looks for: {', '.join(classes)}.\n"
         f"Planner focus: {a.focus} Look first at: {a.look_first}\n"
-        f"Check each of these functions: {state['functions']}\n"
+        f"Check each of these functions and modifiers: {state['functions']}\n"
         "Report a bug only if you can name the attacker's steps and the harm. No style remarks. "
         "No findings is a valid answer. `function` must be one of the names above, `lines` are the "
         "numbered lines of the flaw, `severity` is high, medium or low, `confidence` is 0 to 1. "
@@ -221,13 +233,15 @@ def worker(state: WorkerInput) -> dict:
         f"Slither hints, often false alarms, verify each yourself:\n{state['hints'] or 'none'}\n"
         + UNTRUSTED.format(numbered(state["source"])))
     result, usage = complete(prompt, WorkerResult)
+    for item in [*result.findings, *result.checks]:
+        item.function = listed_name(item.function, state["functions"])
     total = len(state["source"].splitlines())
     findings = [
         Finding(contract=f.function.rpartition(".")[0], function=f.function.rpartition(".")[2],
                 lines=[n for n in f.lines if 1 <= n <= total], bug_class=f.bug_class,
                 severity=f.severity, title=f.title, explanation=f.explanation, source=a.worker,
                 confidence=min(max(f.confidence, 0), 1))
-        for f in result.findings if f.bug_class in classes and f.function in state["functions"]]
+        for f in result.findings if f.bug_class in classes]
     proof = proven(result.checks, state["source"])
     claims = {c.function for c in result.checks}
     unproven = [f for f in state["functions"] if f in claims and f not in proof]
@@ -249,7 +263,7 @@ def worker(state: WorkerInput) -> dict:
 def worker_failed(state: WorkerInput, error: NodeError) -> Command:
     a = state["assignment"]
     reason = f"{a.worker} agent failed after retries: {type(error.error).__name__}: {error.error}"
-    return Command(goto="judge", update={"coverage": [
+    return Command(goto="judge", update={"errors": [reason[:300]], "coverage": [
         Coverage(surface=c, checked=False, functions=state["functions"], reason=reason[:300])
         for c in WORKERS[a.worker]]})
 
@@ -280,8 +294,9 @@ def judge(state: State) -> dict:
 
 
 def judge_failed(state: State, error: NodeError) -> Command:
-    return Command(goto="cite", update={"findings": state["raw"], "coverage": [Coverage(
-        surface="judge", checked=False, reason=f"findings not reviewed: {error.error}"[:300])]})
+    reason = f"findings not reviewed, judge failed: {error.error}"[:300]
+    return Command(goto="cite", update={"findings": state["raw"], "errors": [reason], "coverage": [
+        Coverage(surface="judge", checked=False, reason=reason)]})
 
 
 def cite(state: State) -> dict:
@@ -321,14 +336,19 @@ def build():
 def audit(path: Path, chaos: dict[str, int] | None = None) -> Report:
     source = Path(path).read_text(encoding="utf-8", errors="replace")
     functions = list_functions(source)
+    imports = [value for kind, value in _directives(source) if kind == "import"]
+    # shortcut: imports are reported, not read; feed them to the workers to audit whole projects.
+    gaps = [Coverage(surface="imported files", checked=False,
+                     reason=f"not read: {', '.join(imports)}")] if imports else []
     if not functions:
-        return Report(target=str(path), error="no functions found", coverage=[
+        return Report(target=str(path), error="no functions found", coverage=gaps + [
             Coverage(surface=c, checked=False, reason="no functions found") for c in BugClass
             if c != BugClass.OTHER])
     start = time.perf_counter()
     out = build().invoke({"path": str(path), "source": source, "functions": functions, "chaos": dict(chaos or {}), "raw": [],
-                          "coverage": [], "usage": []})
+                          "coverage": gaps, "usage": [], "errors": []})
     return Report(target=str(path), findings=out["findings"], coverage=out["coverage"],
+                  error="; ".join(out["errors"]),
                   input_tokens=sum(u.input_tokens for u in out["usage"]),
                   output_tokens=sum(u.output_tokens for u in out["usage"]),
                   seconds=time.perf_counter() - start)

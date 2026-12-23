@@ -3,6 +3,8 @@ from types import SimpleNamespace
 import pytest
 
 from sentinel.agents import graph
+from sentinel.evals.benchmark import Case
+from sentinel.evals.score import score
 from sentinel.llm import Usage
 
 VAULT = """pragma solidity ^0.8.0;
@@ -180,3 +182,60 @@ def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", bluff)
     gaps = [c for c in graph.audit(vault).coverage if not c.checked]
     assert gaps and all(c.claimed and c.functions == ["Vault.withdraw"] for c in gaps)
+
+
+def audit_with(tmp_path, monkeypatch, source, finding=None, broken=()):
+    def complete(prompt, output, timeout=0):
+        if output is graph.WorkerResult and output not in broken:
+            return graph.WorkerResult(findings=[finding] if finding else [],
+                                      checks=quotes(source)), Usage()
+        return fake_llm(broken=broken)(prompt, output)
+
+    path = tmp_path / "A.sol"
+    path.write_text(source)
+    monkeypatch.setattr(graph, "complete", complete)
+    return graph.audit(path)
+
+
+GUARDED = """import {Base} from './Base.sol';
+contract A is Base {
+    modifier onlyOwner {
+        require(tx.origin == owner);
+        _;
+    }
+    function f() public onlyOwner { x = 1; }
+}
+"""
+
+
+@pytest.mark.parametrize("name, kept", [
+    ("A.f", ("A", "f")), ("f", ("A", "f")), ("A.f(uint256)", ("A", "f")),
+    ("A.onlyOwner", ("A", "onlyOwner")), ("Base.die", ("Base", "die"))])
+def test_a_finding_is_kept_however_it_is_named(vault, tmp_path, monkeypatch, name, kept):
+    bug = graph.RawFinding(function=name, lines=[4], bug_class="access_control", severity="high",
+                           title="t", explanation="e", confidence=1)
+    r = audit_with(tmp_path, monkeypatch, GUARDED, bug)
+    assert {(f.contract, f.function) for f in r.findings} == {kept}
+
+
+def test_modifiers_are_checked_and_imports_are_a_gap(vault, tmp_path, monkeypatch):
+    r = audit_with(tmp_path, monkeypatch, GUARDED)
+    assert not r.error
+    assert all(c.functions == ["A.onlyOwner", "A.f"] for c in r.coverage if c.checked)
+    gap, = [c for c in r.coverage if not c.checked]
+    assert gap.surface == "imported files" and "./Base.sol" in gap.reason
+
+
+def test_file_with_only_imports_still_names_them(tmp_path):
+    path = tmp_path / "A.sol"
+    path.write_text('import "./Base.sol";')
+    assert "imported files" in unchecked(graph.audit(path))
+
+
+@pytest.mark.parametrize("broken", [graph.Plan, graph.WorkerResult])
+def test_failed_agent_is_an_error_not_a_clean_result(vault, tmp_path, monkeypatch, broken):
+    r = audit_with(tmp_path, monkeypatch, GUARDED, broken=(broken,))
+    assert "model down" in r.error
+    case = Case(id="c", path=tmp_path / "A.sol", gold=[])
+    s = score([case], {"c": r})
+    assert (s["errors"], s["clean_audited"], s["false_positive_rate"]) == (1, 0, None)

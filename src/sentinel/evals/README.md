@@ -50,6 +50,8 @@ are too small to turn the precision range into one number.
   Sentinel, it is the same model family as the auditor, so expect it to be lenient.
 - **False-positive rate** is the share of clean controls with any finding that is not rejected.
   Crashed controls are left out of it and counted under errors.
+- **Error** means the audit crashed or any agent failed after retries (for example, quota ran out). The
+  case scores as a miss even if other agents found something, and `--resume` runs it again.
 - **Uncovered** means at least one surface was reported as not checked, or the audit crashed.
 - Slither's detector-to-class table is `DETECTORS` in `slither.py`. It was fixed before the first run.
 
@@ -110,6 +112,7 @@ gpt-6.2-sol at medium effort, one run, 2026-12-22) and counts lost functions sti
   The check in code then stopped 4 of those 10.
 - Partial loss gets through, because the agent can quote the line that survived.
 - A real quote shows the agent had the line, not that its reasoning is right. This is not a bug-finding score.
+- Run before modifiers were added to the function list; a rerun will count more than 26 functions.
 - The damage is artificial and the same 26 functions are reused, so the 44 are not independent.
 - A harness that compares what it sent with the file would catch this damage without a model. Quotes
   also cover loss after that point, which this test does not measure.
