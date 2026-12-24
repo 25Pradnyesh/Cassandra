@@ -33,7 +33,11 @@ else:
     schema = json.loads(Path(args[args.index("--output-schema") + 1]).read_text(encoding="utf-8"))
     assert schema["required"] == ["bug_class"] and schema["additionalProperties"] is False
     Path(args[args.index("-o") + 1]).write_text(json.dumps({"bug_class": prompt}), encoding="utf-8")
-    print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 7, "output_tokens": 3}}))
+    if prompt == "odd log":
+        print('{"type": "turn.completed", "usage": null}')
+        print('{"type": "turn.completed"')
+    else:
+        print(json.dumps({"type": "turn.completed", "usage": {"input_tokens": 7, "output_tokens": 3}}))
 ''', encoding="utf-8")
     # Use the native Python executable as the launcher for the fake, including on Windows.
     monkeypatch.setattr(llm.shutil, "which", lambda name: sys.executable if name == "codex" else None)
@@ -79,3 +83,8 @@ def test_structured_answer():
         "One word for a bug where an external call happens before the balance update.", Answer)
     assert "reentran" in answer.bug_class.lower()
     assert usage.output_tokens > 0
+
+
+def test_an_odd_log_line_does_not_lose_the_answer(fake_codex):
+    answer, usage = llm.complete("odd log", Answer)
+    assert answer.bug_class == "odd log" and usage == llm.Usage()
