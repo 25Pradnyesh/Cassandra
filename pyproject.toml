@@ -27,5 +27,6 @@ packages = ["src/cassandra_audit"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+pythonpath = ["."]
 markers = ["live: calls a real LLM or the network"]
 addopts = "-m 'not live'"
