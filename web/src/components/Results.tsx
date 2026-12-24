@@ -22,6 +22,7 @@ function Measure({ title, rows }: { title: string; rows: Count[] }) {
   return (
     <div className="measure">
       <h4>{title}</h4>
+      <p className="scale" aria-hidden="true"><span>0%</span><span>100%</span></p>
       <ul>
         {rows.map(({ name, hits, of, note }) => {
           const [low, high] = interval(hits, of)
@@ -67,51 +68,52 @@ export function Results() {
     <section id="results" className="results wrap" aria-labelledby="results-title">
       <h2 id="results-title">Bug-finding results</h2>
       <p className="lead">
-        Small sets, one run per contract. They do not show that one tool is better than the other. The upright mark is the
-        score, from 0 to 100%. The hatched band is its 95% confidence interval: the smaller the set, the wider the band.
+        These are small sets with one run per contract. They do not show that one tool is better. The upright mark is the score,
+        from 0 to 100%. The hatched band is the 95% confidence interval. Smaller sets have wider bands.
       </p>
 
       <ScoreSet
         title="Contracts it had never been run on"
-        version="Five-agent version. 12 buggy contracts, 12 clean."
+        version="Older version with five agents. 12 buggy contracts, 12 clean."
         found={[found('Cassandra', cassandra('holdout')), found('Slither', slither('holdout'))]}
         flagged={[flagged('Cassandra', cassandra('holdout')), flagged('Slither', slither('holdout'))]}
       >
         <p>
-          The tools differ by one bug, and one of Cassandra's 12 came only from a Slither alert it passed on. With minor remarks
-          counted, Cassandra flags 5 of 12 clean contracts. With its low-severity alerts hidden, Slither flags none and still finds 11 bugs.
+          The tools differ by one bug. One of Cassandra's 12 came only from a Slither alert that it passed on. If its minor notes are
+          counted, Cassandra flags 5 of 12 clean contracts. If Slither's low-severity alerts are hidden, it flags none and still finds 11 bugs.
         </p>
         <p>8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may remember them.</p>
       </ScoreSet>
 
       <ScoreSet
         title="Money logic bugs"
-        version="Current version, six agents. 10 buggy contracts, 10 clean twins."
+        version="Current version with six agents. 10 buggy contracts, and 10 clean copies without the bug."
         found={[
-          found('Cassandra', logic, 'by the scoring rule'),
-          { name: 'Cassandra', hits: logicAfterReading.Cassandra, of: logic.labels, note: 'after reading each hit' },
-          found('Slither', slitherLogic, 'by the scoring rule'),
-          { name: 'Slither', hits: logicAfterReading.Slither, of: slitherLogic.labels, note: 'after reading each hit' },
+          found('Cassandra', logic, 'as scored'),
+          { name: 'Cassandra', hits: logicAfterReading.Cassandra, of: logic.labels, note: 'wrong matches removed' },
+          found('Slither', slitherLogic, 'as scored'),
+          { name: 'Slither', hits: logicAfterReading.Slither, of: slitherLogic.labels, note: 'wrong matches removed' },
         ]}
         flagged={[flagged('Cassandra', logic), flagged('Slither', slitherLogic)]}
       >
         <p>
-          Slither is not built for this kind of bug, so this says little about the two tools in general. An AI model wrote the
-          contracts and planted one bug in each buggy one. That is easier than real code.
+          Slither is not built for these bugs, so this says little about the two tools in general. An AI model wrote the
+          contracts and planted one bug in each buggy one. They are easier than real code.
         </p>
-        <p>One hit of each tool was a different problem on the planted lines. The rows “after reading each hit” leave those out.</p>
-        <p>With minor remarks and Slither's alerts counted, Cassandra's report had something on 8 of the 10 clean twins.</p>
+        <p>Each tool had one match that was a different problem on the same lines. The rows marked “wrong matches removed” leave those out. Claude read the matches after the run.</p>
+        <p>If minor notes and Slither's alerts are counted, Cassandra's report had something on 8 of the 10 clean copies.</p>
       </ScoreSet>
 
       <ScoreSet
         title="Known contracts"
-        version="Current version, six agents, next to the older one. 16 buggy contracts with 17 labelled bugs, 4 clean."
+        version="Current version with six agents, next to the older one with five. 16 buggy contracts with 17 known bugs, 4 clean."
         found={[found('Cassandra', dev, 'six agents'), found('Cassandra', cassandra('dev'), 'five agents'), found('Slither', slither('dev'))]}
         flagged={[flagged('Cassandra', dev, 'six agents'), flagged('Cassandra', cassandra('dev'), 'five agents'), flagged('Slither', slither('dev'))]}
       >
         <p>
-          From SmartBugs Curated. This set was used to tune the judge, which also changed between the two runs, and the bands
-          overlap. So it only shows that nothing got clearly worse. One reentrancy bug found before was missed this time.
+          These contracts come from SmartBugs Curated. We used them to tune the judge, and the judge changed between the two runs.
+          The bands overlap, so this only shows that nothing got clearly worse. The new version missed one reentrancy bug that the
+          old one found.
         </p>
       </ScoreSet>
 

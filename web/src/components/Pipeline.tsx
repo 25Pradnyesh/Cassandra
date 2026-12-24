@@ -3,8 +3,8 @@ import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import { useEffect, useRef } from 'react'
 import { reducedMotion, useMedia } from '../lib/media.ts'
 
-const AGENTS = ['Reentrancy', 'Access control', 'Arithmetic', 'Calls and denial of service', 'Manipulation', 'Money logic']
-const STRANDS = AGENTS.map((_, i) => 5 + i * 18)
+const AGENTS = ['Reentrancy', 'Access control', 'Arithmetic', 'Calls and denial of service', 'Prices, order, randomness and time', 'Money logic']
+const STRANDS = AGENTS.map((_, i) => ((i + 0.5) * 100) / AGENTS.length)
 
 const STEPS = [
   {
@@ -25,7 +25,7 @@ const STEPS = [
   {
     name: 'Quote check',
     text: 'For each function an agent says it checked, it must quote a line from inside it. Ordinary code, not a model, compares the quote with the file.',
-    fails: 'The cell says not proven.',
+    fails: 'The report marks that check as not proven.',
   },
   {
     name: 'Judge',
@@ -35,7 +35,7 @@ const STEPS = [
   {
     name: 'Report',
     text: 'Findings, a grid of what was checked, and the gaps. A finding is called confirmed only if an exploit test for it ran and passed.',
-    fails: 'Anything lost on the way is listed as a gap, so an unfinished report does not look clean.',
+    fails: 'Whatever is missing is listed as a gap, so an unfinished report does not look clean.',
   },
 ]
 
@@ -74,8 +74,8 @@ export function Pipeline() {
   const at = (x: number) => (stacked ? 50 : x)
   const into: Record<number, string[]> = {
     1: [curve(at(20), at(80))],
-    2: STRANDS.map((x) => curve(at(80), x)),
-    3: STRANDS.map((x) => curve(x, at(24))),
+    2: stacked ? [curve(50, 50)] : STRANDS.map((x) => curve(80, x)),
+    3: stacked ? [curve(50, 50)] : STRANDS.map((x) => curve(x, 24)),
     4: [stacked ? curve(50, 50) : 'M0 0C70 0 100 30 100 100'],
     5: [curve(at(76), 50)],
   }
@@ -85,7 +85,7 @@ export function Pipeline() {
       {STEPS.map((s, i) => (
         <li key={s.name} className={`plate plate-${i + 1}`}>
           {into[i] && <Strand paths={into[i]} />}
-          <img className="reveal" src={`art/step${i + 1}.avif`} alt="" width="800" height="800" loading="lazy" />
+          <img src={`art/step${i + 1}.avif`} alt="" width="800" height="800" loading="lazy" />
           {i === 2 && <ul className="agents">{AGENTS.map((a) => <li key={a}>{a}</li>)}</ul>}
           <div className="plate-text">
             <h3>{s.name}</h3>

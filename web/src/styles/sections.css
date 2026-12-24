@@ -2,8 +2,8 @@
 .how { padding-block: clamp(80px, 10vw, 152px); }
 .plates { margin-top: clamp(32px, 4vw, 56px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 6vw, 96px); }
 .plate { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: center; }
-.plate > img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
-.plate h3 { font: 400 clamp(40px, 5vw, 76px)/1 var(--serif); letter-spacing: -0.035em; color: var(--blue); }
+.plate > img { display: block; justify-self: center; width: 100%; max-width: 420px; height: auto; aspect-ratio: 1; object-fit: contain; }
+.plate h3 { font: 400 clamp(32px, 3.2vw, 48px)/1 var(--serif); letter-spacing: -0.035em; color: var(--blue); }
 .plate-text { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(20px, 3vw, 48px); }
 .plate-text h3 { grid-column: 1 / -1; padding-bottom: 20px; border-bottom: 4px double var(--blue); }
 .fails b { display: block; font: 400 24px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--blue); }
@@ -11,7 +11,7 @@
 .agents li { align-self: center; font: 400 clamp(24px, 2.3vw, 34px)/1.1 var(--serif); letter-spacing: -0.02em; color: var(--blue); text-wrap: balance; }
 .agents li:nth-child(n + 4) { text-align: right; }
 
-.strand { --p: 1; position: relative; grid-column: 1 / -1; height: clamp(90px, 10vw, 150px); }
+.strand { --p: 1; position: relative; grid-column: 1 / -1; height: 90px; }
 .strand svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .strand path { fill: none; stroke: var(--mist); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .strand .lit { clip-path: inset(-2px -4px calc(100% - var(--p) * 100%) -4px); }
@@ -22,15 +22,17 @@
   .plate-1 .plate-text { grid-column: 7 / -1; }
   .plate-2 > img { grid-column: 8 / -1; grid-row: 2; }
   .plate-2 .plate-text { grid-column: 1 / span 6; grid-row: 2; }
-  .plate-3 > img { grid-column: 4 / span 6; grid-row: 2; }
-  .agents { grid-column: 1 / -1; grid-row: 2; grid-template-rows: repeat(3, 1fr); column-gap: 53%; align-self: stretch; padding-block: 5%; }
+  .plate-3 > img { grid-column: 4 / span 6; grid-row: 3; }
+  /* One name under the end of each line. */
+  .agents { grid-column: 1 / -1; grid-row: 2; grid-template: auto / repeat(6, minmax(0, 1fr)); grid-auto-flow: row; column-gap: 16px; padding-block: 12px 24px; }
+  .agents li, .agents li:nth-child(n + 4) { align-self: start; font-size: clamp(19px, 1.7vw, 24px); text-align: center; }
   .plate-6 > img { grid-column: 5 / span 4; }
   .plate-3 .plate-text, .plate-6 .plate-text { grid-column: 3 / span 8; margin-top: 24px; }
   .plate-3 h3, .plate-6 h3 { text-align: center; }
   /* Quote check and Judge share a row, the Judge set lower to leave room for the line between them. */
-  .plates { --fan: clamp(120px, 14vw, 210px); }
+  .plates { --fan: 100px; }
   .plate-4, .plate-5 { grid-column: auto; display: block; }
-  .plate-4 > img, .plate-5 > img { width: 82%; margin-inline: auto; }
+  .plate-4 > img, .plate-5 > img { margin-inline: auto; }
   .plate-4 .plate-text, .plate-5 .plate-text { margin-top: 12px; }
   .plate-5 { margin-top: calc(var(--fan) + 200px); }
   .plate-3 .strand, .plate-4 .strand { height: var(--fan); }
@@ -62,6 +64,9 @@
 .set-text .set-version { font-size: 17px; font-weight: 650; line-height: 1.4; }
 .measure + .measure { margin-top: 36px; }
 .measure h4 { margin: 0 0 6px; font-size: 16px; font-weight: 650; }
+.scale { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr) minmax(0, 1.15fr); gap: 20px; font-size: 13px; color: var(--ink-soft); }
+.scale span { grid-area: 1 / 2; justify-self: start; }
+.scale span + span { justify-self: end; }
 .measure li { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 2fr) minmax(0, 1.15fr); gap: 20px; align-items: center; padding-block: 8px; border-top: 1px solid var(--mist); }
 .score-name, .score-text { font-size: 15px; line-height: 1.35; }
 .score-name span, .score-text span { display: block; color: var(--ink-soft); }
@@ -78,7 +83,7 @@
 .limits img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; margin-top: 24px; }
 .limits dl > div { padding-block: clamp(20px, 2.4vw, 34px); border-bottom: 1px solid var(--edge); }
 .limits dl > div:first-child { border-top: 4px double var(--blue); }
-.limits dt { font: 400 clamp(30px, 3.3vw, 50px)/1.04 var(--serif); letter-spacing: -0.03em; color: var(--blue); text-wrap: balance; }
+.limits dt { font: 400 clamp(24px, 2.2vw, 32px)/1.1 var(--serif); letter-spacing: -0.03em; color: var(--blue); text-wrap: balance; }
 .limits dd { margin-top: 10px; max-width: 56ch; }
 
 /* Run it */
@@ -97,14 +102,17 @@
   .plate:not(.plate-3, .plate-6) .plate-text { grid-template-columns: minmax(0, 1fr); }
   .tally { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
   .units { grid-column: 1 / -1; }
-  .set { grid-template-columns: minmax(0, 1fr); }
+  /* One column: the scores come before the fine print about them. */
+  .set { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .set-text { display: contents; }
+  .set > * { order: 1; }
+  .set-text > :nth-child(n + 3) { order: 2; margin-top: 0; }
 }
 @media (max-width: 860px) {
   .plates, .plate, .limits, .run { grid-template-columns: minmax(0, 1fr); }
-  .plate > img { width: min(76%, 380px); margin-inline: auto; }
+  .plate > img { width: min(52%, 300px); margin-inline: auto; }
   .plate .plate-text { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
-  .strand { height: 80px; margin-block: 28px 12px; }
-  .plate-3 .strand, .plate-4 .strand { height: 110px; }
+  .strand { height: 56px; margin-block: 20px 8px; }
   .agents { margin-block: 12px 20px; }
   .limits img { width: min(84%, 380px); margin-inline: auto; }
 }
@@ -114,6 +122,7 @@
   .measure li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 12px; }
   .score-text { text-align: right; }
   .axis { grid-column: 1 / -1; grid-row: 2; }
+  .scale { display: flex; justify-content: space-between; }
 }
 @media (forced-colors: active) {
   .units i, .ci, .dot { forced-color-adjust: none; }

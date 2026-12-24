@@ -1,7 +1,5 @@
-import gsap from 'gsap'
-import { Fragment, useEffect, useRef, useState } from 'react'
+import { Fragment, useState } from 'react'
 import results from '../data/results.json'
-import { reducedMotion, useMedia } from '../lib/media.ts'
 import { Demo } from './Demo.tsx'
 import { Footer } from './Footer.tsx'
 import { Hero } from './Hero.tsx'
@@ -15,27 +13,24 @@ function Proof() {
       <div className="wrap">
         <h2 id="proof-title">Why “checked” needs proof</h2>
         <p className="lead">
-          We removed code from contracts before the agents saw them, without saying so. In total {lost} functions lost their code. Then we looked at which ones were still reported as checked.
+          We removed the code of {lost} functions before the agents saw the contracts, and did not tell them. This is how many were still reported as checked.
         </p>
         <ol className="tallies">
           {steps.map((s) => (
             <li className="tally" key={s.label}>
               <p className="tally-n"><b>{s.wrong}</b> of {lost}</p>
-              <div>
-                <h3>{s.label}</h3>
-                <p>{s.wrong} damaged functions still reported as checked</p>
-              </div>
+              <h3>{s.label}</h3>
               <div className="units" aria-hidden="true">
                 {Array.from({ length: lost }, (_, i) => <i key={i} className={i < s.wrong ? 'wrong' : ''} />)}
               </div>
             </li>
           ))}
         </ol>
-        <p className="units-key" aria-hidden="true"><span><i className="wrong" /> wrongly reported as checked</span><span><i /> admitted as not checked</span></p>
+        <p className="units-key"><span><i className="wrong" /> still reported as checked</span><span><i /> not reported as checked</span></p>
         <p className="fine">
-          This is a small test: {contracts} contracts damaged in four ways, one run. Asking for quotes did most of the work. The check in code
-          stopped {steps[1]!.wrong - steps[2]!.wrong} more. None of the {healthy} healthy functions was flagged by mistake. All {steps[2]!.wrong} misses
-          left are functions where one line survived: an agent can quote that line and still pass.
+          This is a small test: {contracts} contracts, damaged in four ways, one run. Asking for a quote made the biggest difference. Comparing it
+          with the file stopped {steps[1]!.wrong - steps[2]!.wrong} more. None of the {healthy} healthy functions was flagged by mistake. In
+          the {steps[2]!.wrong} cases that remain, one line of the function was left in, so an agent could still quote it.
         </p>
       </div>
     </section>
@@ -43,11 +38,10 @@ function Proof() {
 }
 
 const LIMITS: [string, string][] = [
-  ['It does not replace a human audit.', '“Checked” means an agent had the code and quoted it. The agent can still be wrong about it.'],
-  ['It reads one file.', 'Imported files are listed as not read. It does not reason across contracts or proxies.'],
-  ['A quote can mislead.', 'It proves the agent had that line, not that it understood the function.'],
-  ['Runs differ.', 'The same contract can give different findings the next time.'],
-  ['Your source leaves your machine.', 'It goes to the AI model provider behind your Codex login.'],
+  ['It does not replace a human audit', '“Checked” means an agent quoted a real line from the function. The agent can still have misunderstood it.'],
+  ['It reads one file', 'Imported files are listed as not read. It does not reason across contracts or proxies.'],
+  ['Results change between runs', 'The same contract can give different findings the next time.'],
+  ['Your source leaves your computer', 'It goes to the AI model provider behind your Codex login.'],
 ]
 
 const COMMANDS: [string, string][] = [
@@ -76,36 +70,22 @@ function Command({ label, text }: { label: string; text: string }) {
 }
 
 export function Landing() {
-  const main = useRef<HTMLElement>(null)
-  const calm = useMedia(reducedMotion)
-
-  // Only pictures fade in. Text is never hidden, so a missed trigger cannot lose a word.
-  useEffect(() => {
-    if (calm) return
-    const ctx = gsap.context(() => {
-      for (const el of gsap.utils.toArray<HTMLElement>('.reveal')) {
-        gsap.from(el, { opacity: 0, y: 28, duration: 0.9, ease: 'power2.out', scrollTrigger: { trigger: el, start: 'top 88%', once: true } })
-      }
-    }, main)
-    return () => ctx.revert()
-  }, [calm])
-
   return (
     <>
       <Hero />
-      <main ref={main}>
+      <main>
         <Demo />
+        <Proof />
         <section id="how" className="how wrap" aria-labelledby="how-title">
           <h2 id="how-title">How it works</h2>
-          <p className="lead">Six steps, and each one has an answer for the day it fails.</p>
+          <p className="lead">The audit has six steps. Each one says what happens if it fails.</p>
           <Pipeline />
         </section>
-        <Proof />
         <Results />
         <section id="limits" className="limits wrap" aria-labelledby="limits-title">
           <div>
-            <h2 id="limits-title">What it does not do</h2>
-            <img className="reveal" src="art/seeress.avif" alt="" width="800" height="800" loading="lazy" />
+            <h2 id="limits-title">Limits</h2>
+            <img src="art/seeress.avif" alt="" width="800" height="800" loading="lazy" />
           </div>
           <dl>{LIMITS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         </section>
@@ -113,6 +93,7 @@ export function Landing() {
           <div>
             <h2 id="run-title">Run it</h2>
             <p className="lead">You need Python 3.12 or 3.13, uv, and the Codex CLI with a login. It uses that login, so there is no API key to set.</p>
+            <p className="lead">The code is not public yet. These commands run inside its folder.</p>
             <p className="fine">A small contract takes about 90,000 input tokens of that plan's quota. Tested on Windows 11 only.</p>
           </div>
           <div>{COMMANDS.map(([l, t]) => <Command key={t} label={l} text={t} />)}</div>

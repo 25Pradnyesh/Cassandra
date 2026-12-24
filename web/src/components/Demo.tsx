@@ -161,8 +161,8 @@ export function Demo() {
         <div className="demo-head">
           <h2 id="demo-title">See the proof</h2>
           <p>
-            To say it checked a function, an agent must quote a line from it, and plain code compares that quote with your
-            file. What was not checked is in the report too.
+            Cassandra uses AI agents to look for bugs in Solidity smart contracts. To say it checked a function, an agent must
+            quote a line from it. Ordinary code then looks for that line in your file. The report also lists what was not checked.
           </p>
           <img src="art/lantern.avif" alt="" loading="lazy" />
         </div>
@@ -199,8 +199,8 @@ export function Demo() {
               </button>
               <p id="break-note" aria-live="polite">
                 {broken && now
-                  ? `${lost.length} of ${now.matrix.rows.flat().length} checks lost. ${missed.length ? `The bug in ${missed.map((f) => f.function).join(', ')} is no longer found, and the report says nobody looked.` : ''}`
-                  : 'Swaps in a second real run where that agent failed.'}
+                  ? `${lost.length} of ${now.matrix.rows.flat().length} checks lost. ${missed.length ? `The bug in ${missed.map((f) => f.function).join(', ')} is no longer found, and the report marks that check as not done.` : ''}`
+                  : 'Shows a second real run, where we made that agent fail on purpose.'}
               </p>
             </div>
             {now ? (
@@ -222,6 +222,7 @@ export function Demo() {
           differ as well: a model does not repeat itself exactly. Both were made before the sixth agent (money logic) was
           added, so it has no row here.
         </p>
+        <a className="button" href={broken ? '#/report/broken' : '#/report'}>Read this full report</a>
       </div>
     </section>
   )
