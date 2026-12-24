@@ -54,7 +54,7 @@ def _run(job: dict, work, args: tuple[str, str]) -> None:
     try:
         update = {"status": "done", "result": work(*args)}
     except Exception as e:
-        update = {"status": "error", "error": f"{type(e).__name__}: {e}"[:500]}
+        update = {"status": "error", "error": (str(e) or type(e).__name__)[:500]}
     job.update(update, seconds=round(time.monotonic() - job["started"], 1))
 
 
@@ -71,7 +71,7 @@ async def _fields(request: Request, first: str, second: str) -> tuple:
     try:
         data = json.loads(body)
         return data[first], data[second]
-    except (ValueError, KeyError, TypeError):
+    except (ValueError, KeyError, TypeError, RecursionError):
         raise Refused(f"expected {{{first}, {second}}}") from None
 
 

@@ -4,6 +4,7 @@ import argparse
 import json
 import os
 import subprocess
+import sys
 import time
 from collections.abc import Callable
 from concurrent.futures import ThreadPoolExecutor, as_completed
@@ -63,6 +64,7 @@ def main() -> None:
     p.add_argument("--judge", type=int, default=0, metavar="N",
                    help="ask the LLM about N unlabelled findings, plus 10 calls to check the judge")
     args = p.parse_args()
+    sys.stdout.reconfigure(encoding="utf-8")  # an error text must not stop a paid run
 
     cases = load_benchmark(args.split)[:args.limit]
     auditor, model = load_auditor(args.auditor)
