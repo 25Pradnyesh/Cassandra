@@ -78,7 +78,7 @@ One run per contract, `gpt-6.2-sol` at medium effort, 2026-12-23. What this does
 Cost: 1.93M input tokens for dev (20 contracts), 1.44M for fresh (16). Mean time 77 s and 87 s per contract
 with 4 jobs. No errors. Rebuild the site's copy with `python scripts/site_results.py`.
 
-Holdout run: 2.16M input tokens for 24 contracts, mean 77 s with 4 jobs, no errors, commit `0a5512a`. Right class and
+Holdout run: 2.16M input tokens for 24 contracts, mean 77 s with 4 jobs, no errors, commit `1385d0b`. Right class and
 place: Cassandra 12 of 12, Slither 10 of 12. The severity cut for Slither was looked at after the run, not planned.
 Both `dev` and `fresh` were used to tune the current judge, so only `holdout` is a fair test of it, and it is now used up.
 The older version never ran on `holdout`, so the drop in false alarms is not measured like for like.
@@ -219,7 +219,7 @@ amount on the buggy one and the right amount on the twin.
 | Slither | 1 of 10 (95% CI 0.02-0.40) | 0 of 10 | 7 of 10 (0.40-0.89) |
 | **Cassandra** | 8 of 10 (0.49-0.94) | 7 of 10 (0.40-0.89) | 4 of 10 (0.17-0.69) |
 
-Cassandra run: 2026-12-24, commit `acaa465`, 20 contracts, one run, 2.14M input tokens, mean 116 s with 4 jobs, no errors.
+Cassandra run: 2026-12-24, commit `46f5685`, 20 contracts, one run, 2.14M input tokens, mean 116 s with 4 jobs, no errors.
 
 Column two is the scoring rule fixed before the run. Column three was read by hand by Claude after the run:
 

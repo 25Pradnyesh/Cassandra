@@ -2,7 +2,7 @@
  "auditor": "slither",
  "split": "dev",
  "model": "slither 0.11.6",
- "git_commit": "96ff02ee7cc51876cc7a55711769417351a09ab2",
+ "git_commit": "79018c344877e2683bf499aae10c8fdd13090c84",
  "uncommitted_changes": true,
  "dataset_commit": "230e649123477eff332742a59a1c7cc6dc286cab",
  "date": "2026-12-22T09:49:06+00:00",
