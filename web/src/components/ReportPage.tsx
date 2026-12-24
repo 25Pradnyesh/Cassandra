@@ -1,5 +1,5 @@
 import * as m from 'motion/react-m'
-import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, parseBundle, type Sample } from '../lib/load.ts'
 import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName } from '../lib/matrix.ts'
 import { reducedMotion, useLineInView, useMedia } from '../lib/media.ts'
@@ -14,6 +14,10 @@ import { SiteNav } from './Nav.tsx'
 const MAX_FILE = 5_000_000
 const MINOR = ['low', 'informational', 'info', 'note']
 const isMinor = (f: Finding) => isNote(f) || MINOR.includes(f.severity.toLowerCase())
+/** 'audit:compound-2:f15:description:2' is a passage of one finding in a public audit report. */
+const refName = (r: string) => r.replace(/^audit:([^:]+):f(\d+):.*$/, '$1 audit, finding $2')
+// The audit form takes its own files.
+const inForm = (e: DragEvent) => !!(e.target as Element).closest('.live-form')
 const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 export function ReportPage({ sample }: { sample: Sample }) {
@@ -61,22 +65,22 @@ export function ReportPage({ sample }: { sample: Sample }) {
 
   return (
     <div
-      onDragOver={(e) => { e.preventDefault(); setDragging(true) }}
+      onDragOver={(e) => { e.preventDefault(); setDragging(!inForm(e)) }}
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
-      onDrop={(e) => { e.preventDefault(); setDragging(false); void openFiles(e.dataTransfer.files) }}
+      onDrop={(e) => { e.preventDefault(); setDragging(false); if (!inForm(e)) void openFiles(e.dataTransfer.files) }}
     >
       <header className="page-top">
         <div className="page-card">
           <SiteNav />
           <div className="page-head">
-            <img className="page-art" src="/art/owl.avif" alt="" />
+            <img className="page-art" src="/art/owl.avif" alt="" loading="lazy" />
             <h1>{bundle?.filename ?? 'Audit report'}</h1>
             {/* Stays mounted, so opening another report is announced. */}
             <p className="report-sum" role="status">{bundle && matrix ? <Summary bundle={bundle} matrix={matrix} /> : error ? 'No report is open.' : 'Loading the report.'}</p>
-            {bundle?.report.error && <p className="report-fail"><b>Part of this audit failed.</b> {bundle.report.error}</p>}
+            {bundle?.report.error && <p className="report-fail"><b>Part of this audit failed, so its checks were not done.</b>{origin === 'broken' && ' We caused this failure on purpose, to show how the report handles it.'} <code>{bundle.report.error}</code></p>}
             <div className="report-open">
               <nav className="choices" aria-label="Sample reports">
-                {([['healthy', '#/report', 'All agents worked'], ['broken', '#/report/broken', 'One agent failed']] as const).map(([name, href, label]) => (
+                {([['healthy', '#/report', 'All agents worked'], ['broken', '#/report/broken', 'One agent made to fail']] as const).map(([name, href, label]) => (
                   // With the sample already in the address nothing would change, so open it here.
                   <a key={name} href={href} aria-current={origin === name ? 'page' : undefined} onClick={() => name === sample && openSample(name)}>{label}</a>
                 ))}
@@ -105,8 +109,8 @@ function Summary({ bundle: { report }, matrix }: { bundle: Bundle; matrix: Data 
   const cells = matrix.rows.flat()
   return (
     <>
-      <b>{plural(kept.length - minor, 'finding')}</b>
-      {minor > 0 && <span>{plural(minor, 'minor note')}</span>}
+      <button type="button" className="link" onClick={() => document.getElementById('findings-title')?.scrollIntoView()}><b>{plural(kept.length - minor, 'finding')}</b></button>
+      {minor > 0 && <span>{plural(minor, 'minor finding')}</span>}
       <span><b>{cells.filter((c) => c.state === 'checked').length} of {cells.length}</b> checks have a verified quote</span>
       {report.seconds > 0 && <span>{Math.round(report.seconds)} s</span>}
       {report.input_tokens > 0 && <span>{report.input_tokens.toLocaleString('en')} tokens in, {report.output_tokens.toLocaleString('en')} out</span>}
@@ -122,7 +126,7 @@ function FunctionList({ data, cell, onSelect, children }: { data: Data; cell: Ce
       <label className="field">Function
         <select value={cell.fn} onChange={(e) => onSelect({ surface: cell.surface, fn: e.target.value })}>
           {data.functions.map((fn) => {
-            const bugs = data.rows.some((r) => r[data.functions.indexOf(fn)]!.findings.length)
+            const bugs = data.rows.some((r) => r[data.functions.indexOf(fn)]!.findings.some((f) => !isNote(f)))
             return <option key={fn} value={fn}>{shortName(fn, data.functions)}{bugs ? ' (bug reported)' : ''}</option>
           })}
         </select>
@@ -131,7 +135,7 @@ function FunctionList({ data, cell, onSelect, children }: { data: Data; cell: Ce
         {data.rows.map((row) => {
           const c = row[column]!
           const on = c.surface === cell.surface
-          const bug = c.findings.length > 0
+          const bug = c.findings.some((f) => !isNote(f))
           return (
             <li key={c.surface}>
               <button type="button" aria-expanded={on} onClick={() => onSelect({ surface: c.surface, fn: c.fn })}>
@@ -157,7 +161,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   const minor = kept.filter(isMinor)
   const rejected = report.findings.filter(isRejected)
 
-  const [pick, setPick] = useState<Pick | null>(() => cells.find((c) => c.state !== 'checked') ?? cells.find((c) => c.findings.length) ?? cells[0] ?? null)
+  const [pick, setPick] = useState<Pick | null>(() => cells.find((c) => c.state !== 'checked') ?? cells.find((c) => c.findings.some((f) => !isNote(f))) ?? cells[0] ?? null)
   const [focus, setFocus] = useState<Finding | null>(null)
   const cell = pick && cells.find((c) => c.surface === pick.surface && c.fn === pick.fn)
   const calm = useMedia(reducedMotion)
@@ -185,7 +189,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   const card = (f: Finding, Title: 'h3' | 'h4', extra?: ReactNode) => (
     <article key={report.findings.indexOf(f)} className={`finding-card${focus === f ? ' on' : ''}${isRejected(f) ? ' rejected' : ''}`}>
       <p className="claim-state">
-        <span className={isRejected(f) || isNote(f) ? 'tag' : 'tag tag-bug'}>{f.severity} severity</span>
+        <span className={isRejected(f) || isNote(f) ? 'tag' : 'tag tag-bug'}>{isRejected(f) || isMinor(f) ? `${f.severity} severity` : 'Bug reported'}</span>
         <span className="tag">{isRejected(f) ? 'Rejected by the judge' : isNote(f) ? 'Note, not a bug' : statusLabel(f.status)}</span>
         <span className="finding-class">{className(f.bug_class)}</span>
       </p>
@@ -199,7 +203,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
       <p>{isRejected(f) ? f.explanation.split('\nJudge: ')[0] : f.explanation}</p>
       {extra}
       {f.poc_path && <p className="finding-extra"><b>Exploit test</b> <code>{f.poc_path}</code></p>}
-      {f.references.length > 0 && <p className="finding-extra"><b>Similar past bugs</b> {f.references.map((r) => <code key={r}>{r}</code>)}</p>}
+      {f.references.length > 0 && <p className="finding-extra"><b>Similar past bugs</b> {[...new Set(f.references.map(refName))].join('; ')}</p>}
     </article>
   )
 
@@ -256,8 +260,8 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
           </section>
 
           <section aria-labelledby="minor-title">
-            <h2 id="minor-title">Minor notes</h2>
-            {minor.length ? minor.map((f) => card(f, 'h3')) : <p>No minor notes in this report.</p>}
+            <h2 id="minor-title">Minor findings</h2>
+            {minor.length ? minor.map((f) => card(f, 'h3')) : <p>No minor findings in this report.</p>}
           </section>
 
           <section aria-labelledby="gaps-title">

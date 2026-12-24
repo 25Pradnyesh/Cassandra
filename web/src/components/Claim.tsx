@@ -23,7 +23,9 @@ export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quot
       <h3>
         {bug ? bug.title : checked
           ? <><code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>
-          : <>No proof that <code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>}
+          : cell.state === 'unchecked'
+            ? <><code>{name}</code> was not checked for {className(cell.surface).toLowerCase()} bugs</>
+            : <>No proof that <code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>}
       </h3>
       {bug && (
         <p className="claim-meta">
@@ -38,6 +40,7 @@ export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quot
         </blockquote>
       )) : (
         <>
+          {cell.reason?.includes('agent failed') && <p className="why">The agent for this kind of bug did not finish.</p>}
           <p className="why reason">{cell.reason}</p>
           {cell.evidence.map((e, i) => (
             <p key={i} className="quote"><span className="line-ref">claimed line {e.line}</span> <code>{e.quote.trim()}</code></p>

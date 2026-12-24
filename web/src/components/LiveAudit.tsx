@@ -13,6 +13,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const [job, setJob] = useState<string | null>(null)
   const [seconds, setSeconds] = useState(0)
   const [note, setNote] = useState('')
+  const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const done = useRef(onResult)
   done.current = onResult
@@ -33,21 +34,25 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
 
   useEffect(() => {
     if (!id) return
-    const finish = (text: string) => {
+    const finish = () => {
       sessionStorage.removeItem(JOB)
       setJob(null)
-      setNote(text)
+    }
+    const failed = (why: string) => {
+      finish()
+      setError(`The audit failed. ${why} ${source ? 'Your contract is still in the form. Try again.' : 'Try again.'}`)
     }
     return followJob(`/api/audits/${encodeURIComponent(id)}`, {
       seconds: setSeconds,
-      failed: (why) => finish(`The audit failed. ${why}`),
+      failed,
       done: (result) => {
         try {
           const bundle = toBundle(result)
-          finish('Done. The report is open below.')
+          finish()
+          setNote('Done. The report is open below.')
           done.current(bundle)
         } catch (e) {
-          finish((e as Error).message)
+          failed((e as Error).message)
         }
       },
     })
@@ -58,6 +63,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     if (job || sending) return
     setSending(true)
     setNote('')
+    setError('')
     try {
       const name = filename.trim()
       const started = `${await startJob('/api/audits', { filename: name, source })} ${name}`
@@ -65,24 +71,24 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       setSeconds(0)
       setJob(started)
     } catch (e) {
-      setNote((e as Error).message)
+      setError((e as Error).message)
     }
     setSending(false)
   }
 
   const choose = async (file: File | undefined) => {
     if (!file) return
-    if (file.size > MAX_UPLOAD) return setNote('This file is larger than 200 kB.')
+    if (file.size > MAX_UPLOAD) return setError('This file is larger than 200 kB.')
     setFilename(`${file.name.replace(/\.sol$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80)}.sol`)
     setSource(await file.text())
-    setNote('')
+    setError('')
   }
 
   if (!live) return null
   return (
     <details className="live" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary>Audit your own contract</summary>
-      <form className="live-form" onSubmit={submit} aria-label="Audit your own contract">
+      <form className="live-form" onSubmit={submit} onDrop={(e) => { if (!job && !sending) void choose(e.dataTransfer.files[0]) }} aria-label="Audit your own contract">
         {job ? (
           <div className="waiting">
             <h2>Audit running for {target ?? 'your contract'}</h2>
@@ -94,13 +100,14 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
             <p id="live-notice">Your contract's source is sent to the AI model provider used by your local Codex login.</p>
             <label className="field">File name<input type="text" value={filename} required pattern="[A-Za-z0-9_\-]{1,80}\.sol" title="Letters, digits, - or _, ending in .sol" onChange={(e) => setFilename(e.target.value)} /></label>
             <label className="field">Source<textarea value={source} required rows={7} spellCheck={false} autoCapitalize="off" placeholder="Paste Solidity here" onChange={(e) => setSource(e.target.value)} /></label>
-            <label className="file"><input type="file" accept=".sol" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} /><span>Choose a .sol file</span></label>
+            <label className="file"><input type="file" accept=".sol" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} /><span>Choose or drop a .sol file</span></label>
           </div>
         )}
         <div className="live-go">
           {/* Not `disabled`: that would throw keyboard focus back to the top of the page. */}
           <button type="submit" className="button" aria-disabled={!!job || sending}>{job ? 'Audit running' : 'Start the audit'}</button>
           <p role="status">{job ? <span className="visually-hidden">Audit running. Small contracts have taken about two minutes.</span> : note}</p>
+          <p role="alert" className="report-error">{error}</p>
         </div>
       </form>
     </details>

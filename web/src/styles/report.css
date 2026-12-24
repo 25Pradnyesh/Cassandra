@@ -1,7 +1,6 @@
 /* Report page. The frame, fields and rows below are shared with the check page. */
 h1:focus, h2:focus { outline: none; } /* focused by script after a page change, never a control */
 .page-head { position: relative; padding: clamp(28px, 4vw, 60px) calc(var(--pad) - clamp(8px, 1vw, 16px)) clamp(24px, 3vw, 40px); } /* lines up with .wrap below */
-.page-head h1, .waiting h2, .report-body h2, .check-intro h2, .check-steps h2, .check-run h2 { word-spacing: 0.08em; }
 .page-head h1 { font-size: clamp(44px, 8vw, 124px); overflow-wrap: anywhere; }
 .page-art { position: absolute; right: var(--pad); top: 0; width: clamp(190px, 19vw, 290px); height: auto; user-select: none; pointer-events: none; }
 
@@ -91,6 +90,10 @@ h1:focus, h2:focus { outline: none; } /* focused by script after a page change, 
   .report-source { position: sticky; top: 0; margin-inline: calc(var(--pad) * -1); }
   .report-source .code { height: 34vh; border-radius: 0; }
   html:has(.report-source) { scroll-padding-top: 38vh; }
+}
+@media (max-width: 700px) and (min-height: 640px) {
+  .report-source .code { height: 160px; }
+  html:has(.report-source) { scroll-padding-top: 176px; }
 }
 @media (max-width: 700px) {
   .choices, .choices a { flex: 1 1 auto; }
