@@ -77,6 +77,26 @@ def test_offline_timeout_stops_process(fake_codex):
     assert process.poll() is not None
 
 
+def test_gemini_answer_is_dropped_if_a_tool_ran(monkeypatch):
+    def fake(cmd, prompt, timeout, cwd):
+        assert "command(*)" in cmd[cmd.index("--settings") + 1]
+        step = {"step_type": "tool", "tool_name": "search_web"} if prompt == "tool" else {"step_type": "finish"}
+        status = "ERROR" if prompt == "quota" else "SUCCESS"
+        result = {"status": status, "error": "limit reached", "structured_output": {"bug_class": prompt},
+                  "usage": {"input_tokens": 7, "output_tokens": 3}}
+        return 0, f"noise\n{llm.json.dumps({'step_update': step})}\n{llm.json.dumps({'result': result})}", ""
+
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-test")
+    monkeypatch.setattr(llm.shutil, "which", lambda name: name)
+    monkeypatch.setattr(llm, "_run", fake)
+    answer, usage = llm.complete("reentrancy", Answer)
+    assert (answer.bug_class, usage.input_tokens) == ("reentrancy", 7)
+    with pytest.raises(RuntimeError, match="search_web"):
+        llm.complete("tool", Answer)
+    with pytest.raises(RuntimeError, match="limit reached"):
+        llm.complete("quota", Answer)
+
+
 @pytest.mark.live
 def test_structured_answer():
     answer, usage = llm.complete(
