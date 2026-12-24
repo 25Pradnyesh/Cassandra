@@ -1,6 +1,6 @@
 const COLUMNS: [string, [string, string][]][] = [
   ['Navigation', [['Proof', '#demo'], ['How it works', '#how'], ['Results', '#results'], ['Limits', '#limits']]],
-  ['Use it', [['Read a report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run']]],
+  ['Use it', [['Sample report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run']]],
   ['Built with', [['Slither', 'https://github.com/crytic/slither'], ['LangGraph', 'https://github.com/langchain-ai/langgraph'], ['SmartBugs Curated', 'https://github.com/smartbugs/smartbugs-curated']]],
 ]
 
@@ -8,7 +8,7 @@ export function Footer() {
   return (
     <footer className="footer">
       <picture>
-        <source media="(max-width: 1000px)" srcSet="art/coast-tall.webp" />
+        <source media="(max-width: 1200px)" srcSet="art/coast-tall.webp" />
         <img className="footer-art" src="art/coast.webp" alt="" loading="lazy" />
       </picture>
       <div className="wrap footer-top">
