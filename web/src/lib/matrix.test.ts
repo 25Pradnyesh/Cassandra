@@ -44,12 +44,12 @@ test('when two rows disagree the worse one wins', () => {
   assert.equal(m.rows[0]![0]!.state, 'unchecked')
 })
 
-test('findings mark their cell, rejected ones do not, unknown pairs get a row', () => {
+test('findings mark their cell, rejected ones do not, unknown pairs get a row, other does not', () => {
   const m = buildMatrix(report([cov({ checked: true, functions: ['A.a'], evidence: [good] })], [
-    finding({}), finding({ status: 'rejected' }), finding({ bug_class: 'other', function: 'b' }),
+    finding({}), finding({ status: 'rejected' }), finding({ bug_class: 'arithmetic', function: 'b' }), finding({ bug_class: 'other' }),
   ]), source)
   assert.equal(m.rows[0]![0]!.findings.length, 1)
-  assert.deepEqual(m.surfaces, ['reentrancy', 'other'])
+  assert.deepEqual(m.surfaces, ['reentrancy', 'arithmetic'])
   assert.equal(m.rows[1]![1]!.findings.length, 1)
   assert.equal(m.rows[1]![1]!.state, 'unchecked')
 })

@@ -59,8 +59,9 @@ export function buildMatrix(report: Report, source: string): Matrix {
   const byClass = report.coverage.filter((c) => c.surface in BUG_CLASSES && c.functions.length)
   const gaps = report.coverage.filter((c) => !byClass.includes(c))
   const live = report.findings.filter((f) => !isRejected(f))
+  // No agent is asked to check for `other`, so such a finding is only in the list: an empty row would look like missed checks.
   const surfaces = Object.keys(BUG_CLASSES).filter(
-    (s) => byClass.some((c) => c.surface === s) || live.some((f) => f.bug_class === s),
+    (s) => byClass.some((c) => c.surface === s) || (s !== 'other' && live.some((f) => f.bug_class === s)),
   )
   const seen = [...new Set([...byClass.flatMap((c) => c.functions), ...live.map(findingFn)])]
   // Coverage rows group functions by state, so their order differs per run. File order is stable.
