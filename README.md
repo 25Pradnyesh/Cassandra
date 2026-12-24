@@ -154,14 +154,18 @@ that model provider. Tested on Windows 11 only.
 uv sync --all-extras
 uv run solc-select install 0.8.28
 uv run python scripts/fetch_rag.py
+uv run python -m cassandra_audit.doctor      # says what is missing; calls no model
 uv run python -m cassandra_audit.agents examples/Treasury.sol
 uv run python -m cassandra_audit.agents examples/Treasury.sol --break access_control=9
 ```
 
+To use Gemini instead of Codex, sign in to the Antigravity CLI (`agy`) and set `CASSANDRA_MODEL=gemini-4-hydrogen-medium` and
+`CASSANDRA_TIMEOUT=600`. Its web search cannot be switched off, so use Codex for contracts you do not trust.
+
 Web page with the saved reports, plus live audits:
 
 ```
-cd web && npm install && npm run build && cd ..
+cd web && npm ci && npm run build && cd ..
 uv run python -m cassandra_audit.server      # http://127.0.0.1:8765
 ```
 
