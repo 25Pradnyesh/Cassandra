@@ -69,11 +69,13 @@ class Result(BaseModel):
 
 
 _TOKEN = re.compile(r"""(?P<text>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?P<dots>\.{3,}|…)|(?P<word>[\w$]+)|\S""")
+# The same for a whole file, where an unclosed string must not cost quadratic time.
+_FILE_TOKEN = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\.{3,}|…|[\w$]+|\S""")
 
 
 def _code(text: str) -> str:
     """One token per line, so a match cannot start or end inside a word."""
-    return "\n" + "".join(m[0] + "\n" for m in _TOKEN.finditer(strip_comments(text)))
+    return "\n" + "".join(m[0] + "\n" for m in _FILE_TOKEN.finditer(strip_comments(text)))
 
 
 def extract(report: str) -> tuple[list[Claim], Usage]:
@@ -160,7 +162,7 @@ def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], 
     if any(not re.search(p, rest) for p in parts):
         return Verdict.VERIFIED
     # The same code is in several places: only a correct line number says which one was read.
-    if any(n in span and _in_order(parts, _code(text[n - 1])) for n in lines):
+    if _in_order(parts, _code("\n".join(text[n - 1] for n in sorted({*lines} & {*span})))):
         return Verdict.VERIFIED
     return Verdict.NOT_SPECIFIC
 
@@ -180,6 +182,8 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
         quotes = [q for q in claim.quotes if "".join(q.split()) in said_text]
         for raw in dict.fromkeys(claim.functions):
             name = _name(raw)
+            if not name:  # such as `the function`: it names nothing that could be looked up
+                continue
             targets = [f for f in result.functions if name in ("*", f) or f.endswith(f".{name}")
                        or f.startswith(f"{name}.")]
             for function in targets or [name]:

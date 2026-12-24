@@ -75,6 +75,18 @@ def test_quotes_must_say_what_the_code_says(quote, verdict):
     assert judge("f", quote, source=CLOSE) == verdict
 
 
+def test_a_quote_over_two_lines_uses_the_line_numbers():
+    two = "uint256 a = balances[msg.sender];\n        delete balances[msg.sender];"
+    source = f"contract C {{\n    function f() public {{\n        {two}\n    }}\n    function g() public {{\n        {two}\n    }}\n}}"
+    assert judge("f", two, source=source) == V.NOT_SPECIFIC
+    assert judge("f", two, lines=[3, 4], source=source) == V.VERIFIED
+    assert judge("f", two, lines=[7, 8], source=source) == V.NOT_SPECIFIC
+
+
+def test_a_claim_that_names_nothing_is_not_a_missing_function():
+    assert verify([claim(["the function"])], "I checked it.", SOURCE).rows == []
+
+
 def test_no_quote_and_code_in_comments_prove_nothing():
     assert judge("withdraw") == V.NO_QUOTE
     source = "contract A { function f() public { /* total = total + 1; */ x = 1; } }"

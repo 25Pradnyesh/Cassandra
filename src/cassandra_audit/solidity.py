@@ -6,11 +6,12 @@ from collections.abc import Iterator
 from dataclasses import dataclass
 
 _NEWLINE = re.compile(r"\r\n?|\n")
-_NON_CODE = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*'""", re.S)
+# Contracts are untrusted: every pattern here must take linear time, so an unclosed string ends with its line.
+_NON_CODE = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?""", re.S)
 _IDENTIFIER = r"[A-Za-z_$][\w$]*"
 _STRUCTURE = re.compile(
     rf"(?<![\w$])(?:(?:contract|library|interface)\s+(?P<contract>{_IDENTIFIER})"
-    rf"|function\b\s*(?P<function>{_IDENTIFIER})?\s*(?=\()"
+    rf"|function\b\s*+(?P<function>{_IDENTIFIER})?\s*(?=\()"
     rf"|modifier\s+(?P<modifier>{_IDENTIFIER})"
     r"|(?P<special>constructor|fallback|receive)\s*(?=\())"
     r"|[{}();=]"
@@ -19,7 +20,7 @@ _NON_STATE = re.compile(
     rf"(?:using|event|error|type|modifier|constructor|fallback|receive)\b|function\s+{_IDENTIFIER}\s*\("
 )
 _FUNCTION_VARIABLE = re.compile(
-    rf"\s+(?!(?:external|internal|pure|view|payable|virtual|override)\s*$){_IDENTIFIER}\s*$"
+    rf"\s(?!(?:external|internal|pure|view|payable|virtual|override)\s*$){_IDENTIFIER}\s*$"
 )
 
 
@@ -64,7 +65,7 @@ def _tokens(code: str) -> Iterator[re.Match]:
         if token[0] == "(":
             parentheses += 1
         elif token[0] == ")":
-            parentheses -= 1
+            parentheses = max(parentheses - 1, 0)  # a stray one must not hide the rest of the file
         elif not parentheses:
             yield token
 

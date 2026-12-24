@@ -259,7 +259,7 @@ def git_diff(rev: str, *, workspace: str | Path) -> dict:
 
 
 _SOURCE_TOKEN = re.compile(
-    r"//[^\r\n]*|/\*[\s\S]*?\*/|\"(?:\\.|[^\"\\])*\"|'(?:\\.|[^'\\])*'"
+    r"//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|\"(?:\\[\s\S]|[^\"\\\r\n])*\"?|'(?:\\[\s\S]|[^'\\\r\n])*'?"
     r"|\bpragma\b|\bsolidity\b|\bimport\b|;"
 )
 _CONSTRAINT = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?")
@@ -291,6 +291,7 @@ def directives(text: str):
 
 
 def satisfies(version: tuple[int, ...], spec: str) -> bool:
+    spec = " ".join(spec.split())  # long runs of spaces would cost quadratic time
     for alternative in spec.split("||"):
         alternative = alternative.strip()
         range_match = re.fullmatch(r"(\d+\.\d+\.\d+)\s+-\s+(\d+\.\d+\.\d+)", alternative)
@@ -392,7 +393,7 @@ def _detectors(payload: dict) -> list[dict]:
         elements = detector.get("elements", [])
         function = next((item for item in elements if item.get("type") == "function"), None)
         main = function or (elements[0] if elements else {})
-        parent = (main.get("type_specific_fields") or {}).get("parent", {})
+        parent = (main.get("type_specific_fields") or {}).get("parent") or {}
         if function is None and parent.get("type") == "function":
             function = parent
         mapping = main.get("source_mapping") or {}
