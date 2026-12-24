@@ -1,0 +1,30 @@
+<!doctype html>
+<!-- Source of web/public/og.jpg, the picture shown when the site's link is shared. Open at 1200 x 630, take a screenshot, save as JPEG. -->
+<html lang="en">
+<meta charset="utf-8" />
+<style>
+  @font-face { font-family: Caslon; src: url(../web/node_modules/@fontsource/libre-caslon-display/files/libre-caslon-display-latin-400-normal.woff2) }
+  @font-face { font-family: Grotesk; src: url(../web/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2); font-weight: 400 900 }
+  body { margin: 0; width: 1200px; height: 630px; background: #2626c6; overflow: hidden }
+  main { position: absolute; inset: 18px; border-radius: 26px; background: #f9f9fb; overflow: hidden; color: #2626c6; text-align: center }
+  img { position: absolute }
+  .arch { left: -34px; bottom: -8px; height: 500px }
+  .lynx { right: -40px; bottom: -8px; height: 420px; mask-image: linear-gradient(transparent, #000 28%) }
+  .owl { left: 215px; top: 24px; width: 165px }
+  .scarab { right: 225px; top: 34px; width: 95px }
+  div { position: absolute; left: 0; right: 0; top: 122px }
+  h1 { margin: 0; font: 400 118px/1 Caslon; letter-spacing: -.02em }
+  p { margin: 26px 0 0; font: 400 60px/1.08 Caslon }
+  small { display: block; margin-top: 30px; font: 500 29px/1.35 Grotesk }
+</style>
+<main>
+  <img class="arch" src="../web/public/art/arch.avif" />
+  <img class="lynx" src="../web/public/art/lynx.avif" />
+  <img class="owl" src="../web/public/art/owl.avif" />
+  <img class="scarab" src="../web/public/art/scarab.avif" />
+  <div>
+    <h1>Cassandra</h1>
+    <p>AI audits you can<br />check line by line</p>
+    <small>For Solidity<br />smart contracts</small>
+  </div>
+</main>
