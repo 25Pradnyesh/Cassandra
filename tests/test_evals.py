@@ -170,3 +170,15 @@ def test_damage_loses_only_the_functions_it_names():
             intact = [text[n - 1] for n in lines] == [shown[n - 1] if n <= len(shown) else ""
                                                       for n in lines]
             assert intact == (name not in lost), (fault, name)
+
+
+def test_real_match_counts_notes_apart(monkeypatch):
+    from cassandra_audit.evals import real
+
+    finding = {"contract": "A", "function": "f", "bug_class": "other", "severity": "high", "title": "t",
+               "explanation": "e", "source": "s", "confidence": 1}
+    report = Report(target="x", findings=[{**finding, "status": s} for s in ("rejected", "note", "unconfirmed")])
+    for same, expected in (([], "missed"), ([0], "note"), ([0, 1], "found"), ([7, -1], "missed")):
+        monkeypatch.setattr(real, "complete", lambda *_, same=same: (real.Match(reason="", same=same), None))
+        assert real.match("bug", report)["result"] == expected
+    assert real.match("bug", Report(target="x"))["result"] == "missed"
