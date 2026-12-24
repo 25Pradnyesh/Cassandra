@@ -1,6 +1,7 @@
 """uv run python -m cassandra_audit.agents contract.sol [--break worker=N]"""
 
 import argparse
+import sys
 from pathlib import Path
 
 from cassandra_audit.agents.graph import WORKERS, audit
@@ -18,6 +19,10 @@ for item in args.chaos:
         p.error(f"bad --break value: {item}")
     chaos[name] = int(n)
 
+if not args.path.is_file():
+    p.error(f"no such file: {args.path}")
+
+sys.stdout.reconfigure(encoding="utf-8")  # findings hold characters a Windows console code page lacks
 report = audit(args.path, chaos)
 if args.json:
     print(report.model_dump_json(indent=2))
