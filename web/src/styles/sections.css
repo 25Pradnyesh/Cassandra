@@ -1,60 +1,32 @@
-/* How it works: plates of an engraved book, joined by one line */
-.how { padding-block: clamp(80px, 10vw, 152px); }
-.plates { margin-top: clamp(32px, 4vw, 56px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 6vw, 96px); }
-.plate { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: center; }
-.plate > img { display: block; justify-self: center; width: 100%; max-width: 420px; height: auto; aspect-ratio: 1; object-fit: contain; }
-.plate h3 { font: 400 clamp(32px, 3.2vw, 48px)/1 var(--serif); letter-spacing: -0.035em; color: var(--blue); }
-.plate-text { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(20px, 3vw, 48px); }
-.plate-text h3 { grid-column: 1 / -1; padding-bottom: 20px; border-bottom: 4px double var(--blue); }
-.fails b { display: block; font: 400 24px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--blue); }
-.agents { display: grid; grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 14px 24px; }
-.agents li { align-self: center; font: 400 clamp(24px, 2.3vw, 34px)/1.1 var(--serif); letter-spacing: -0.02em; color: var(--blue); text-wrap: balance; }
-.agents li:nth-child(n + 4) { text-align: right; }
-
-.strand { --p: 1; position: relative; grid-column: 1 / -1; height: 90px; }
-.strand svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.strand path { fill: none; stroke: var(--mist); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
-.strand .lit { clip-path: inset(-2px -4px calc(100% - var(--p) * 100%) -4px); }
-.strand .lit path { stroke: var(--blue); }
-
-@media (min-width: 861px) {
-  .plate-1 > img { grid-column: 1 / span 5; }
-  .plate-1 .plate-text { grid-column: 7 / -1; }
-  .plate-2 > img { grid-column: 8 / -1; grid-row: 2; }
-  .plate-2 .plate-text { grid-column: 1 / span 6; grid-row: 2; }
-  .plate-3 > img { grid-column: 4 / span 6; grid-row: 3; }
-  /* One name under the end of each line. */
-  .agents { grid-column: 1 / -1; grid-row: 2; grid-template: auto / repeat(6, minmax(0, 1fr)); grid-auto-flow: row; column-gap: 16px; padding-block: 12px 24px; }
-  .agents li, .agents li:nth-child(n + 4) { align-self: start; font-size: clamp(19px, 1.7vw, 24px); text-align: center; }
-  .plate-6 > img { grid-column: 5 / span 4; }
-  .plate-3 .plate-text, .plate-6 .plate-text { grid-column: 3 / span 8; margin-top: 24px; }
-  .plate-3 h3, .plate-6 h3 { text-align: center; }
-  /* Quote check and Judge share a row, the Judge set lower to leave room for the line between them. */
-  .plates { --fan: 100px; }
-  .plate-4, .plate-5 { grid-column: auto; display: block; }
-  .plate-4 > img, .plate-5 > img { margin-inline: auto; }
-  .plate-4 .plate-text, .plate-5 .plate-text { margin-top: 12px; }
-  .plate-5 { margin-top: calc(var(--fan) + 200px); }
-  .plate-3 .strand, .plate-4 .strand { height: var(--fan); }
-  .plate-4 .strand, .plate-6 .strand { margin-top: 40px; }
-  .plate-4 .strand { width: calc(200% + clamp(32px, 6vw, 96px)); }
-  .plate-5 .strand { position: absolute; left: -20%; width: 70%; bottom: 100%; height: 90px; }
-}
+/* How it works: six small plates of an engraved book */
+.how { padding-block: clamp(56px, 6vw, 88px); }
+.plates { margin-top: clamp(24px, 3vw, 40px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(32px, 3.4vw, 48px) clamp(24px, 3.4vw, 56px); }
+.plate > img { display: block; width: 168px; height: 168px; object-fit: contain; }
+.plate-text { margin-top: 12px; padding-top: 14px; border-top: 4px double var(--blue); font-size: 15px; }
+.plate h3 { font: 400 28px/1.1 var(--serif); letter-spacing: -0.03em; color: var(--blue); }
+.plate h3 span { margin-right: 4px; }
+.plate p { margin-top: 8px; }
+.agents, .fails { color: var(--ink-soft); }
+.fails b { color: var(--blue); font-weight: 650; }
 
 /* Proof: paper on solid blue */
-.proof { background: var(--blue); color: var(--paper); padding-block: clamp(80px, 10vw, 152px); }
+.proof { background: var(--blue); color: var(--paper); padding-block: clamp(48px, 5vw, 72px); }
+.proof .wrap { display: grid; grid-template: auto auto 1fr auto / minmax(0, 1fr) minmax(0, 1.5fr); column-gap: clamp(32px, 5vw, 80px); }
 .proof h2, .proof .lead, .proof .fine { color: var(--paper); }
-.tallies { margin-top: clamp(40px, 5vw, 72px); border-top: 4px double var(--paper); }
-.tally { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr) minmax(0, 2fr); gap: 16px clamp(24px, 4vw, 64px); align-items: center; padding-block: clamp(20px, 2.4vw, 36px); border-bottom: 1px solid var(--edge); }
-.tally-n { font: 400 clamp(26px, 2.6vw, 38px)/1 var(--serif); white-space: nowrap; }
-.tally-n b { font-size: clamp(88px, 11vw, 168px); font-weight: 400; line-height: 0.8; letter-spacing: -0.06em; }
-.units { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 5px; }
+.proof .lead { margin-top: 16px; font-size: 17px; }
+.proof .fine { grid-row: 3 / span 2; margin-top: 16px; font-size: 14px; }
+.tallies { grid-area: 1 / 2 / span 3; border-top: 4px double var(--paper); }
+.tally { display: grid; grid-template-columns: 116px minmax(0, 1fr) minmax(0, 2fr); gap: 12px 24px; align-items: center; padding-block: 14px; border-bottom: 1px solid var(--edge); }
+.tally h3 { font-size: 16px; }
+.tally-n { font: 400 19px/1 var(--serif); white-space: nowrap; }
+.tally-n b { font-size: 60px; font-weight: 400; line-height: 0.85; letter-spacing: -0.06em; }
+.units { display: grid; grid-template-columns: repeat(22, minmax(0, 1fr)); gap: 3px; }
 .units i, .units-key i { border: 1px solid var(--paper); }
 .units i { aspect-ratio: 1 / 1.6; }
 .units i.wrong, .units-key .wrong { background: var(--paper); }
-.units-key { display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 15px; padding-top: 20px; }
+.units-key { grid-area: 4 / 2; display: flex; flex-wrap: wrap; gap: 8px 24px; font-size: 14px; padding-top: 14px; }
 .units-key span { display: flex; align-items: center; gap: 8px; }
-.units-key i { width: 15px; height: 22px; }
+.units-key i { width: 11px; height: 17px; }
 
 /* Results */
 .results { padding-block: clamp(80px, 10vw, 152px); }
@@ -99,9 +71,6 @@
 .command button:hover { background: var(--blue); color: var(--paper); }
 
 @media (max-width: 1100px) {
-  .plate:not(.plate-3, .plate-6) .plate-text { grid-template-columns: minmax(0, 1fr); }
-  .tally { grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr); }
-  .units { grid-column: 1 / -1; }
   /* One column: the scores come before the fine print about them. */
   .set { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .set-text { display: contents; }
@@ -109,16 +78,19 @@
   .set-text > :nth-child(n + 3) { order: 2; margin-top: 0; }
 }
 @media (max-width: 860px) {
-  .plates, .plate, .limits, .run { grid-template-columns: minmax(0, 1fr); }
-  .plate > img { width: min(52%, 300px); margin-inline: auto; }
-  .plate .plate-text { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
-  .strand { height: 56px; margin-block: 20px 8px; }
-  .agents { margin-block: 12px 20px; }
+  .limits, .run { grid-template-columns: minmax(0, 1fr); }
+  .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .proof .wrap { display: block; }
+  .tallies { margin-top: 24px; }
   .limits img { width: min(84%, 380px); margin-inline: auto; }
 }
 @media (max-width: 600px) {
-  .tally { grid-template-columns: minmax(0, 1fr); }
-  .units { gap: 3px; }
+  .plates { grid-template-columns: minmax(0, 1fr); gap: 28px; }
+  .plate { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; }
+  .plate > img { width: 76px; height: 76px; }
+  .plate-text { margin-top: 0; }
+  .tally { grid-template-columns: 104px minmax(0, 1fr); }
+  .units { grid-column: 1 / -1; }
   .measure li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 12px; }
   .score-text { text-align: right; }
   .axis { grid-column: 1 / -1; grid-row: 2; }

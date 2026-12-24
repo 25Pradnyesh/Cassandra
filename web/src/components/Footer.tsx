@@ -7,10 +7,6 @@ const COLUMNS: [string, [string, string][]][] = [
 export function Footer() {
   return (
     <footer className="footer">
-      <picture>
-        <source media="(max-width: 1200px)" srcSet="art/coast-tall.webp" />
-        <img className="footer-art" src="art/coast.webp" alt="" loading="lazy" />
-      </picture>
       <div className="wrap footer-top">
         <div className="footer-brand">
           <a href="#/">Cassandra</a>
@@ -24,6 +20,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
+      <img className="footer-art" src="art/coast.webp" alt="" width="1344" height="756" loading="lazy" />
     </footer>
   )
 }

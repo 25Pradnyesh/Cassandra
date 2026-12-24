@@ -27,18 +27,16 @@ export function Hero() {
 
   return (
     <header className="hero">
-      <div className="hero-card">
-        <SiteNav />
-        <div className="scene" ref={scene}>
-          {ART.map(([name]) => <img key={name} className={`art art-${name}`} src={`art/${name}.avif`} alt="" fetchPriority={name === 'arch' || name === 'lynx' ? 'high' : undefined} loading={HIDDEN_ON_PHONES.includes(name) ? 'lazy' : undefined} />)}
-          <div className="hero-text">
-            <p className="monogram" aria-hidden="true"><span>C</span><span>A</span></p>
-            <p className="hero-date">XXIV · XII · MMXXVI</p>
-            <h1><span>AI audits</span> <span>you can check</span> <span>line by line</span></h1>
-            <a className="hero-down" href="#demo" aria-label="Go to the live demo">
-              <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1v29M2 20l10 10 10-10" /></svg>
-            </a>
-          </div>
+      <SiteNav />
+      <div className="scene" ref={scene}>
+        {ART.map(([name]) => <img key={name} className={`art art-${name}`} src={`art/${name}.avif`} alt="" fetchPriority={name === 'arch' || name === 'lynx' ? 'high' : undefined} loading={HIDDEN_ON_PHONES.includes(name) ? 'lazy' : undefined} />)}
+        <div className="hero-text">
+          <p className="monogram" aria-hidden="true"><span>C</span><span>A</span></p>
+          <p className="hero-date">XXIV · XII · MMXXVI</p>
+          <h1><span>AI audits</span> <span>you can check</span> <span>line by line</span></h1>
+          <a className="hero-down" href="#demo" aria-label="Go to the live demo">
+            <svg viewBox="0 0 24 32" aria-hidden="true"><path d="M12 1v29M2 20l10 10 10-10" /></svg>
+          </a>
         </div>
       </div>
     </header>

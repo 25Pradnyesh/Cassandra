@@ -21,6 +21,9 @@ following beetles, a lynx, an owl and beetles stand for the search for bugs. The
 
 The hero pieces are separate images placed with one shared unit (`--u` in `hero.css`), so the scene fits any screen.
 
+Sizes, set by the owner on 2026-12-24: no blue frame around the hero, "How it works" is a grid of six small plates, and at
+desktop width the proof section and the footer each take well under one screen.
+
 ## Idea: the thread
 Cassandra's claim is tied to a line of code. The quoted line is printed in solid blue and a thin blue thread connects it
 to the claim. When an agent breaks, the thread lets go and the cell turns to hatching.
@@ -42,8 +45,7 @@ No shadows, glass, gradients, glow, or rows of icon cards.
 ## Motion
 1. Lenis: smooth page scroll, off on touch and for reduced motion.
 2. GSAP ScrollTrigger: the hero thread draws from claim to line, 700 ms, `power2.out`.
-3. GSAP ScrollTrigger: pipeline steps advance with scroll, no scroll-jacking.
-4. Motion: cell and panel changes, 180 ms ease-out; "break an agent" releases threads over 350 ms.
+3. Motion: cell and panel changes, 180 ms ease-out; "break an agent" releases threads over 350 ms.
 
 Reduced motion shows every end state at once.
 

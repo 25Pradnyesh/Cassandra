@@ -1,10 +1,4 @@
-import gsap from 'gsap'
-import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useEffect, useRef } from 'react'
-import { reducedMotion, useMedia } from '../lib/media.ts'
-
 const AGENTS = ['Reentrancy', 'Access control', 'Arithmetic', 'Calls and denial of service', 'Prices, order, randomness and time', 'Money logic']
-const STRANDS = AGENTS.map((_, i) => ((i + 0.5) * 100) / AGENTS.length)
 
 const STEPS = [
   {
@@ -39,57 +33,16 @@ const STEPS = [
   },
 ]
 
-const curve = (from: number, to: number) => `M${from} 0C${from} 60 ${to} 40 ${to} 100`
-
-/** The line from one plate to the next. It is drawn in full and only fills with ink on scroll. */
-function Strand({ paths }: { paths: string[] }) {
-  return (
-    <div className="strand" aria-hidden="true">
-      {['base', 'lit'].map((k) => (
-        <svg key={k} className={k} viewBox="0 0 100 100" preserveAspectRatio="none">
-          {paths.map((d, i) => <path key={i} d={d} />)}
-        </svg>
-      ))}
-    </div>
-  )
-}
-
 export function Pipeline() {
-  const list = useRef<HTMLOListElement>(null)
-  const calm = useMedia(reducedMotion)
-  const stacked = useMedia('(max-width: 860px)')
-
-  useEffect(() => {
-    if (calm) return
-    const ctx = gsap.context(() => {
-      for (const el of gsap.utils.toArray<HTMLElement>('.strand')) {
-        gsap.fromTo(el, { '--p': 0 }, { '--p': 1, ease: 'none', scrollTrigger: { trigger: el, start: 'top 75%', end: 'bottom 55%', scrub: true } })
-      }
-    }, list)
-    void document.fonts.ready.then(() => ScrollTrigger.refresh())
-    return () => ctx.revert()
-  }, [calm, stacked])
-
-  // Where each line starts and ends, in percent of the width: the middle of the plates it joins.
-  const at = (x: number) => (stacked ? 50 : x)
-  const into: Record<number, string[]> = {
-    1: [curve(at(20), at(80))],
-    2: stacked ? [curve(50, 50)] : STRANDS.map((x) => curve(80, x)),
-    3: stacked ? [curve(50, 50)] : STRANDS.map((x) => curve(x, 24)),
-    4: [stacked ? curve(50, 50) : 'M0 0C70 0 100 30 100 100'],
-    5: [curve(at(76), 50)],
-  }
-
   return (
-    <ol className="plates" ref={list}>
+    <ol className="plates">
       {STEPS.map((s, i) => (
-        <li key={s.name} className={`plate plate-${i + 1}`}>
-          {into[i] && <Strand paths={into[i]} />}
+        <li key={s.name} className="plate">
           <img src={`art/step${i + 1}.avif`} alt="" width="800" height="800" loading="lazy" />
-          {i === 2 && <ul className="agents">{AGENTS.map((a) => <li key={a}>{a}</li>)}</ul>}
           <div className="plate-text">
-            <h3>{s.name}</h3>
+            <h3><span>{i + 1}</span> {s.name}</h3>
             <p>{s.text}</p>
+            {i === 2 && <p className="agents">{AGENTS.join('; ')}.</p>}
             <p className="fails"><b>If it fails</b> {s.fails}</p>
           </div>
         </li>
