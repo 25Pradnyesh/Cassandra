@@ -52,7 +52,7 @@ export function CheckPage() {
         <div className="page-card">
           <SiteNav />
           <div className="page-head check-head">
-            <img className="page-art" src="/art/seer.avif" alt="" loading="lazy" />
+            <img className="page-art" src="/art/check.avif" alt="" loading="lazy" />
             <h1>Check another audit</h1>
             <p className="lead">
               An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and

@@ -63,5 +63,7 @@ for name, (file, box, vignette) in DETAILS.items():
         cut(Image.open(SRC / f"{name}.jpg"), name)
     else:
         cut(Image.open(SRC / f"{file}.jpg").crop(box), name, lone=file == "flyers", vignette=vignette)
+for name in ("demo", "check"):
+    cut(Image.open(SRC / f"{name}.jpg"), name)
 for name, file in {"coast": "coast", "coast-tall": "coast_tall"}.items():
     Image.open(SRC / f"{file}.jpg").save(OUT / f"{name}.webp", quality=80, method=6)
