@@ -12,6 +12,7 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
 | 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) needs new scenes: the site looks different now. Voice or captions: the owner decides |
+| 25 | Test on real audited contracts | Evals | Claude runs, Gemini audits | Buggy versions: 22 of 35 confirmed bugs found. Fixed versions wait for Gemini's usage limit |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
 
 ## Done

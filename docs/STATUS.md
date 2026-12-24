@@ -1,4 +1,4 @@
-# Status, 2026-12-24
+# Status, 2026-12-25
 
 Start here when you pick the project up. Requirements: [PRD.md](PRD.md). Design: [DESIGN.md](DESIGN.md).
 
@@ -15,6 +15,10 @@ this change**, and it touches the agents' prompt, so measure again on new cases 
 
 **Online:** the website, with saved reports only, is at https://cassandra-audit.vercel.app. To update it: `npm run build` in
 `web/`, then in `web/dist` `vercel link --yes --project cassandra-audit` and `vercel deploy --prod --yes`.
+
+**Real audited contracts, half done:** 22 of 35 bugs confirmed by human auditors were found (95% CI 0.46-0.77), counting two
+failed audits as misses. The fixed versions are not scored yet, so false alarms on them are unknown. Details in the
+[evals README](../src/cassandra_audit/evals/README.md). Do not change `src/cassandra_audit/agents/` until that half is finished.
 
 ## Next, in order
 1. Fair test of the new judge: done, README "Measured results". It shows no clear advantage over Slither once

@@ -246,6 +246,31 @@ functions as unproven, since no agent has to quote it.
 Slither's `locked-ether` and `divide-before-multiply` count as `accounting`. That was decided before this run.
 Both sides are written by AI models and each bug is planted, so this is easier than real code.
 
+## Real audited contracts (half done)
+
+`uv run --with pyyaml python scripts/fetch_real.py`, then `uv run python -m cassandra_audit.evals.real --versions buggy`.
+28 files from 16 real audits in EVMbench, with 35 high-severity bugs that human auditors confirmed. The rule was fixed
+before any run: every bug whose official fix changes exactly one Solidity file. Each file is audited alone, without the
+rest of its project. Model: `gemini-4-hydrogen-medium`, one finished run per file, 24 and 25 December.
+
+| | Found |
+|---|---|
+| All bugs, a failed audit counts as a miss | **22 of 35** (63%, 95% CI 0.46-0.77) |
+| Only the 26 files whose audit finished | 22 of 32 (69%, 0.51-0.82) |
+
+- **This is only half the test.** The fixed versions have not been scored, so we do not know how often Cassandra still
+  reports a bug after it is fixed. Do not quote the 22 without saying so.
+- The 26 finished audits called 98 findings bugs. The 22 confirmed bugs are among them. The others were not
+  checked: they may be real, minor or wrong.
+- These audits are public, so the model may have seen the answers.
+- A model matched findings to bugs. Claude then read all 22 matches and the reports of all 10 misses, and changed none.
+- Two audits failed (`Ln` and `Float128`, three bugs): the model tried to run tools, so its answers were thrown away.
+- One miss, `Curves` H-02, is described by the auditors as a flaw in another file, which this audit did not see. It stays a miss.
+- In two of the misses (`YieldAccount`, `ValidateLogic`) Cassandra reported nothing at all.
+- Audits that hit the plan's usage limit were run again. Finished ones were never repeated.
+
+The raw file stays out of git until the fixed half is done.
+
 ## Judge order
 
 `uv run python -m cassandra_audit.evals.judge_order` (24 model calls, 348k input tokens). The 8 saved cases with the most
