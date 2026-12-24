@@ -6,11 +6,13 @@
 .check-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 40px; padding-top: 24px; border-top: 3px double var(--blue); }
 .check-form .live-go, .check-form .fine { grid-column: 1 / -1; margin-top: 0; }
 .check-steps { padding-top: clamp(48px, 6vw, 88px); }
-.check-steps ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 32px; border-block: 3px double var(--blue); counter-reset: step; }
-.check-steps li { padding: 22px clamp(16px, 2vw, 32px) 26px; counter-increment: step; }
-.check-steps li:first-child { padding-left: 0; }
-.check-steps li + li { border-left: 1px solid var(--blue); }
-.check-steps li::before { content: counter(step); display: block; margin-bottom: 12px; font: 400 56px/1 var(--serif); color: var(--blue); }
+.check-steps ol { border-block: 3px double var(--blue); counter-reset: step; }
+.check-steps li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; padding-block: 18px; counter-increment: step; }
+.check-steps li + li { border-top: 1px solid var(--edge); }
+.check-steps li::before { content: counter(step); font: 400 44px/1 var(--serif); color: var(--blue); }
+@media (min-width: 801px) { .check-steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 64px; } }
+.field-error:not(:empty) { margin-block: 6px 10px; font-size: 15px; font-weight: 600; }
+.field textarea[aria-invalid='true'] { outline: 2px solid var(--ink); }
 
 .check-intro { padding-top: clamp(48px, 6vw, 88px); }
 .check-intro h2 { scroll-margin-top: 24px; }
@@ -44,8 +46,7 @@
 .copy .link { flex: none; font-weight: 600; }
 
 @media (max-width: 800px) {
-  .check-form, .check-steps ol, .check-run > .wrap { grid-template-columns: minmax(0, 1fr); }
-  .check-steps li { padding-inline: 0; }
-  .check-steps li + li { border-left: 0; border-top: 1px solid var(--blue); }
+  .check-form, .check-run > .wrap { grid-template-columns: minmax(0, 1fr); }
+  .check-steps ol { margin-top: 20px; }
   .check-run > .wrap > div + div { padding-top: 0; border-top: 0; }
 }

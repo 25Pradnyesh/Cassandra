@@ -52,28 +52,29 @@ export function CheckPage() {
         <div className="page-card">
           <SiteNav />
           <div className="page-head check-head">
-            <img className="page-art" src="/art/lantern.avif" alt="" />
+            <img className="page-art" src="/art/seer.avif" alt="" loading="lazy" />
             <h1>Check another audit</h1>
             <p className="lead">
-              An AI audit can call a function fine without having read it. Take another tool's report and the contract it is about, and see
-              which of its claims quote a line that is really there.
+              An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and
+              shows which claims quote a line that is really there.
             </p>
             {live && <Form onResult={setOwn} />}
           </div>
         </div>
       </header>
-      <main>
+      {/* Nothing below may move once it is shown, so wait for the example. */}
+      {live === null || !(own || sample || error) ? <main className="report-empty" /> : <main>
         {live === false && (
           <section className="wrap check-steps" aria-labelledby="steps-title">
             <h2 id="steps-title">What it does</h2>
             <ol>
               <li>A model reads the other tool's report and lists what it claims. It never sees the contract, so it cannot repair a bad quote.</li>
-              <li>Ordinary code, not a model, looks for every quoted line inside the function it is said to come from.</li>
+              <li>Ordinary code, not a model, looks for each quoted line inside the function the report names.</li>
               <li>You get one row for each function: quote verified, claimed without proof, or no claim.</li>
             </ol>
           </section>
         )}
-        {live !== null && (own ? (
+        {own ? (
           <section aria-labelledby="result-title">
             <div className="wrap check-intro"><h2 id="result-title" ref={heading} tabIndex={-1}>Result</h2></div>
             <Result shown={own} />
@@ -91,13 +92,13 @@ export function CheckPage() {
             </div>
             {sample && <Result shown={sample} />}
           </section>
-        ))}
+        )}
         <section className="check-run" aria-labelledby="run-title">
           <div className="wrap">
             <div>
               <h2 id="run-title">{live ? 'Get a report that can be checked' : 'Check your own files'}</h2>
               {live === false && (
-                <p>This public page cannot run checks. On your computer it can. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login, which reads the report.</p>
+                <p>This public page only shows an example. To check your own files, run it on your computer. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login. Codex reads the report. The code is not public yet, and these commands run inside its folder.</p>
               )}
             </div>
             <div>
@@ -114,13 +115,13 @@ export function CheckPage() {
               <p>Many reports quote no code, so there is nothing to check. Add this to the other tool's prompt:</p>
               <Copy label="Copy the prompt" text={ASK} />
               <p>
-                We tried it with one model on 3 contracts. With an ordinary prompt, 0 of 61 functions it could see had a verified quote. With this
-                sentence, 61 of 61 did.
+                We tried this with one model on 3 contracts. An ordinary prompt gave a verified quote for 0 of 61 functions. With this sentence
+                added, it was 61 of 61. Functions whose code we had removed are not counted here.
               </p>
             </div>
           </div>
         </section>
-      </main>
+      </main>}
       <Footer />
     </>
   )
@@ -141,11 +142,24 @@ function Source({ sample }: { sample: ClaimSample }) {
   )
 }
 
+const SAVED = 'cassandra-check' // the texts and the running job; survives a visit to another page
+type Saved = { job: string; report: string; source: string; filename: string }
+const restore = (): Partial<Saved> => {
+  try {
+    return JSON.parse(sessionStorage.getItem(SAVED) ?? '{}')
+  } catch {
+    return {}
+  }
+}
+
 function Form({ onResult }: { onResult: (r: Shown) => void }) {
-  const [report, setReport] = useState('')
-  const [source, setSource] = useState('')
-  const [filename, setFilename] = useState('Contract.sol')
-  const [job, setJob] = useState('')
+  const [saved] = useState(restore)
+  const [report, setReport] = useState(saved.report ?? '')
+  const [source, setSource] = useState(saved.source ?? '')
+  const [filename, setFilename] = useState(saved.filename ?? 'Contract.sol')
+  const [job, setJob] = useState(saved.job ?? '')
+  const [empty, setEmpty] = useState({ report: false, source: false })
+  const form = useRef<HTMLFormElement>(null)
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -153,8 +167,12 @@ function Form({ onResult }: { onResult: (r: Shown) => void }) {
 
   useEffect(() => {
     if (!job) return
-    const failed = (why: string) => {
+    const finish = () => {
+      sessionStorage.removeItem(SAVED)
       setJob('')
+    }
+    const failed = (why: string) => {
+      finish()
       setError(`Could not check this report. ${why}`)
     }
     return followJob(`/api/claims/${encodeURIComponent(job)}`, {
@@ -163,7 +181,7 @@ function Form({ onResult }: { onResult: (r: Shown) => void }) {
       done: (raw) => {
         try {
           onResult({ filename, source, result: toClaimResult(raw) })
-          setJob('')
+          finish()
         } catch (e) {
           failed((e as Error).message)
         }
@@ -175,11 +193,17 @@ function Form({ onResult }: { onResult: (r: Shown) => void }) {
     e.preventDefault()
     if (busy) return
     setError('')
-    if (!report.trim() || !source.trim()) return setError('Paste both a report and a Solidity file.')
+    const missing = { report: !report.trim(), source: !source.trim() }
+    setEmpty(missing)
+    if (missing.report || missing.source) return form.current?.querySelectorAll('textarea')[missing.report ? 0 : 1]!.focus()
     setSending(true)
     try {
       setSeconds(0)
-      setJob(await startJob('/api/claims', { report, contract: source }))
+      const started = await startJob('/api/claims', { report, contract: source })
+      try {
+        sessionStorage.setItem(SAVED, JSON.stringify({ job: started, report, source, filename } satisfies Saved))
+      } catch { /* too large for the browser: the check still runs, it just does not survive leaving the page */ }
+      setJob(started)
     } catch (e) {
       setError((e as Error).message)
     }
@@ -189,22 +213,24 @@ function Form({ onResult }: { onResult: (r: Shown) => void }) {
     if (!file) return
     if (file.size > MAX_UPLOAD) return setError('This file is larger than 200 kB.')
     put(await file.text(), file.name)
+    setEmpty({ report: false, source: false })
     setError('')
   }
-  const input = (label: string, accept: string, hint: string, value: string, put: (text: string, name?: string) => void): ReactNode => (
+  const input = (field: 'report' | 'source', label: string, accept: string, hint: string, value: string, put: (text: string, name?: string) => void): ReactNode => (
     <div
       onDragOver={(e) => e.preventDefault()}
       onDrop={(e) => { e.preventDefault(); if (!busy) void choose(e.dataTransfer.files[0], put) }}
     >
-      <label className="field">{label}<textarea rows={8} spellCheck={false} autoCapitalize="off" readOnly={busy} placeholder={hint} value={value} onChange={(e) => put(e.target.value)} /></label>
+      <label className="field">{label}<textarea rows={8} spellCheck={false} autoCapitalize="off" readOnly={busy} placeholder={hint} value={value} aria-invalid={empty[field]} aria-describedby={`${field}-empty`} onChange={(e) => { put(e.target.value); setEmpty({ ...empty, [field]: false }) }} /></label>
+      <p id={`${field}-empty`} className="field-error">{empty[field] && `Paste the ${field === 'report' ? 'report' : 'contract'}, or choose a file.`}</p>
       <label className="file"><input type="file" accept={accept} disabled={busy} aria-label={`${label}: choose a file`} onChange={(e) => { void choose(e.target.files?.[0], put); e.target.value = '' }} /><span>Choose or drop a file</span></label>
     </div>
   )
 
   return (
-    <form className="check-form" onSubmit={submit} aria-label="Check another audit">
-      {input("Other tool's report", '.md,.txt,.markdown', 'Paste the report as text', report, setReport)}
-      {input('Solidity contract', '.sol', 'Paste the contract it is about', source, (text, name) => { setSource(text); if (name) setFilename(name) })}
+    <form ref={form} className="check-form" onSubmit={submit} aria-label="Check another audit">
+      {input('report', "Other tool's report", '.md,.txt,.markdown', 'Paste the report as text', report, setReport)}
+      {input('source', 'Solidity contract', '.sol', 'Paste the contract it is about', source, (text, name) => { setSource(text); if (name) setFilename(name) })}
       <div className="live-go">
         <button type="submit" className="button" aria-disabled={busy}>{busy ? 'Checking' : 'Check quotes'}</button>
         <p>
@@ -251,7 +277,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
     const of = (proven: boolean) => new Set(about(fn).filter((r) => (r.verdict === VERIFIED) === proven).flatMap((r) => r.bug_classes))
     const proven = of(true)
     const rest = [...of(false)].filter((c) => !proven.has(c))
-    return `${classes(proven) || 'kind of bug not stated'}${rest.length ? `. Without proof: ${classes(rest)}` : ''}`
+    return `Verified: ${classes(proven) || 'kind of bug not stated'}${rest.length ? `. Not verified: ${classes(rest)}` : ''}`
   }
 
   return (
