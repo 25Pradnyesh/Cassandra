@@ -14,14 +14,14 @@
     ],
     "bug_class": "reentrancy",
     "severity": "high",
-    "title": "Withdrawal callback can reuse an uncleared balance",
-    "explanation": "A contract recipient with a credited balance can reenter Treasury during the payout callback. Its original credit remains available to both withdrawal functions until the outer call clears it, allowing total payouts to exceed the recipient's deposit and consume funds backing other users' balances. Clear the credit before calling the recipient.",
+    "title": "Withdrawal pays before clearing the caller’s balance",
+    "explanation": "An attacker deposits ETH through a contract and calls withdraw. When the Treasury sends ETH, the attacker’s receiving contract calls withdraw again while its balance is still credited. Each nested call can receive the same amount, allowing the attacker to withdraw more than they deposited and consume ETH owed to other users.",
     "source": "reentrancy",
     "confidence": 1.0,
     "references": [
      "audit:compound-2:f15:description:2",
      "SWC-107",
-     "audit:uniswap-v3:f5:description:1"
+     "SWC-134"
     ],
     "status": "unconfirmed",
     "poc_path": null
@@ -35,14 +35,14 @@
     ],
     "bug_class": "access_control",
     "severity": "low",
-    "title": "Any caller can overwrite the fee setting",
-    "explanation": "A non-owner can call setFee with an arbitrary value and overwrite the treasury's stored fee setting. The contract never uses feeBps to calculate a charge, so the demonstrated impact is limited to configuration integrity.",
+    "title": "Any caller can overwrite the treasury fee setting",
+    "explanation": "A non-owner can call setFee with an arbitrary value and overwrite the treasury's public fee setting. The contract never uses feeBps to calculate charges, so the direct impact is loss of control over the stored configuration.",
     "source": "access_control",
-    "confidence": 1.0,
+    "confidence": 0.99,
     "references": [
      "audit:aave:f4:description:1",
-     "audit:aave:f4:recommendation:1",
-     "audit:aave:f3:description:1"
+     "audit:aave:f3:description:1",
+     "audit:aave:f4:recommendation:1"
     ],
     "status": "unconfirmed",
     "poc_path": null
@@ -51,14 +51,13 @@
     "contract": "Treasury",
     "function": "draw",
     "lines": [
-     53,
      54,
      55
     ],
     "bug_class": "denial_of_service",
     "severity": "medium",
-    "title": "A rejecting winner can block round settlement",
-    "explanation": "An entrant can be a contract that rejects Ether or cannot receive it within the 2,300-gas stipend. If that entrant wins, the payout reverts and restores the player array. If it is the only entrant, every draw attempt fails while the roster stays unchanged, leaving the prize unpaid.",
+    "title": "A winning contract can block round settlement by rejecting payment",
+    "explanation": "An attacker can buy a ticket through a contract that rejects ETH transfers. If that entry wins, the payout reverts and rolls back the player-list deletion, leaving the round unsettled. A later draw can settle if it selects an entry that accepts payment.",
     "source": "calls_and_dos",
     "confidence": 0.99,
     "references": [
@@ -78,14 +77,14 @@
     ],
     "bug_class": "denial_of_service",
     "severity": "medium",
-    "title": "An oversized player array can make draws exceed the block gas limit",
-    "explanation": "A sufficiently funded entrant can buy repeated tickets because the contract caps neither repeat entries nor roster size. Clearing the entire array in one transaction costs gas proportional to its length. Once clearing exceeds the block gas limit, the owner cannot settle the round under that limit, and the contract provides no way to shorten the roster.",
+    "title": "An oversized player list can make settlement exceed the block gas limit",
+    "explanation": "An attacker can pay for repeated entries across transactions. Deleting the storage array costs gas proportional to its length. If the list grows beyond what one transaction can clear within the block gas limit, the draw cannot settle because the contract provides no way to remove entries in batches.",
     "source": "calls_and_dos",
     "confidence": 0.98,
     "references": [
      "SWC-128",
      "audit:uniswap-v3:f6:recommendation:1",
-     "audit:uniswap-v3:f6:description:1"
+     "audit:balancer:f14:recommendation:1"
     ],
     "status": "unconfirmed",
     "poc_path": null
@@ -95,47 +94,78 @@
     "function": "draw",
     "lines": [
      52,
-     53
+     53,
+     54,
+     55
     ],
     "bug_class": "bad_randomness",
     "severity": "medium",
-    "title": "Block-derived randomness lets proposers bias the winner",
-    "explanation": "A block proposer with a ticket can evaluate the winner using the candidate block's timestamp and prevrandao, then include the owner's pending draw only when the result favors its ticket. This biases the odds for other entrants and can redirect the 0.1 ETH prize. Waiting for a later block can change the result even if the entrant list stays fixed.",
+    "title": "The owner can selectively finalize draws",
+    "explanation": "The winner is fully determined by the block timestamp, prevrandao, and the player list at execution. The owner controls whether a draw proceeds and can finalize only when the outcome favors a preferred entrant. This can steer the 0.1 ether payout and deny other entrants a fair draw. Use verifiable randomness bound to a closed round and allow settlement without the owner's approval.\nJudge: Line 51 gives the owner sole discretion over when to attempt settlement, and line 52 selects the winner using the execution block’s values. Selective finalization through that discretion requires the owner’s cooperation.",
     "source": "manipulation",
-    "confidence": 0.98,
+    "confidence": 0.99,
     "references": [
      "SWC-120",
-     "audit:compound-governance:f2:recommendation:1",
-     "audit:compound-governance:f2:description:1"
+     "audit:maker-sai:f10:description:2",
+     "audit:uniswap-v3:f1:recommendation:1"
     ],
-    "status": "unconfirmed",
+    "status": "note",
     "poc_path": null
    },
    {
     "contract": "Treasury",
     "function": "draw",
     "lines": [
-     48,
-     52,
-     53,
-     54
+     54,
+     55
     ],
-    "bug_class": "front_running",
+    "bug_class": "accounting",
     "severity": "medium",
-    "title": "Transaction ordering can change the winner after a draw is submitted",
-    "explanation": "A block builder can choose which pending entries execute before the owner's draw and in what order. Moving an entry across the draw changes the participant count used in the modulo operation, and reordering entries changes which address occupies a given index. The builder can favor a particular entrant or move an intended entrant into the next round.",
-    "source": "manipulation",
-    "confidence": 0.98,
+    "title": "Each draw strands all ticket proceeds above the fixed prize",
+    "explanation": "Two users each pay 0.1 ETH to enter, and the owner successfully draws a winner. The draw clears both entries and pays 0.1 ETH, leaving 0.1 ETH in the Treasury. Ticket payments never increase either user's recorded balance, and both withdrawal functions are limited to recorded deposits. Later draws cannot recover the surplus because each successful draw requires at least one fresh 0.1 ETH ticket and pays only 0.1 ETH. A round with N tickets permanently strands (N − 1) × 0.1 ETH.",
+    "source": "accounting",
+    "confidence": 1.0,
     "references": [
-     "SWC-114",
-     "audit:uniswap-v3:f7:description:1",
-     "audit:uniswap-v3:f7:recommendation:1"
+     "audit:maker-sai:f10:description:2",
+     "audit:maker-sai:f10:description:1",
+     "audit:maker-mcd:f1:description:1"
     ],
     "status": "unconfirmed",
+    "poc_path": null
+   },
+   {
+    "contract": "Treasury",
+    "function": "setOwner",
+    "lines": [
+     41,
+     42,
+     43,
+     44
+    ],
+    "bug_class": "other",
+    "severity": "low",
+    "title": "Slither: events-access",
+    "explanation": "Slither's events-access detector reported this.\nJudge: Line 43 changes the owner without emitting an event. Lines 41–42 still enforce owner authorization and reject a zero address, so the omission affects observability.",
+    "source": "slither",
+    "confidence": 0.6,
+    "references": [
+     "audit:maker-mcd:f2:recommendation:1",
+     "audit:balancer:f2:recommendation:1",
+     "audit:balancer:f2:description:1"
+    ],
+    "status": "note",
     "poc_path": null
    }
   ],
   "coverage": [
+   {
+    "surface": "contract-level code",
+    "checked": false,
+    "claimed": false,
+    "evidence": [],
+    "functions": [],
+    "reason": "4 state variables in Treasury. No agent had to prove it checked this code."
+   },
    {
     "surface": "reentrancy",
     "checked": true,
@@ -145,55 +175,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor initializes the owner without making an external call."
+      "why": "Assigning the deployer as owner makes no external call."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier checks the caller without transferring control."
+      "why": "The modifier checks the caller against stored ownership without making an external call."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "A deposit credited during a withdrawal callback can be erased by the outer withdrawal's balance reset."
+      "why": "Crediting the deposit makes no external call."
      },
      {
       "function": "Treasury.withdraw",
       "line": 26,
       "quote": "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
-      "why": "The recipient gets control while its full withdrawal credit is still recorded."
+      "why": "The recipient can call back before the caller’s balance is cleared."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 32,
       "quote": "        balances[msg.sender] -= amount;",
-      "why": "This function debits before its own payout but can still consume stale credit during a callback from withdraw."
+      "why": "Any callback sees the balance after this withdrawal has been debited."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The fee update makes no external call and does not affect withdrawal balances."
+      "why": "Updating the fee makes no external call."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only update makes no external call and does not affect withdrawal balances."
+      "why": "Assigning the new owner makes no external call."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Entry only records the caller and creates no withdrawal credit or callback."
+      "why": "Adding the caller to the player list makes no external call."
      },
      {
       "function": "Treasury.draw",
       "line": 54,
       "quote": "        delete players;",
-      "why": "The player list is cleared before the payout, so the recipient callback cannot reuse the completed round."
+      "why": "The player list is cleared before the winner receives the payout."
      }
     ],
     "functions": [
@@ -218,55 +248,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor initializes ownership to the deploying address."
+      "why": "Deployment assigns ownership to the deploying account or contract."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier requires the caller to be the current owner before executing the function body."
+      "why": "The modifier permits only the current owner to execute the guarded body."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "The deposit credits the caller's balance."
+      "why": "Deposits credit the caller's balance."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal selects the caller's balance and pays the caller."
+      "why": "The withdrawal amount comes from the caller's balance."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 32,
       "quote": "        balances[msg.sender] -= amount;",
-      "why": "The withdrawal debits the caller's balance and pays the caller."
+      "why": "The withdrawal debits the caller's balance and reverts if it is insufficient."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The assignment is reachable without a caller authorization check."
+      "why": "The fee assignment has no caller authorization check."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "Only the current owner can execute the ownership assignment."
+      "why": "The onlyOwner modifier restricts ownership changes to the current owner."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "A paid entry registers the caller."
+      "why": "A paid entry registers the caller as a player."
      },
      {
       "function": "Treasury.draw",
       "line": 55,
       "quote": "        payable(winner).transfer(0.1 ether);",
-      "why": "The onlyOwner modifier restricts draw initiation and its payout to execution by the current owner."
+      "why": "The onlyOwner modifier restricts triggering the draw and its payout to the current owner."
      }
     ],
     "functions": [
@@ -291,55 +321,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor takes the owner address directly from msg.sender and accepts no arguments."
+      "why": "The constructor assigns the deployer's address directly without arithmetic or calldata decoding."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier compares the EVM-provided caller address directly against the stored owner."
+      "why": "The modifier compares two addresses without arithmetic or calldata decoding."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "The addition is checked, and the deposit value comes from msg.value."
+      "why": "Solidity 0.8 checks the addition and reverts on overflow."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from storage without arithmetic or a calldata argument."
+      "why": "The withdrawal amount is read directly from storage without arithmetic or calldata arguments."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 32,
       "quote": "        balances[msg.sender] -= amount;",
-      "why": "Checked subtraction rejects amounts above the caller\u2019s balance, and ABI decoding rejects truncated amount arguments."
+      "why": "Subtracting more than the caller's balance reverts before the transfer."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "ABI decoding rejects truncated fee arguments, and the stored fee is unused in contract calculations."
+      "why": "Anyone can store an out-of-range fee, but no function uses it in a calculation or payment."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "Solidity\u2019s ABI decoder rejects truncated address arguments before the assignment."
+      "why": "The ABI decoder requires a full 32-byte address argument before this assignment can execute."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "The array append stores the EVM-provided caller address without decoding an address argument."
+      "why": "The append takes the address from the caller context, and wrapping the array length is unreachable."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "An empty draw reverts without changing state, and a subsequent entry makes the divisor nonzero."
+      "why": "A draw with no players reverts before changing state, and entries remain open."
      }
     ],
     "functions": [
@@ -364,55 +394,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor takes the owner address directly from msg.sender and accepts no arguments."
+      "why": "The constructor assigns the deployer's address directly without arithmetic or calldata decoding."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier compares the EVM-provided caller address directly against the stored owner."
+      "why": "The modifier compares two addresses without arithmetic or calldata decoding."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "The addition is checked, and the deposit value comes from msg.value."
+      "why": "Solidity 0.8 checks the addition and reverts on overflow."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from storage without arithmetic or a calldata argument."
+      "why": "The withdrawal amount is read directly from storage without arithmetic or calldata arguments."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 32,
       "quote": "        balances[msg.sender] -= amount;",
-      "why": "Checked subtraction rejects amounts above the caller\u2019s balance, and ABI decoding rejects truncated amount arguments."
+      "why": "Subtracting more than the caller's balance reverts before the transfer."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "ABI decoding rejects truncated fee arguments, and the stored fee is unused in contract calculations."
+      "why": "Anyone can store an out-of-range fee, but no function uses it in a calculation or payment."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "Solidity\u2019s ABI decoder rejects truncated address arguments before the assignment."
+      "why": "The ABI decoder requires a full 32-byte address argument before this assignment can execute."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "The array append stores the EVM-provided caller address without decoding an address argument."
+      "why": "The append takes the address from the caller context, and wrapping the array length is unreachable."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "An empty draw reverts without changing state, and a subsequent entry makes the divisor nonzero."
+      "why": "A draw with no players reverts before changing state, and entries remain open."
      }
     ],
     "functions": [
@@ -437,55 +467,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor assigns the deployer as owner without an external call."
+      "why": "Deployment assigns ownership to the deployer without an external call."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier checks the caller with a fixed-cost comparison."
+      "why": "The guard checks the caller against stored ownership without relying on an external call."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "A deposit updates only the caller's balance without an external call."
+      "why": "The deposit updates only the caller's balance without an external call or a loop."
      },
      {
       "function": "Treasury.withdraw",
       "line": 27,
       "quote": "        require(ok, \"send failed\");",
-      "why": "The low-level call result is checked, and a rejected payout reverts the caller's withdrawal."
+      "why": "The call result is checked, and recipient rejection reverts the caller's withdrawal."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 34,
       "quote": "        require(ok, \"send failed\");",
-      "why": "The low-level call result is checked, and a rejected payout rolls back the caller's balance debit."
+      "why": "The call result is checked, and payout failure restores the caller's debited balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter writes a fee value that the reviewed operations never read."
+      "why": "No function uses the stored fee, so changing it cannot block execution."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only setter updates the address without calling the new owner."
+      "why": "Only the current owner can transfer ownership, and the update makes no external call."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each paid entry appends an address without bounding the roster that draw must clear."
+      "why": "Each paid entry adds a storage element without a cap, increasing the gas required to settle the round."
      },
      {
       "function": "Treasury.draw",
       "line": 55,
       "quote": "        payable(winner).transfer(0.1 ether);",
-      "why": "A rejected stipend-limited payout rolls back the draw, while clearing a large roster can exhaust gas and an empty roster reverts before payout without affecting later entries."
+      "why": "A rejected payout undoes settlement, clearing the growing list can exceed the block gas limit, and an empty draw reverts only while the list is empty."
      }
     ],
     "functions": [
@@ -510,55 +540,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "The constructor assigns the deployer as owner without an external call."
+      "why": "Deployment assigns ownership to the deployer without an external call."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The modifier checks the caller with a fixed-cost comparison."
+      "why": "The guard checks the caller against stored ownership without relying on an external call."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "A deposit updates only the caller's balance without an external call."
+      "why": "The deposit updates only the caller's balance without an external call or a loop."
      },
      {
       "function": "Treasury.withdraw",
       "line": 27,
       "quote": "        require(ok, \"send failed\");",
-      "why": "The low-level call result is checked, and a rejected payout reverts the caller's withdrawal."
+      "why": "The call result is checked, and recipient rejection reverts the caller's withdrawal."
      },
      {
       "function": "Treasury.withdrawSafely",
       "line": 34,
       "quote": "        require(ok, \"send failed\");",
-      "why": "The low-level call result is checked, and a rejected payout rolls back the caller's balance debit."
+      "why": "The call result is checked, and payout failure restores the caller's debited balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter writes a fee value that the reviewed operations never read."
+      "why": "No function uses the stored fee, so changing it cannot block execution."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only setter updates the address without calling the new owner."
+      "why": "Only the current owner can transfer ownership, and the update makes no external call."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each paid entry appends an address without bounding the roster that draw must clear."
+      "why": "Each paid entry adds a storage element without a cap, increasing the gas required to settle the round."
      },
      {
       "function": "Treasury.draw",
       "line": 55,
       "quote": "        payable(winner).transfer(0.1 ether);",
-      "why": "A rejected stipend-limited payout rolls back the draw, while clearing a large roster can exhaust gas and an empty roster reverts before payout without affecting later entries."
+      "why": "A rejected payout undoes settlement, clearing the growing list can exceed the block gas limit, and an empty draw reverts only while the list is empty."
      }
     ],
     "functions": [
@@ -583,55 +613,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "Deployment sets the initial draw authority without using block data or prices."
+      "why": "Deployment assigns ownership directly to the deployer."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The guard restricts who can submit a draw while leaving block builders in control of inclusion and ordering."
+      "why": "The caller check gives the owner exclusive control over when a draw executes."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "Deposits credit the ETH received directly without consulting a price oracle or fee."
+      "why": "Deposits credit the exact ETH amount received."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from the recorded ETH balance."
+      "why": "The withdrawal amount comes directly from the caller's recorded ETH balance."
      },
      {
       "function": "Treasury.withdrawSafely",
-      "line": 33,
-      "quote": "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
-      "why": "The transfer sends the requested amount after debiting it from the recorded balance, with no price or fee adjustment."
+      "line": 32,
+      "quote": "        balances[msg.sender] -= amount;",
+      "why": "The requested ETH amount is debited directly from the caller's balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter changes feeBps, which no payout path reads."
+      "why": "The setter stores a supplied value that no pricing or payout operation reads."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only update changes draw authority without changing the winner calculation or payout."
+      "why": "The guarded assignment transfers draw authority to the address chosen by the current owner."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each successful entry appends the sender in execution order, with no cutoff before the draw executes."
+      "why": "Entry appends to the player list immediately, so transaction ordering determines which entrants are included in a pending draw."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "Winner selection uses the live entrant list and block-derived inputs, while the payout is fixed at 0.1 ETH and reads neither a price oracle nor feeBps."
+      "why": "The selected index is deterministic from the execution block and the current player list."
      }
     ],
     "functions": [
@@ -656,55 +686,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "Deployment sets the initial draw authority without using block data or prices."
+      "why": "Deployment assigns ownership directly to the deployer."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The guard restricts who can submit a draw while leaving block builders in control of inclusion and ordering."
+      "why": "The caller check gives the owner exclusive control over when a draw executes."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "Deposits credit the ETH received directly without consulting a price oracle or fee."
+      "why": "Deposits credit the exact ETH amount received."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from the recorded ETH balance."
+      "why": "The withdrawal amount comes directly from the caller's recorded ETH balance."
      },
      {
       "function": "Treasury.withdrawSafely",
-      "line": 33,
-      "quote": "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
-      "why": "The transfer sends the requested amount after debiting it from the recorded balance, with no price or fee adjustment."
+      "line": 32,
+      "quote": "        balances[msg.sender] -= amount;",
+      "why": "The requested ETH amount is debited directly from the caller's balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter changes feeBps, which no payout path reads."
+      "why": "The setter stores a supplied value that no pricing or payout operation reads."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only update changes draw authority without changing the winner calculation or payout."
+      "why": "The guarded assignment transfers draw authority to the address chosen by the current owner."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each successful entry appends the sender in execution order, with no cutoff before the draw executes."
+      "why": "Entry appends to the player list immediately, so transaction ordering determines which entrants are included in a pending draw."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "Winner selection uses the live entrant list and block-derived inputs, while the payout is fixed at 0.1 ETH and reads neither a price oracle nor feeBps."
+      "why": "The selected index is deterministic from the execution block and the current player list."
      }
     ],
     "functions": [
@@ -729,55 +759,55 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "Deployment sets the initial draw authority without using block data or prices."
+      "why": "Deployment assigns ownership directly to the deployer."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The guard restricts who can submit a draw while leaving block builders in control of inclusion and ordering."
+      "why": "The caller check gives the owner exclusive control over when a draw executes."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "Deposits credit the ETH received directly without consulting a price oracle or fee."
+      "why": "Deposits credit the exact ETH amount received."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from the recorded ETH balance."
+      "why": "The withdrawal amount comes directly from the caller's recorded ETH balance."
      },
      {
       "function": "Treasury.withdrawSafely",
-      "line": 33,
-      "quote": "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
-      "why": "The transfer sends the requested amount after debiting it from the recorded balance, with no price or fee adjustment."
+      "line": 32,
+      "quote": "        balances[msg.sender] -= amount;",
+      "why": "The requested ETH amount is debited directly from the caller's balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter changes feeBps, which no payout path reads."
+      "why": "The setter stores a supplied value that no pricing or payout operation reads."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only update changes draw authority without changing the winner calculation or payout."
+      "why": "The guarded assignment transfers draw authority to the address chosen by the current owner."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each successful entry appends the sender in execution order, with no cutoff before the draw executes."
+      "why": "Entry appends to the player list immediately, so transaction ordering determines which entrants are included in a pending draw."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "Winner selection uses the live entrant list and block-derived inputs, while the payout is fixed at 0.1 ETH and reads neither a price oracle nor feeBps."
+      "why": "The selected index is deterministic from the execution block and the current player list."
      }
     ],
     "functions": [
@@ -802,55 +832,128 @@
       "function": "Treasury.constructor",
       "line": 11,
       "quote": "        owner = msg.sender;",
-      "why": "Deployment sets the initial draw authority without using block data or prices."
+      "why": "Deployment assigns ownership directly to the deployer."
      },
      {
       "function": "Treasury.onlyOwner",
       "line": 15,
       "quote": "        require(msg.sender == owner, \"not owner\");",
-      "why": "The guard restricts who can submit a draw while leaving block builders in control of inclusion and ordering."
+      "why": "The caller check gives the owner exclusive control over when a draw executes."
      },
      {
       "function": "Treasury.deposit",
       "line": 21,
       "quote": "        balances[msg.sender] += msg.value;",
-      "why": "Deposits credit the ETH received directly without consulting a price oracle or fee."
+      "why": "Deposits credit the exact ETH amount received."
      },
      {
       "function": "Treasury.withdraw",
       "line": 25,
       "quote": "        uint256 amount = balances[msg.sender];",
-      "why": "The withdrawal amount comes directly from the recorded ETH balance."
+      "why": "The withdrawal amount comes directly from the caller's recorded ETH balance."
      },
      {
       "function": "Treasury.withdrawSafely",
-      "line": 33,
-      "quote": "        (bool ok,) = msg.sender.call{value: amount}(\"\");",
-      "why": "The transfer sends the requested amount after debiting it from the recorded balance, with no price or fee adjustment."
+      "line": 32,
+      "quote": "        balances[msg.sender] -= amount;",
+      "why": "The requested ETH amount is debited directly from the caller's balance."
      },
      {
       "function": "Treasury.setFee",
       "line": 38,
       "quote": "        feeBps = newFee;",
-      "why": "The setter changes feeBps, which no payout path reads."
+      "why": "The setter stores a supplied value that no pricing or payout operation reads."
      },
      {
       "function": "Treasury.setOwner",
       "line": 43,
       "quote": "        owner = next;",
-      "why": "The owner-only update changes draw authority without changing the winner calculation or payout."
+      "why": "The guarded assignment transfers draw authority to the address chosen by the current owner."
      },
      {
       "function": "Treasury.enter",
       "line": 48,
       "quote": "        players.push(msg.sender);",
-      "why": "Each successful entry appends the sender in execution order, with no cutoff before the draw executes."
+      "why": "Entry appends to the player list immediately, so transaction ordering determines which entrants are included in a pending draw."
      },
      {
       "function": "Treasury.draw",
       "line": 52,
       "quote": "        uint256 i = uint256(keccak256(abi.encode(block.timestamp, block.prevrandao))) % players.length;",
-      "why": "Winner selection uses the live entrant list and block-derived inputs, while the payout is fixed at 0.1 ETH and reads neither a price oracle nor feeBps."
+      "why": "The selected index is deterministic from the execution block and the current player list."
+     }
+    ],
+    "functions": [
+     "Treasury.constructor",
+     "Treasury.onlyOwner",
+     "Treasury.deposit",
+     "Treasury.withdraw",
+     "Treasury.withdrawSafely",
+     "Treasury.setFee",
+     "Treasury.setOwner",
+     "Treasury.enter",
+     "Treasury.draw"
+    ],
+    "reason": ""
+   },
+   {
+    "surface": "accounting",
+    "checked": true,
+    "claimed": false,
+    "evidence": [
+     {
+      "function": "Treasury.constructor",
+      "line": 11,
+      "quote": "        owner = msg.sender;",
+      "why": "The nonpayable constructor assigns ownership without creating any ETH liability."
+     },
+     {
+      "function": "Treasury.onlyOwner",
+      "line": 16,
+      "quote": "        _;",
+      "why": "The modifier runs the protected body after checking ownership and makes no accounting changes itself."
+     },
+     {
+      "function": "Treasury.deposit",
+      "line": 21,
+      "quote": "        balances[msg.sender] += msg.value;",
+      "why": "The caller's withdrawal balance increases by exactly the ETH received."
+     },
+     {
+      "function": "Treasury.withdraw",
+      "line": 25,
+      "quote": "        uint256 amount = balances[msg.sender];",
+      "why": "An ordinary successful withdrawal pays the caller's full recorded balance and clears it."
+     },
+     {
+      "function": "Treasury.withdrawSafely",
+      "line": 32,
+      "quote": "        balances[msg.sender] -= amount;",
+      "why": "A successful partial withdrawal debits exactly the amount sent and cannot exceed the caller's recorded balance."
+     },
+     {
+      "function": "Treasury.setFee",
+      "line": 38,
+      "quote": "        feeBps = newFee;",
+      "why": "This stores a rate that no payment path reads, so no fees are charged, accrued, or collected."
+     },
+     {
+      "function": "Treasury.setOwner",
+      "line": 43,
+      "quote": "        owner = next;",
+      "why": "Changing ownership moves no ETH and leaves all recorded withdrawal balances intact."
+     },
+     {
+      "function": "Treasury.enter",
+      "line": 48,
+      "quote": "        players.push(msg.sender);",
+      "why": "Each 0.1 ETH ticket records one entry and creates no withdrawable balance."
+     },
+     {
+      "function": "Treasury.draw",
+      "line": 55,
+      "quote": "        payable(winner).transfer(0.1 ether);",
+      "why": "The draw pays a fixed 0.1 ETH after clearing every entry, leaving proceeds above the prize with no withdrawal path."
      }
     ],
     "functions": [
@@ -867,9 +970,9 @@
     "reason": ""
    }
   ],
-  "input_tokens": 93865,
-  "output_tokens": 5017,
-  "seconds": 143.80730089999997,
+  "input_tokens": 108550,
+  "output_tokens": 5687,
+  "seconds": 152.8136533,
   "error": ""
  }
 }

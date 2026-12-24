@@ -12,7 +12,6 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
 | 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) needs new scenes: the site looks different now. Voice or captions: the owner decides |
-| 23 | Run the two sample audits again with all six agents, about 90,000 input tokens each | W2 | Owner says yes, Claude runs | The samples on the site were made with five agents |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
 | 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | The script would not have trained at all; fixed on 23 Dec, still untested on a GPU |
 
@@ -38,6 +37,7 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | 21 | Check before going public | Plan | Claude helper | No secrets in the history |
 | 14 | Design references for the website | W1-W7 | Owner | Two Pinterest pins, 23 Dec: a blue engraved hero and an engraved coast footer |
 | 7 | Rebuild the front end in that style: home, report, "Check another audit", new scores, money logic class | W1-W7 | Claude built, Gemini engraved and criticised | The painted ceiling (7a) is gone. Rules in [DESIGN.md](DESIGN.md) |
+| 23 | Run the two sample audits again with all six agents | W2 | Claude | 203,545 input tokens for both. Every reported bug was read against the contract and holds; one real bug was filed as a note |
 | 24 | Review the whole backend | E4, E10 | Claude and Gemini read it, Claude fixed it | Hostile text can no longer hang it, and two ways to lose a finding are closed. See [STATUS.md](STATUS.md) |
 
 **Postponed by the owner until after version 1:** 10, the exploit writer (E8, V10).

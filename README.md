@@ -16,14 +16,18 @@ Not related to the Apache Cassandra database.
 
 ## Example
 
-`examples/Treasury.sol` is vulnerable on purpose. These are two real runs, made
-before the sixth agent (money logic) was added and saved in `web/public/samples/`:
+`examples/Treasury.sol` is vulnerable on purpose. These are two real runs of the current
+version from 24 December, saved in `web/public/samples/`:
 
 | | All agents working | Access-control agent broken on purpose |
 |---|---|---|
 | Finds `withdraw` reentrancy | yes | yes |
 | Finds that anyone can call `setFee` | yes | **no** |
+| Finds that ticket money above the prize is stuck for good | yes | yes |
+| Calls the predictable lottery draw a bug | **no**, only a note | yes |
 | Report says | access control checked | **access control NOT CHECKED: agent failed after retries** |
+
+The two runs are separate, and a model does not repeat itself exactly: that is why the lottery row differs.
 
 ![Report page: the code next to a grid of what was checked](docs/images/report-desktop.jpg)
 

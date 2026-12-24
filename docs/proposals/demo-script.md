@@ -1,7 +1,7 @@
 # Demo video script
 
 By Gemini, 2026-12-23, checked by Claude. Record it after the front end is rebuilt, and re-check every number then.
-The saved sample was made with five agents: run it again before recording.
+The saved samples are from 24 December, with all six agents.
 
 | Time | What is on screen | Voice-over |
 |---|---|---|

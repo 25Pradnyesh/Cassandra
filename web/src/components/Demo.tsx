@@ -219,8 +219,7 @@ export function Demo() {
         </div>
         <p className="bench-note">
           Real audits of a contract with bugs planted in it. Pick any cell. The two runs are separate, so other cells can
-          differ as well: a model does not repeat itself exactly. Both were made before the sixth agent (money logic) was
-          added, so it has no row here.
+          differ as well: a model does not repeat itself exactly.
         </p>
         <a className="button" href={broken ? '#/report/broken' : '#/report'}>Read this full report</a>
       </div>
