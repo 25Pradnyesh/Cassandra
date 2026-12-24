@@ -8,6 +8,11 @@ Start here when you pick the project up. Requirements: [PRD.md](PRD.md). Design:
 **Money logic agent (`accounting`):** measured on 24 December on `data/logic`: 8 of 10 bugs by the scoring rule, 7 of 10 after
 reading each hit, 4 of 10 clean twins flagged. The other three planted bugs were filed as notes. The set is now used up.
 
+**Engine review, 24 December:** the whole backend was read by Claude and by Gemini. Fixed: crafted contracts could hang the parsers,
+the planner's notes reached the agents unfenced, two findings could vanish before the judge, and an odd log line or character could
+lose a paid answer. The parsers give the same output on all 353 local contracts. **The published scores were measured before
+this change**, and it touches the agents' prompt, so measure again on new cases before you claim they still hold.
+
 **Online:** the website, with saved reports only, is at https://cassandra-audit.vercel.app. To update it: `npm run build` in
 `web/`, then in `web/dist` `vercel link --yes --project cassandra-audit` and `vercel deploy --prod --yes`.
 
@@ -18,6 +23,8 @@ reading each hit, 4 of 10 clean twins flagged. The other three planted bugs were
    Its two sample audits still come from five agents. New ones need the owner's yes, because they use the Codex plan.
 3. Exploit writing is postponed until after v1. `exploit.py` has the checker; nothing calls it yet. A review
    showed that it can confirm a bug that is not there and that tests can reach the network. Fix both before connecting it.
+   The Foundry tool (`_forge`) also needs: path checks after remapping, compiler choice from the needed files only, and a clear
+   error for a malformed `foundry.toml`.
 4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning scripts are in `finetune/` and need the owner's Kaggle sign-in.
 5. Demo video, then release.
 

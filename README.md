@@ -45,6 +45,8 @@ flowchart LR
 
 ## Measured results
 
+Cassandra's scores were measured before the engine fixes of 24 December 2026 and have not been measured again since.
+
 | Test | Result |
 |---|---|
 | Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with quotes (3 contracts, 1 run) |
