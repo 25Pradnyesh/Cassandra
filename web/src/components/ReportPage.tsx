@@ -69,28 +69,30 @@ export function ReportPage({ sample }: { sample: Sample }) {
       onDragLeave={(e) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setDragging(false) }}
       onDrop={(e) => { e.preventDefault(); setDragging(false); if (!inForm(e)) void openFiles(e.dataTransfer.files) }}
     >
-      <header>
-        <SiteNav />
-        <div className="page-head">
-          <img className="page-art" src="/art/owl.avif" alt="" loading="lazy" />
-          <h1>{bundle?.filename ?? 'Audit report'}</h1>
-          {/* Stays mounted, so opening another report is announced. */}
-          <p className="report-sum" role="status">{bundle && matrix ? <Summary bundle={bundle} matrix={matrix} /> : error ? 'No report is open.' : 'Loading the report.'}</p>
-          {bundle?.report.error && <p className="report-fail"><b>Part of this audit failed, so its checks were not done.</b>{origin === 'broken' && ' We caused this failure on purpose, to show how the report handles it.'} <code>{bundle.report.error}</code></p>}
-          <div className="report-open">
-            <nav className="choices" aria-label="Sample reports">
-              {([['healthy', '#/report', 'All agents worked'], ['broken', '#/report/broken', 'One agent made to fail']] as const).map(([name, href, label]) => (
-                // With the sample already in the address nothing would change, so open it here.
-                <a key={name} href={href} aria-current={origin === name ? 'page' : undefined} onClick={() => name === sample && openSample(name)}>{label}</a>
-              ))}
-            </nav>
-            <label className={dragging ? 'file dragging' : 'file'}>
-              <input type="file" accept=".json,.sol" multiple onChange={(e) => { void openFiles(e.target.files); e.target.value = '' }} />
-              <span>{dragging ? 'Drop it here' : 'Open or drop your own report'}</span>
-            </label>
-            <p role="alert" className="report-error">{error}</p>
+      <header className="page-top">
+        <div className="page-card">
+          <SiteNav />
+          <div className="page-head">
+            <img className="page-art" src="/art/owl.avif" alt="" loading="lazy" />
+            <h1>{bundle?.filename ?? 'Audit report'}</h1>
+            {/* Stays mounted, so opening another report is announced. */}
+            <p className="report-sum" role="status">{bundle && matrix ? <Summary bundle={bundle} matrix={matrix} /> : error ? 'No report is open.' : 'Loading the report.'}</p>
+            {bundle?.report.error && <p className="report-fail"><b>Part of this audit failed, so its checks were not done.</b>{origin === 'broken' && ' We caused this failure on purpose, to show how the report handles it.'} <code>{bundle.report.error}</code></p>}
+            <div className="report-open">
+              <nav className="choices" aria-label="Sample reports">
+                {([['healthy', '#/report', 'All agents worked'], ['broken', '#/report/broken', 'One agent made to fail']] as const).map(([name, href, label]) => (
+                  // With the sample already in the address nothing would change, so open it here.
+                  <a key={name} href={href} aria-current={origin === name ? 'page' : undefined} onClick={() => name === sample && openSample(name)}>{label}</a>
+                ))}
+              </nav>
+              <label className={dragging ? 'file dragging' : 'file'}>
+                <input type="file" accept=".json,.sol" multiple onChange={(e) => { void openFiles(e.target.files); e.target.value = '' }} />
+                <span>{dragging ? 'Drop it here' : 'Open or drop your own report'}</span>
+              </label>
+              <p role="alert" className="report-error">{error}</p>
+            </div>
+            <LiveAudit onResult={(b) => show(b, 'own')} onReady={() => setReady(true)} />
           </div>
-          <LiveAudit onResult={(b) => show(b, 'own')} onReady={() => setReady(true)} />
         </div>
       </header>
       <main>

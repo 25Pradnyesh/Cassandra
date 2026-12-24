@@ -48,16 +48,18 @@ export function CheckPage() {
 
   return (
     <>
-      <header>
-        <SiteNav />
-        <div className="page-head check-head">
-          <img className="page-art" src="/art/check.avif" alt="" loading="lazy" />
-          <h1>Check another audit</h1>
-          <p className="lead">
-            An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and
-            shows which claims quote a line that is really there.
-          </p>
-          {live && <Form onResult={setOwn} />}
+      <header className="page-top">
+        <div className="page-card">
+          <SiteNav />
+          <div className="page-head check-head">
+            <img className="page-art" src="/art/check.avif" alt="" loading="lazy" />
+            <h1>Check another audit</h1>
+            <p className="lead">
+              An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and
+              shows which claims quote a line that is really there.
+            </p>
+            {live && <Form onResult={setOwn} />}
+          </div>
         </div>
       </header>
       {/* Nothing below may move once it is shown, so wait for the example. */}

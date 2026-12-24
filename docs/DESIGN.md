@@ -21,7 +21,7 @@ following beetles, a lynx, an owl and beetles stand for the search for bugs. The
 
 The hero pieces are separate images placed with one shared unit (`--u` in `hero.css`), so the scene fits any screen.
 
-Sizes, set by the owner on 2026-12-24: no blue frame around the hero, "How it works" is a grid of six small plates, and at
+Sizes, set by the owner on 2026-12-24: the blue frame around the hero stays, "How it works" is a grid of six small plates, and at
 desktop width the proof section and the footer each take well under one screen.
 
 ## Idea: the thread
