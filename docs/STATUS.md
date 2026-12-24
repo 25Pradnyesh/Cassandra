@@ -26,12 +26,13 @@ this change**, and it touches the agents' prompt, so measure again on new cases 
    showed that it can confirm a bug that is not there and that tests can reach the network. Fix both before connecting it.
    The Foundry tool (`_forge`) also needs: path checks after remapping, compiler choice from the needed files only, and a clear
    error for a malformed `foundry.toml`.
-4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning scripts are in `finetune/` and need the owner's Kaggle sign-in.
+4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning: done on 24 December.
+   The small model went from 7 to 30 right out of 52, but always answering "no bug" gets 37, so Cassandra does not use it.
+   See [finetune/](../finetune/README.md).
 5. Demo video, then release.
 
 ## Needs the owner
 - Decide when the private GitHub repository goes public. The licence is MIT.
-- Sign in to Kaggle for fine-tuning (planned, on their laptop).
 - Anything that costs money.
 
 ## Good to know

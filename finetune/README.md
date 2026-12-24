@@ -31,3 +31,22 @@ for this project, by the same author as the clean ones in the evaluation. Gold i
 inherited declarations. Normalization catches renamed copies with the same token structure.
 Structural variants can still cross splits. The base model may have seen these public contracts
 during pretraining. This is a classification experiment on the available labels.
+
+## Result
+
+One run on a Kaggle T4 on 24 December 2026, seed 42, 7 minutes in total. Scores are on the same 52 functions,
+37 of them with no labelled bug. Full numbers: [fine-tune.json](../results/fine-tune.json).
+
+| | Exact answers | 95% range |
+|---|---|---|
+| Always answering `none` | 37 of 52 (71%) | 58–82% |
+| Fine-tuned model | 30 of 52 (58%) | 44–70% |
+| Model before training | 7 of 52 (13%) | 7–25% |
+
+Training helped, but the model still scores below always answering `none`, so Cassandra does not use it.
+
+- It gave some bug class to 13 of the 15 buggy functions, and the right class to 11.
+- It also gave a bug class to 18 of the 37 functions with no labelled bug.
+- Nine of the 11 right answers are unchecked low-level calls. The other classes have one to three examples each,
+  too few to say anything about them.
+- Before training, the model answered `access_control` for 47 of the 52 functions.

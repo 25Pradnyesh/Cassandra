@@ -13,7 +13,6 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 |---|---|---|---|---|
 | 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) needs new scenes: the site looks different now. Voice or captions: the owner decides |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
-| 16 | Kaggle account and phone check, then start the training with [finetune/](../finetune/README.md) | Stretch | Owner | The script would not have trained at all; fixed on 23 Dec, still untested on a GPU |
 
 ## Done
 
@@ -29,6 +28,7 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | 9 | Fresh-clone test | Goal 5 | Claude | Every README step works. One test needed an extra compiler; it now skips and says so |
 | 15 | Claim checker on a real tool's report | E10 | Claude | Pashov's auditor, one contract. Three functions proven, two findings without code; three faults found in our checker and fixed |
 | 13 | Claim checker | E10, V11 | Claude | 61 of 61 seen functions proven with one extra sentence in the prompt, 0 of 61 without |
+| 16 | Fine-tuning run on a Kaggle GPU | Stretch | Owner signed in, Claude ran it | 30 of 52 right after training, 7 before. Always answering "no bug" gets 37, so it is not used. [Result](../finetune/README.md#result) |
 | 17 | Server route for the claim checker, with the exact lines a quote matches | W7 | Claude, after Codex hit its limit | `POST /api/claims` |
 | 19 | Agent for money logic bugs | E2 | Claude | Built, see 18 |
 | 18 | Measure the money logic agent on the sealed set, then check an older set | V12 | Claude | 8 of 10 bugs by the rule, 7 after reading them, 4 of 10 clean twins flagged. `dev` did not get worse; `fresh` and `holdout` not run again |

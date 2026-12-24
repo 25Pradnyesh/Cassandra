@@ -1,0 +1,256 @@
+{
+  "model": "Qwen/Qwen2.5-Coder-1.5B-Instruct",
+  "seed": 42,
+  "train_examples": 152,
+  "eval_examples": 52,
+  "majority_class": "none",
+  "majority_baseline": {
+    "exact_match": 0.7115384615384616,
+    "per_class": {
+      "access_control": {
+        "support": 3,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "accounting": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "arithmetic": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "bad_randomness": {
+        "support": 2,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "denial_of_service": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "front_running": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "none": {
+        "support": 37,
+        "predicted": 52,
+        "precision": 0.7115384615384616,
+        "recall": 1.0
+      },
+      "other": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "price_oracle": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "reentrancy": {
+        "support": 1,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "short_addresses": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "time_manipulation": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "unchecked_low_level_calls": {
+        "support": 9,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      }
+    }
+  },
+  "base": {
+    "exact_match": 0.1346153846153846,
+    "per_class": {
+      "access_control": {
+        "support": 3,
+        "predicted": 47,
+        "precision": 0.06382978723404255,
+        "recall": 1.0
+      },
+      "accounting": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "arithmetic": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "bad_randomness": {
+        "support": 2,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "denial_of_service": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "front_running": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "none": {
+        "support": 37,
+        "predicted": 5,
+        "precision": 0.8,
+        "recall": 0.10810810810810811
+      },
+      "other": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "price_oracle": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "reentrancy": {
+        "support": 1,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "short_addresses": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "time_manipulation": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "unchecked_low_level_calls": {
+        "support": 9,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      }
+    }
+  },
+  "tuned": {
+    "exact_match": 0.5769230769230769,
+    "per_class": {
+      "access_control": {
+        "support": 3,
+        "predicted": 11,
+        "precision": 0.09090909090909091,
+        "recall": 0.3333333333333333
+      },
+      "accounting": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "arithmetic": {
+        "support": 0,
+        "predicted": 3,
+        "precision": 0.0,
+        "recall": null
+      },
+      "bad_randomness": {
+        "support": 2,
+        "predicted": 0,
+        "precision": null,
+        "recall": 0.0
+      },
+      "denial_of_service": {
+        "support": 0,
+        "predicted": 2,
+        "precision": 0.0,
+        "recall": null
+      },
+      "front_running": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "none": {
+        "support": 37,
+        "predicted": 21,
+        "precision": 0.9047619047619048,
+        "recall": 0.5135135135135135
+      },
+      "other": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "price_oracle": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "reentrancy": {
+        "support": 1,
+        "predicted": 3,
+        "precision": 0.3333333333333333,
+        "recall": 1.0
+      },
+      "short_addresses": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "time_manipulation": {
+        "support": 0,
+        "predicted": 0,
+        "precision": null,
+        "recall": null
+      },
+      "unchecked_low_level_calls": {
+        "support": 9,
+        "predicted": 12,
+        "precision": 0.75,
+        "recall": 1.0
+      }
+    }
+  }
+}

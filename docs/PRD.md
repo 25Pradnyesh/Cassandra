@@ -104,7 +104,7 @@ Retrieval adds context to the report. It does not feed the agents today, so it c
 | Retrieval | bge-small + BM25 + reciprocal rank fusion, Qdrant | Best MRR of the four modes we measured | Built |
 | Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Runner built, writer planned |
 | Evals | SmartBugs Curated + clean controls, W&B offline | Labelled lines, one compile per case | Built |
-| Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch |
+| Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch, done: no, see [the result](../finetune/README.md#result) |
 | Web | React, Lenis, GSAP, Motion + small local API | Report reader and demo | Built |
 
 ### Result states
@@ -299,8 +299,8 @@ Full spec: [DESIGN.md](DESIGN.md).
 | 30 Dec | Two-minute demo video |
 | 31 Dec | v1.0. Public release only after the owner approves |
 
-**Stretch, only if the musts are done:** QLoRA fine-tuning of a small triage model. It
-needs the owner's Kaggle or Colab sign-in, and can also ship in January.
+**Stretch, only if the musts are done:** QLoRA fine-tuning of a small triage model. Done on
+24 December: better than before training, still below always answering "no bug", so it is not used.
 **Dropped from v1:** GRPO training and the browser agent from the first brief.
 **Cut order if late:** fine-tuning, judge order test, live audits in the page. Never cut: evals, honest gaps.
 
@@ -320,7 +320,7 @@ Who does each task: [TASKS.md](TASKS.md).
 
 ## 15. Open questions for the owner
 1. When should the GitHub repository go public? Licence decided on 23 December: MIT.
-2. Free GPU time: Kaggle, decided on 23 December. The owner will sign in later.
+2. Free GPU time: Kaggle, decided on 23 December. Done on 24 December.
 3. Is the Apache Cassandra overlap acceptable for a public launch?
 4. Where should the site be hosted, if at all?
 5. Exploit writing: postponed by the owner on 23 December, so v1 ships without it. Later: apply for OpenAI's approved security access, or use another model?
