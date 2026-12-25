@@ -40,7 +40,7 @@ agents read them as background. This changes the agents' input, so no published 
 5. Everything still to do before and after version 1: [TASKS.md](TASKS.md).
 
 ## Needs the owner
-- Decide when the private GitHub repository goes public. The licence is MIT.
+- The "Owner" list in [TASKS.md](TASKS.md). The licence is MIT.
 - Anything that costs money.
 
 ## Good to know

@@ -1,30 +1,50 @@
 # Who does what
 
-Updated 2026-12-25. Target: version 1 on 31 December.
+Updated 2026-12-26. Target: version 1 on 31 December.
 
 - **Claude** leads: it does the important tasks, writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) does well-defined engine tasks, each in its own clone.
 - **Gemini** (`gemini-4-hydrogen-medium`, read-only) designs screens and words. Claude builds and tests them.
-- **Owner** decides what is marked "Owner" below.
+- **Owner** decides what is in the "Owner" list below.
 
 ## Left before anyone can use it
 
 Today a stranger cannot use Cassandra: the code is private, and the public site only shows saved reports. "Version 1" below
 means that a stranger on Windows or Linux can install it from the README, audit their own contract with their own AI login, and
-see what was not checked. In order:
+see what was not checked.
 
-| # | Task | Who | Done when |
+### Owner
+
+| # | To do | What it unblocks |
+|---|---|---|
+| 28 | Say yes or no: may the import test use about half of a Gemini week, or more? | Claude starts 28 |
+| 49 | Decide: older commits quote up to half of some small contracts that have no clear licence. Blank those quotes in the history (every commit stays, their IDs change), or accept them? | 12. Decide first, because it changes commit IDs again |
+| 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December | 12 |
+| 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
+| 12 | Say when the code may go public | 12, then 36 |
+| 32 | Agree to install Linux inside Windows (WSL, free, takes disk space and a restart), then sign in to one AI tool there. Optional: find someone with a Mac to try one audit | Claude starts 32. Without it the README says which systems were not tried |
+
+### Claude, can start now
+
+| # | Task | Done when |
+|---|---|---|
+| 46 | Try the site and the local page with a screen reader | Both pages can be used from start to report. Load time on a phone is measured |
+| 36 | Draft the version 1.0 release notes, with the known limits | The draft is ready to publish after 12 |
+
+### Claude, waiting for something
+
+| # | Task | Waits for | Done when |
 |---|---|---|---|
-| 28 | Measure the version that reads imports | Claude runs, Gemini audits, owner agrees to the usage | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
-| 31 | One careful review of the import code and the server | Codex, when its limit resets | Every fault it proves is fixed and has a test |
-| 32 | Full audit on Linux, and on a Mac if someone has one | Claude, a Mac owner | One real audit from a fresh clone on each. A system that was not tried is named in the README |
-| 46 | Try the site and the local page with a screen reader and on a real phone | Claude, owner for the phone | Both pages can be used from start to report; load time on a phone is measured |
-| 47 | Get rid of the old commits that GitHub still keeps | Owner agrees, Claude does it | GitHub still serves commits from before the email change to anyone who can see the repository and has their ID. Going public would show a private email address. Way out: push the same commits to a new repository and keep the old one private |
-| 12 | Make the repository public | Owner decides, Claude does it | Task 47 is done. The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
-| 36 | Version 1.0 release | Claude, after 12 | Version number, tag and release notes with the known limits |
-| 11 | Two-minute demo video, on hold | Owner decides | [Script by Gemini](proposals/demo-script.md) needs new scenes. It does not block the release |
+| 28 | Measure the version that reads imports. Gemini audits | Owner | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
+| 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
+| 31 | One careful review of the import code and the server, by Codex | Codex limit, resets around 27 December | Every fault it proves is fixed and has a test |
+| 49 | Blank the quoted contract code in older commits | Owner | No commit holds the quotes, and no commit is lost |
+| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address. If GitHub refuses: push the same commits to a new repository and keep the old one private |
+| 12 | Make the repository public | Owner, 47, 49 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
+| 36 | Release version 1.0 | 12 | Version number, tag and release notes are published |
 
 28 is about quality. If it is late, version 1 can still ship, with that limit written in the README.
+The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
 
 ## Left to reach its full potential, after version 1
 
@@ -42,13 +62,7 @@ see what was not checked. In order:
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
 | 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
 
-## Waiting for the owner
-
-- 28: may it use about half of a Gemini week, or more?
-- 47: may Claude create the new repository?
-- 12: when may the code go public?
-- 46: a look at the site on a real phone.
-- 45: is a hosted version wanted, and with what budget?
+After version 1 the owner also decides on 45: is a hosted version wanted, and with what budget?
 
 ## Done
 
@@ -56,9 +70,10 @@ see what was not checked. In order:
 |---|---|---|---|---|
 | 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
-| 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes |
+| 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes, see 49 |
 | 34 | Files that a public project needs | Plan | Claude | `SECURITY.md` and `CONTRIBUTING.md` |
 | 35 | Last check for secrets and personal details | Plan | Claude | Files, all commits, commit messages, image data and build runs are clean. One problem is outside the files, see 47 |
+| 50 | Even out the phone layout of "How it works" and "Limits" | W1 | Claude | Live. Viewed at 360 and 400 pixels wide in a browser, not yet on a phone, see 46 |
 | 1 | Cut false alarms on clean contracts | V8a | Claude | 1 of 12 unseen clean contracts flagged, 5 counting notes |
 | 2 | Keep the bugs Slither already reported | V8a | Claude | None of Slither's 11 lost on the unseen set |
 | 3 | Unseen test for 1 and 2 | V8a | Claude | `holdout`: 12 buggy and 12 clean cases, picked by hash. Used up on 23 Dec |
