@@ -130,9 +130,10 @@ def test_reject_external_solidity_import(tmp_path, monkeypatch):
         pytest.fail("An escaping import must be rejected before invoking the tool")
 
     monkeypatch.setattr(_process, "run", unexpected)
-    for result in (tools.slither("Example.sol", workspace=root), tools.forge_build(workspace=root)):
+    for result, why in ((tools.slither("Example.sol", workspace=root), "import not found: ../Other.sol"),
+                        (tools.forge_build(workspace=root), "outside the workspace")):
         assert not result["ok"]
-        assert "outside the workspace" in result["message"]
+        assert why in result["message"]
 
 
 def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):

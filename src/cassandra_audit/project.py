@@ -1,0 +1,169 @@
+"""Find the Solidity files a contract imports, inside its own project only.
+
+The project is untrusted: only `.sol` files under its root are ever read, and links are refused.
+"""
+
+import contextlib
+import json
+import os
+import re
+import tomllib
+from dataclasses import dataclass, field
+from pathlib import Path
+
+from cassandra_audit.solidity import strip_comments
+
+ROOT_MARKS = ("foundry.toml", "remappings.txt", "hardhat.config.js", "hardhat.config.ts", "hardhat.config.cjs",
+              "truffle-config.js", "package.json", ".git")
+DEPENDENCIES = {"node_modules", "lib", "libs", "dependencies"}
+MAX_FILES, MAX_BYTES = 400, 1_000_000
+_SOURCE_TOKEN = re.compile(
+    r"//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|\"(?:\\[\s\S]|[^\"\\\r\n])*\"?|'(?:\\[\s\S]|[^'\\\r\n])*'?"
+    r"|\bpragma\b|\bsolidity\b|\bimport\b|;"
+)
+
+
+def directives(text: str):
+    tokens = [
+        token for token in _SOURCE_TOKEN.finditer(text)
+        if not token.group().startswith(("//", "/*"))
+    ]
+    kind = None
+    start = 0
+    imported = None
+    for index, token in enumerate(tokens):
+        word = token.group()
+        if word == "pragma" and index + 1 < len(tokens) and tokens[index + 1].group() == "solidity":
+            kind, start = "pragma", tokens[index + 1].end()
+        elif word == "import":
+            kind, imported = "import", None
+        elif kind == "import" and word.startswith(("\"", "'")):
+            imported = word[1:-1]
+        elif word == ";":
+            if kind == "pragma":
+                value = re.sub(r"//[^\r\n]*|/\*[\s\S]*?\*/", " ", text[start:token.start()])
+                yield kind, value.strip()
+            elif kind == "import" and imported is not None:
+                yield kind, imported
+            kind = None
+
+
+@dataclass
+class Project:
+    root: Path
+    files: dict[Path, bytes] = field(default_factory=dict)  # the contract first, then imports, nearest first
+    missing: list[str] = field(default_factory=list)  # import paths that lead to no file in the project
+    remaps: list[str] = field(default_factory=list)  # one exact solc remapping per import that needs it
+
+
+def find_root(file: Path) -> Path:
+    file = Path(file).resolve()
+    return next((folder for folder in file.parents if any((folder / mark).exists() for mark in ROOT_MARKS)), file.parent)
+
+
+def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
+    """Remappings, longest prefix first, and library folders set in a folder's Foundry files."""
+    lines, libs = [], ["lib", "node_modules", "dependencies"]
+    with contextlib.suppress(OSError, UnicodeDecodeError):
+        lines += (folder / "remappings.txt").read_text(encoding="utf-8").splitlines()
+    with contextlib.suppress(OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+        config = tomllib.loads((folder / "foundry.toml").read_text(encoding="utf-8"))
+        profile = config.get("profile")
+        profile = profile.get("default") if isinstance(profile, dict) else None
+        for table in (config, profile):
+            if isinstance(table, dict):
+                for key, target in (("remappings", lines), ("libs", libs)):
+                    if isinstance(value := table.get(key), list):
+                        target += [v for v in value if isinstance(v, str)]
+    pairs = [line.strip().partition("=") for line in lines if "=" in line and not line.lstrip().startswith("#")]
+    # `context:prefix=target` is read without its context, which only matters with two versions of one library.
+    remaps = {prefix.rpartition(":")[2]: target.strip() for prefix, _, target in pairs}
+    return sorted(((p, t) for p, t in remaps.items() if p), key=lambda pair: -len(pair[0])), list(dict.fromkeys(libs))
+
+
+class _Resolver:
+    def __init__(self, root: Path):
+        self.root, self.configs = root, {}
+
+    def _file(self, path: Path) -> Path | None:
+        plain = Path(os.path.abspath(path))
+        try:
+            if plain.suffix != ".sol" or not plain.is_relative_to(self.root) or not plain.is_file():
+                return None
+            return plain if plain.resolve() == plain else None  # a link could lead out of the project
+        except (OSError, ValueError):
+            return None
+
+    def _candidates(self, source: Path, value: str):
+        if value.startswith(("./", "../")):
+            yield source.parent / value
+            return
+        package, _, rest = value.partition("/")
+        # The project's own settings win, then those of the library the importing file is in.
+        for folder in dict.fromkeys([self.root, *(p for p in source.parents if p.is_relative_to(self.root))]):
+            if folder not in self.configs:
+                self.configs[folder] = _config(folder)
+            remaps, libs = self.configs[folder]
+            for prefix, target in remaps:
+                if value.startswith(prefix):
+                    yield folder / (target + value[len(prefix):])
+            yield folder / value
+            for lib in libs:
+                yield folder / lib / value
+                yield folder / lib / package / "src" / rest
+                yield folder / lib / package / "contracts" / rest
+
+    def find(self, source: Path, value: str) -> Path | None:
+        if not value or value.startswith("/") or ":" in value or "\\" in value or "\0" in value:
+            return None
+        return next((found for c in self._candidates(source, value) if (found := self._file(c))), None)
+
+
+def load(file: Path, root: Path | None = None) -> Project:
+    """Read a contract and everything it imports, directly or not."""
+    file = Path(file).resolve()
+    root = Path(root).resolve() if root else find_root(file)
+    resolver, project = _Resolver(root), Project(root)
+    queue, targets = [file], {}
+    for source in queue:  # grows while it runs: nearest imports come first
+        data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
+        project.files[source] = data
+        for kind, value in directives(data.decode("utf-8", "replace")):
+            if kind != "import":
+                continue
+            found = resolver.find(source, value)
+            if found is None or found.stat().st_size > MAX_BYTES or (found not in queue and len(queue) >= MAX_FILES):
+                project.missing.append(value)
+                continue
+            if found not in queue:
+                queue.append(found)
+            if not value.startswith(("./", "../")):
+                targets.setdefault(value, {})[source] = found
+    for value, found in targets.items():
+        for source, target in found.items() if len(set(found.values())) > 1 else [next(iter(found.items()))]:
+            name = target.relative_to(root).as_posix()
+            if name != value:
+                context = "" if len(set(found.values())) == 1 else source.relative_to(root).as_posix() + ":"
+                project.remaps.append(f"{context}{value}={name}")
+    project.missing = list(dict.fromkeys(project.missing))
+    return project
+
+
+def background(project: Project, budget: int = 40_000) -> tuple[str, list[str], list[str]]:
+    """Imported code for the agents, comments removed: (text, files shown, files left out for length).
+
+    The project's own files come before its libraries.
+    """
+    names = {path: path.relative_to(project.root).as_posix() for path in list(project.files)[1:]}
+    order = sorted(names, key=lambda path: names[path].split("/")[0] in DEPENDENCIES or "node_modules/" in names[path])
+    parts, shown, left_out = [], [], []
+    for path in order:
+        code = strip_comments(project.files[path].decode("utf-8", "replace"))
+        code = "\n".join(line.rstrip() for line in code.splitlines() if line.strip())
+        if len(code) > budget:
+            left_out.append(names[path])
+            continue
+        budget -= len(code)
+        shown.append(names[path])
+        parts.append(f"File {json.dumps(names[path])}:\n{code}")
+    return "\n\n".join(parts), shown, left_out

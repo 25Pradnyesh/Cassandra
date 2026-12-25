@@ -13,9 +13,12 @@ import sysconfig
 import tomllib
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
+from threading import Lock
 
 from solc_select import solc_select
 from solc_select.constants import ARTIFACTS_DIR
+
+from cassandra_audit.project import directives, load
 
 from . import _process
 
@@ -261,36 +264,7 @@ def git_diff(rev: str, *, workspace: str | Path) -> dict:
         return _error("git_error", str(exc))
 
 
-_SOURCE_TOKEN = re.compile(
-    r"//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|\"(?:\\[\s\S]|[^\"\\\r\n])*\"?|'(?:\\[\s\S]|[^'\\\r\n])*'?"
-    r"|\bpragma\b|\bsolidity\b|\bimport\b|;"
-)
 _CONSTRAINT = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?")
-
-
-def directives(text: str):
-    tokens = [
-        token for token in _SOURCE_TOKEN.finditer(text)
-        if not token.group().startswith(("//", "/*"))
-    ]
-    kind = None
-    start = 0
-    imported = None
-    for index, token in enumerate(tokens):
-        word = token.group()
-        if word == "pragma" and index + 1 < len(tokens) and tokens[index + 1].group() == "solidity":
-            kind, start = "pragma", tokens[index + 1].end()
-        elif word == "import":
-            kind, imported = "import", None
-        elif kind == "import" and word.startswith(("\"", "'")):
-            imported = word[1:-1]
-        elif word == ";":
-            if kind == "pragma":
-                value = re.sub(r"//[^\r\n]*|/\*[\s\S]*?\*/", " ", text[start:token.start()])
-                yield kind, value.strip()
-            elif kind == "import" and imported is not None:
-                yield kind, imported
-            kind = None
 
 
 def satisfies(version: tuple[int, ...], spec: str) -> bool:
@@ -353,7 +327,15 @@ def _compiler(specs: list[str], scratch: Path) -> Path | None:
     return None
 
 
+_downloading = Lock()  # solc-select's folder is a global
+
+
 def _download_compiler(specs: list[str], scratch: Path) -> Path | None:
+    with _downloading:
+        return _compiler(specs, scratch) or _download(specs, scratch)
+
+
+def _download(specs: list[str], scratch: Path) -> Path | None:
     """Fetch the newest official release that fits. solc-select checks its checksum."""
     if not specs:
         return None
@@ -397,30 +379,27 @@ def _import_path(root: Path, source: Path, value: str) -> Path:
     return resolved
 
 
-def _stage_slither(root: Path, file: Path, project: Path) -> list[str]:
-    pending, seen, specs = [file], set(), []
-    while pending:
-        source = pending.pop()
-        if source in seen:
-            continue
-        seen.add(source)
-        if not source.is_relative_to(root) or source.suffix != ".sol" or not source.is_file():
-            raise ValueError(f"import not found: {source.relative_to(root).as_posix() if source.is_relative_to(root) else source.name}. "
-                             "Flatten the contract into one file first, for example with `forge flatten`")
-        data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
-        target = project / source.relative_to(root)
+def _stage_slither(root: Path, file: Path, project: Path) -> tuple[list[str], list[str]]:
+    """Copy the contract and its imports; return their pragmas and the remappings solc needs."""
+    found = load(file, root)
+    if found.missing:
+        raise ValueError(f"import not found: {', '.join(found.missing)[:200]}. Install the project's libraries, "
+                         "or flatten the contract into one file, for example with `forge flatten`")
+    specs = []
+    for source, data in found.files.items():
+        name = source.relative_to(root)
+        if any(c in name.as_posix() for c in " ,") and len(found.files) > 1:
+            raise ValueError(f"a space or comma in a path stops the compiler: {name.as_posix()}")
+        target = project / name
         target.parent.mkdir(parents=True, exist_ok=True)
         # A comment in the audited file must not switch detectors off.
         target.write_bytes(data.replace(b"slither-disable", b"slither-ignored"))
-        for kind, value in directives(data.decode("utf-8")):
-            if kind == "pragma":
-                specs.append(value)
-            else:
-                pending.append(_import_path(root, source, value))
-    return specs
+        specs += [value for kind, value in directives(data.decode("utf-8", "replace")) if kind == "pragma"]
+    return list(dict.fromkeys(specs)), found.remaps
 
 
-def _detectors(payload: dict) -> list[dict]:
+def _detectors(payload: dict, target: str) -> list[dict]:
+    """Findings about the target file; Slither also reports on everything it imports."""
     findings = []
     for detector in (payload.get("results") or {}).get("detectors", []):
         elements = detector.get("elements", [])
@@ -431,6 +410,8 @@ def _detectors(payload: dict) -> list[dict]:
             function = parent
         mapping = main.get("source_mapping") or {}
         filename = mapping.get("filename_relative")
+        if filename != target:
+            continue
         lines = {
             line for item in elements
             if (item.get("source_mapping") or {}).get("filename_relative") == filename
@@ -460,14 +441,17 @@ def slither(path: str, *, workspace: str | Path) -> dict:
         with TemporaryDirectory(prefix="cassandra-slither-") as tmp:
             scratch = Path(tmp)
             project = scratch / "project"
-            specs = _stage_slither(root, source, project)
+            specs, remaps = _stage_slither(root, source, project)
             solc = _compiler(specs, scratch) or _download_compiler(specs, scratch)
             if solc is None:
                 return _error("compiler_missing", f"No compiler fits and none could be downloaded. Try `uv run solc-select install VERSION`. Pragmas: {', '.join(dict.fromkeys(specs))}")
-            target = project / source.relative_to(root)
+            # Relative names, so that solc gives a file one name however it is imported.
+            target = source.relative_to(root).as_posix()
             result = _process.run(exe, [
-                str(target), "--compile-force-framework", "solc", "--solc", str(solc),
+                target, "--compile-force-framework", "solc", "--solc", str(solc),
+                *(["--solc-remaps", " ".join(remaps)] if remaps else []),
                 "--json", "-", "--json-types", "detectors", "--fail-none",
+                "--include-paths", re.escape(target),  # libraries would overflow the output cap
             ], project, _environment(scratch))
             if "returncode" not in result:
                 return result
@@ -479,7 +463,7 @@ def slither(path: str, *, workspace: str | Path) -> dict:
                 return _error("invalid_output", "Slither did not return JSON")
             if not payload.get("success"):
                 return _error("command_failed", payload.get("error") or result["stderr"] or "Slither failed")
-            return {"ok": True, "findings": _detectors(payload)}
+            return {"ok": True, "findings": _detectors(payload, target)}
     except (OSError, ValueError, RuntimeError) as exc:
         return _error("slither_error", str(exc))
 
