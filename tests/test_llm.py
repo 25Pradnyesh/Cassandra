@@ -110,6 +110,27 @@ def test_an_odd_log_line_does_not_lose_the_answer(fake_codex):
     assert answer.bug_class == "odd log" and usage == llm.Usage(model="gpt-6.2-sol")
 
 
+def test_gemini_answer_is_kept_only_if_every_tool_was_refused(monkeypatch):
+    def step(index, state, name, message=None):
+        return {"step_update": {"step_type": "tool", "step_index": index, "state": state, "tool_name": name,
+                                "tool_info": {"name": name, "error": message and {"message": message}}}}
+
+    refused = "permission check failed for read_file: Permission denied. Matches user-configured deny rule."
+    stopped = [step(1, "ACTIVE", "read_file"), step(1, "ERROR", "read_file", refused)]
+    result = {"result": {"status": "SUCCESS", "structured_output": {"bug_class": "ok"}}}
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-test")
+    monkeypatch.setattr(llm.shutil, "which", lambda name: name)
+    for events, kept in ((stopped, True), ([*stopped, step(2, "DONE", "search_web")], False),
+                         ([*stopped, step(2, "ERROR", "run_command", "exit code 1")], False),
+                         ([step(1, "ACTIVE", "read_file")], False)):
+        monkeypatch.setattr(llm, "_run", lambda *a, e=events: (0, "\n".join(map(llm.json.dumps, [*e, result])), ""))
+        if kept:
+            assert llm.complete("x", Answer)[0].bug_class == "ok"
+        else:
+            with pytest.raises(RuntimeError, match="used tools"):
+                llm.complete("x", Answer)
+
+
 def test_the_next_model_is_used_only_when_a_limit_is_reached(monkeypatch):
     calls = []
 

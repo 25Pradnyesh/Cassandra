@@ -21,7 +21,7 @@ DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "br
             "in_app_browser", "computer_use", "image_generation", "multi_agent", "goals",
             "code_mode_host", "tool_suggest", "sleep_tool", "hooks", "shell_snapshot"]
 # Antigravity has no switch that removes its tools, so these are denied for the session and `_gemini`
-# throws away an answer that used any other one. shortcut: a web search still runs before it is seen,
+# throws away an answer if any other one ran. shortcut: a web search still runs before it is seen,
 # so prefer Codex for contracts you do not trust until agy can turn tools off.
 DENIED = {"permissions": {"deny": [f"{tool}(*)" for tool in (
     "command", "read_file", "write_file", "read_url", "execute_url", "mcp")]}}
@@ -106,7 +106,11 @@ def _gemini(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
         "--json-schema", json.dumps(schema), "--settings", json.dumps(DENIED)], prompt, timeout, tmp)
     events = _events(out)
     steps = [e["step_update"] for e in events if isinstance(e.get("step_update"), dict)]
-    if used := sorted({str(s.get("tool_name")) for s in steps if s.get("step_type") == "tool"}):
+    # An attempt that our deny rule stopped changed nothing and showed the model nothing.
+    refused = {s.get("step_index") for s in steps if s.get("state") == "ERROR" and
+               str(((s.get("tool_info") or {}).get("error") or {}).get("message")).endswith("Matches user-configured deny rule.")}
+    if used := sorted({str(s.get("tool_name")) for s in steps
+                       if s.get("step_type") == "tool" and s.get("step_index") not in refused}):
         raise RuntimeError(f"answer thrown away: the model used tools ({', '.join(used)})")
     result = next((e["result"] for e in reversed(events) if isinstance(e.get("result"), dict)), {})
     if code or result.get("status") != "SUCCESS" or result.get("structured_output") is None:
