@@ -51,24 +51,21 @@ export function CheckPage() {
       <header className="page-top">
         <div className="page-card">
           <SiteNav />
-          {/* The home page's scene, lower, so that the first section shows below it. */}
-          <div className="scene check-scene">
-            <img className="art art-arch" src="/art/arch.avif" alt="" />
-            <img className="art art-lynx" src="/art/lynx.avif" alt="" />
-            <img className="check-art" src="/art/check.avif" alt="" />
-            <h1><span>Check</span> <span>another audit</span></h1>
+          <div className="page-head check-head">
+            <img className="page-art" src="/art/check.avif" alt="" loading="lazy" />
+            <h1>Check another audit</h1>
             <p className="lead">
               An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and
               shows which claims quote a line that is really there.
             </p>
+            {live && <Form onResult={setOwn} sentTo={live} />}
           </div>
-          {live && <Form onResult={setOwn} sentTo={live} />}
         </div>
       </header>
       {/* Nothing below may move once it is shown, so wait for the example. */}
       {live === null || !(own || sample || error) ? <main className="report-empty" /> : <main>
         {live === '' && (
-          <section className="wrap check-cols check-steps" aria-labelledby="steps-title">
+          <section className="wrap check-steps" aria-labelledby="steps-title">
             <h2 id="steps-title">What it does</h2>
             <ol>
               <li>A model reads the other tool's report and lists what it claims. It never sees the contract, so it cannot repair a bad quote.</li>
@@ -77,19 +74,27 @@ export function CheckPage() {
             </ol>
           </section>
         )}
-        <section aria-labelledby="result-title">
-          {own ? <Result key="own" shown={own} title={<h2 id="result-title" ref={heading} tabIndex={-1}>Result</h2>} />
-            : sample ? <Result key="sample" shown={sample} title={<h2 id="result-title">A real example</h2>}>
+        {own ? (
+          <section aria-labelledby="result-title">
+            <div className="wrap check-intro"><h2 id="result-title" ref={heading} tabIndex={-1}>Result</h2></div>
+            <Result shown={own} />
+          </section>
+        ) : (
+          <section aria-labelledby="result-title">
+            <div className="wrap check-intro">
+              <h2 id="result-title">A real example</h2>
               <p className="lead">
                 We ran <a href="https://github.com/pashov/skills">Pashov's open-source auditor</a> once on our practice contract and checked its
                 report. One run on one small contract does not rate that tool.
               </p>
-              <Source sample={sample} />
-            </Result>
-            : <div className="wrap check-cols check-intro"><h2 id="result-title">A real example</h2><p role="alert">{error}</p></div>}
-        </section>
+              {error && <p role="alert">{error}</p>}
+              {sample && <Source sample={sample} />}
+            </div>
+            {sample && <Result shown={sample} />}
+          </section>
+        )}
         <section className="check-run" aria-labelledby="run-title">
-          <div className="wrap check-cols">
+          <div className="wrap">
             <div>
               <h2 id="run-title">{live ? 'Get a report that can be checked' : 'Check your own files'}</h2>
               {live === '' && (
@@ -246,7 +251,7 @@ function startOf(fn: string, lines: string[]): number {
   return lines.findIndex((l, i) => i > from && new RegExp(`\\b(function|modifier)\\s+${name}(?![\\w$])|^\\s*${name}\\s*\\(`).test(l)) + 1
 }
 
-function Result({ shown: { filename, source, result }, title, children }: { shown: Shown; title: ReactNode; children?: ReactNode }) {
+function Result({ shown: { filename, source, result } }: { shown: Shown }) {
   const { functions, rows, named, dropped } = result
   const names = Object.keys(functions)
   const [open, setOpen] = useState<string | null>(names.find((f) => functions[f] === VERIFIED) ?? names[0] ?? null)
@@ -277,11 +282,7 @@ function Result({ shown: { filename, source, result }, title, children }: { show
 
   return (
     <>
-      <div className="wrap check-cols check-intro">
-        {title}
-        <div>
-        {children}
-        <div className="check-sum">
+      <div className="wrap check-sum">
         <p role="status"><b>{names.length} functions:</b> {verified} quote verified, {claimed} claimed without proof, {names.length - verified - claimed} no claim</p>
         <p>“Quote verified” means the report shows a real line from that function. It does not mean the function has no bugs.</p>
         {dropped > 0 && <p>{dropped} {dropped === 1 ? 'claim was' : 'claims were'} left out, because the model did not copy {dropped === 1 ? 'it' : 'them'} exactly from the report.</p>}
@@ -291,10 +292,8 @@ function Result({ shown: { filename, source, result }, title, children }: { show
             <Copy label="Copy the prompt" text={ASK} />
           </div>
         )}
-        </div>
-        </div>
       </div>
-      <div className="wrap report-grid check-result">
+      <div className="wrap report-grid">
         <div className="report-source"><Code ref={code} source={source} filename={filename} marks={{ verified: matched, finding: [] }} /></div>
         <div className="report-body">
           <section aria-labelledby="functions-title">
