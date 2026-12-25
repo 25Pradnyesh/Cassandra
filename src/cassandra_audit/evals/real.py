@@ -1,10 +1,11 @@
 """Real audited contracts: does the report name the bug human auditors confirmed, and stop naming it once fixed?
 
 uv run --with pyyaml python scripts/fetch_real.py
-uv run python -m cassandra_audit.evals.real [--limit N] [--jobs J] [--versions buggy fixed]
+uv run python -m cassandra_audit.evals.real [--limit N] [--jobs J] [--versions buggy fixed] [--projects]
 
 Finished audits are kept, failed ones run again. A model matches each confirmed bug to the report, because
 these bugs have no class label. It is not told which version of the file was audited.
+--projects audits each contract inside its project, with its imports (scripts/fetch_projects.py first).
 """
 
 import argparse
@@ -12,6 +13,7 @@ import json
 import os
 import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from functools import partial
 from pathlib import Path
 
 from pydantic import BaseModel
@@ -53,6 +55,12 @@ def match(bug: str, report: Report) -> dict:
             "reason": answer.reason}
 
 
+def locate(root: Path, file: str) -> Path:
+    """The audited file in a copied project, whose root can be a subfolder of the repository `file` is named from."""
+    return max((p for p in root.rglob(Path(file).name) if f"/{file}".endswith(f"/{p.relative_to(root).as_posix()}")),
+               key=lambda p: len(p.parts))
+
+
 def summary(cases: list[dict], record: dict) -> dict:
     out = {}
     for version in ("buggy", "fixed"):
@@ -75,6 +83,7 @@ def main() -> None:
     p.add_argument("--limit", type=int)
     p.add_argument("--jobs", type=int, default=3)
     p.add_argument("--versions", nargs="+", choices=["buggy", "fixed"], default=["buggy", "fixed"])
+    p.add_argument("--projects", action="store_true", help="read the imports too")
     p.add_argument("--name", default="", help="suffix of the result file")
     args = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
@@ -85,10 +94,12 @@ def main() -> None:
     model = f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} effort={os.getenv('CASSANDRA_EFFORT', 'medium')}"
     out = ROOT / "results" / f"cassandra-real{args.name}.json"
     commit = git("rev-parse", "HEAD:src/cassandra_audit/agents")
-    record = {"model": model, "dataset_commit": manifest["commit"], "agents_tree": commit, "reports": {}, "matches": {}}
+    record = {"model": model, "dataset_commit": manifest["commit"], "agents_tree": commit,
+              "input": "project" if args.projects else "file", "reports": {}, "matches": {}}
     if out.exists():
         old = json.loads(out.read_text("utf-8"))
-        for key in ("model", "dataset_commit", "agents_tree"):
+        old.setdefault("input", "file")
+        for key in ("model", "dataset_commit", "agents_tree", "input"):
             if old[key] != record[key]:
                 p.error(f"{out.name} was made with another {key}: {old[key]}")
         record = old
@@ -99,8 +110,9 @@ def main() -> None:
         if saved and not saved["error"]:
             report = Report.model_validate(saved)
         else:
-            path = next((CACHE / "cases" / case["id"] / version).glob("*.sol"))
-            report = run_case(audit, Case(id=key, path=path, gold=[]))
+            root = CACHE / ("projects" if args.projects else "cases") / case["id"] / version
+            path = locate(root, case["file"]) if args.projects else next(root.glob("*.sol"))
+            report = run_case(partial(audit, root=root), Case(id=key, path=path, gold=[]))
             report.target = key
         found = {}
         for bug in case["bugs"] if not report.error else []:
