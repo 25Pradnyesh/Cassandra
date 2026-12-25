@@ -76,7 +76,7 @@ def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):
     assert seen == [file] and result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
 
 
-@pytest.mark.parametrize("path", ["A.sol", "../A.sol", "", 1, "//host/share/A.sol", "\\\\host\\share\\A.sol", __file__, f"{__file__}.sol"])
+@pytest.mark.parametrize("path", ["A.sol", "../A.sol", "", 1, "//host/share/A.sol", "\\\\host\\share\\A.sol", "/\\host/share/A.sol", __file__, f"{__file__}.sol"])
 def test_only_a_full_path_to_a_contract_is_accepted(client, path):
     assert client.post("/api/file-audits", json={"path": path}).status_code == 400
     assert client.post("/api/file-audits", json={"path": path}, headers={"origin": "https://evil.example"}).status_code == 403

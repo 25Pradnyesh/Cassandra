@@ -231,13 +231,46 @@ def test_forge_confirms_only_a_working_exploit():
         assert tools.forge_test(name, workspace=exploit)["error"] == "test_not_run"
 
 
-def test_a_comment_cannot_silence_slither(tmp_path):
-    source = tmp_path / "A.sol"
-    source.write_bytes(b"pragma solidity ^0.8.0;\r\n//slither-disable-next-line all\r\ncontract A {}\r\n")
-    project = tmp_path / "staged"
-    tools._stage_slither(tmp_path, source, project)
-    staged = (project / "A.sol").read_bytes()
-    assert b"slither-disable" not in staged and staged.count(b"\n") == 3
+@pytest.mark.parametrize("comment", ["// slither-disable-next-line all", "// slither-disable-start all", "/* é slither-disable-end all */"])
+def test_a_comment_cannot_silence_slither(tmp_path, comment):
+    (tmp_path / "slither-disable.sol").write_text("pragma solidity ^0.8.0;\ncontract B {}\n")
+    (tmp_path / "A.sol").write_text(encoding="utf-8", data='pragma solidity ^0.8.0;\nimport "./slither-disable.sol";\ncontract A is B {\n'
+                                    f"function f() public view {{\n{comment}\nrequire(tx.origin == address(1)); }} }}\n")
+    result = tools.slither("A.sol", workspace=tmp_path)
+    assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
+
+
+def test_a_finding_that_starts_in_an_imported_file_is_kept():
+    def element(kind, name, file, line):
+        return {"type": kind, "name": name, "source_mapping": {"filename_relative": file, "lines": [line]}}
+
+    found = {"check": "x", "impact": "High", "confidence": "High", "description": "d", "elements": [
+        element("function", "base", "Base.sol", 3), element("function", "child", "Child.sol", 7)]}
+    result = tools._detectors({"results": {"detectors": [found]}}, "Child.sol")
+    assert [(f["function"], f["lines"]) for f in result] == [("child", [7])]
+    assert tools._detectors({"results": {"detectors": [found]}}, "Other.sol") == []
+
+
+@pytest.mark.parametrize("folder", ["a --allow-paths b", "--output-dir"])
+def test_an_import_cannot_add_a_compiler_option(tmp_path, folder):
+    (tmp_path / "lib" / folder).mkdir(parents=True)
+    (tmp_path / "lib" / folder / "X.sol").write_text("contract X {}")
+    (tmp_path / "A.sol").write_text(f'import "{folder}/X.sol"; contract A is X {{}}')
+    with pytest.raises(ValueError, match="read as an option"):
+        tools._stage_slither(tmp_path, tmp_path / "A.sol", tmp_path / "staged")
+
+
+def test_a_silent_download_server_is_not_waited_for(tmp_path, monkeypatch):
+    seen = []
+
+    def send(self, request, **kw):
+        seen.append(kw["timeout"])
+        raise OSError("silent")
+
+    monkeypatch.setattr(tools.HTTPAdapter, "send", send)
+    monkeypatch.setattr(tools, "ARTIFACTS_DIR", tmp_path)
+    assert tools._download(["0.8.20"], tmp_path) is None
+    assert seen and set(seen) == {(10, 60)} and tools.HTTPAdapter.send is send
 
 
 def test_a_missing_compiler_is_downloaded_once_and_a_bad_one_never_kept(tmp_path, monkeypatch):

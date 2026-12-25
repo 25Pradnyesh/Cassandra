@@ -67,6 +67,16 @@ def test_only_solidity_files_inside_the_project_are_read(tmp_path, value):
     assert found.missing == [value] and names(found) == ["src/A.sol"]
 
 
+def test_a_linked_settings_file_is_not_read(tmp_path):
+    root = tmp_path / "root"
+    write(tmp_path, {"outside.txt": "@x/=lib/\n", "root/foundry.toml": "", "root/lib/X.sol": "", "root/A.sol": 'import "@x/X.sol";'})
+    try:
+        (root / "remappings.txt").symlink_to(tmp_path / "outside.txt")
+    except OSError:
+        pytest.skip("this system does not allow links")
+    assert project.load(root / "A.sol").missing == ["@x/X.sol"]
+
+
 def test_background_puts_the_projects_own_files_first_and_names_what_did_not_fit(tmp_path):
     write(tmp_path, FOUNDRY)
     found = project.load(tmp_path / "src/A.sol")

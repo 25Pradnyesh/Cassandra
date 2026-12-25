@@ -17,7 +17,7 @@ ROOT_MARKS = ("foundry.toml", "remappings.txt", "hardhat.config.js", "hardhat.co
               "truffle-config.js", "package.json", ".git")
 DEPENDENCIES = {"node_modules", "lib", "libs", "dependencies"}
 MAX_FILES, MAX_BYTES = 400, 1_000_000
-_SOURCE_TOKEN = re.compile(
+SOURCE_TOKEN = re.compile(
     r"//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|\"(?:\\[\s\S]|[^\"\\\r\n])*\"?|'(?:\\[\s\S]|[^'\\\r\n])*'?"
     r"|\bpragma\b|\bsolidity\b|\bimport\b|;"
 )
@@ -25,7 +25,7 @@ _SOURCE_TOKEN = re.compile(
 
 def directives(text: str):
     tokens = [
-        token for token in _SOURCE_TOKEN.finditer(text)
+        token for token in SOURCE_TOKEN.finditer(text)
         if not token.group().startswith(("//", "/*"))
     ]
     kind = None
@@ -61,13 +61,20 @@ def find_root(file: Path) -> Path:
     return next((folder for folder in file.parents if any((folder / mark).exists() for mark in ROOT_MARKS)), file.parent)
 
 
+def _settings(path: Path) -> str:
+    """A settings file, or nothing: a link could lead out of the project, and a pipe would never end."""
+    if path.resolve() != path or not path.is_file() or path.stat().st_size > MAX_BYTES:
+        return ""
+    return path.read_text(encoding="utf-8")
+
+
 def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
     """Remappings, longest prefix first, and library folders set in a folder's Foundry files."""
     lines, libs = [], ["lib", "node_modules", "dependencies"]
     with contextlib.suppress(OSError, UnicodeDecodeError):
-        lines += (folder / "remappings.txt").read_text(encoding="utf-8").splitlines()
+        lines += _settings(folder / "remappings.txt").splitlines()
     with contextlib.suppress(OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
-        config = tomllib.loads((folder / "foundry.toml").read_text(encoding="utf-8"))
+        config = tomllib.loads(_settings(folder / "foundry.toml"))
         profile = config.get("profile")
         profile = profile.get("default") if isinstance(profile, dict) else None
         for table in (config, profile):

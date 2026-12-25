@@ -108,7 +108,7 @@ async def start_file_audit(request: Request) -> JSONResponse:
     """A contract inside a project on this computer, so that its imports can be found."""
     value, = await _fields(request, "path")
     value = value.strip().strip('"') if isinstance(value, str) else ""  # Windows copies a path in quotes
-    if value.startswith(("\\\\", "//")) or "\0" in value or not Path(value).is_absolute() or not value.endswith(".sol"):
+    if value.replace("/", "\\").startswith("\\\\") or "\0" in value or not Path(value).is_absolute() or not value.endswith(".sol"):
         raise Refused("give the full path of a .sol file on this computer")
     file = Path(value)
     if not file.is_file():

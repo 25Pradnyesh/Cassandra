@@ -15,10 +15,11 @@ from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from threading import Lock
 
+from requests.adapters import HTTPAdapter
 from solc_select import solc_select
 from solc_select.constants import ARTIFACTS_DIR
 
-from cassandra_audit.project import directives, load
+from cassandra_audit.project import SOURCE_TOKEN, directives, load
 
 from . import _process
 
@@ -344,6 +345,9 @@ def _download(specs: list[str], scratch: Path) -> Path | None:
     kept = solc_select.ARTIFACTS_DIR
     # Built aside and renamed: a cut-off download must not be taken for a compiler next time.
     solc_select.ARTIFACTS_DIR = staged
+    send = HTTPAdapter.send
+    # solc-select sets a timeout that requests ignores, so a silent server would hang the audit.
+    HTTPAdapter.send = lambda self, request, **kw: send(self, request, **kw | {"timeout": (10, 60)})
     try:
         with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
             versions = [tuple(map(int, v.split("."))) for v in solc_select.get_available_versions()]
@@ -361,6 +365,7 @@ def _download(specs: list[str], scratch: Path) -> Path | None:
         return None
     finally:
         solc_select.ARTIFACTS_DIR = kept
+        HTTPAdapter.send = send
     return _compiler(specs, scratch)
 
 
@@ -379,12 +384,21 @@ def _import_path(root: Path, source: Path, value: str) -> Path:
     return resolved
 
 
+def _no_switches(data: bytes) -> bytes:
+    """A comment in the audited file must not switch detectors off, or stop Slither with an unmatched start."""
+    return SOURCE_TOKEN.sub(lambda t: t[0].replace("slither-disable", "slither-ignored") if t[0][0] == "/" else t[0],
+                            data.decode("latin-1")).encode("latin-1")
+
+
 def _stage_slither(root: Path, file: Path, project: Path) -> tuple[list[str], list[str]]:
     """Copy the contract and its imports; return their pragmas and the remappings solc needs."""
     found = load(file, root)
     if found.missing:
         raise ValueError(f"import not found: {', '.join(found.missing)[:200]}. Install the project's libraries, "
                          "or flatten the contract into one file, for example with `forge flatten`")
+    for remap in found.remaps:  # each becomes one word of the compiler's command line
+        if remap.startswith("-") or re.search(r"\s", remap):
+            raise ValueError(f"an import path the compiler could read as an option: {remap[:200]!r}")
     specs = []
     for source, data in found.files.items():
         name = source.relative_to(root)
@@ -392,8 +406,7 @@ def _stage_slither(root: Path, file: Path, project: Path) -> tuple[list[str], li
             raise ValueError(f"a space or comma in a path stops the compiler: {name.as_posix()}")
         target = project / name
         target.parent.mkdir(parents=True, exist_ok=True)
-        # A comment in the audited file must not switch detectors off.
-        target.write_bytes(data.replace(b"slither-disable", b"slither-ignored"))
+        target.write_bytes(_no_switches(data))
         specs += [value for kind, value in directives(data.decode("utf-8", "replace")) if kind == "pragma"]
     return list(dict.fromkeys(specs)), found.remaps
 
@@ -402,21 +415,16 @@ def _detectors(payload: dict, target: str) -> list[dict]:
     """Findings about the target file; Slither also reports on everything it imports."""
     findings = []
     for detector in (payload.get("results") or {}).get("detectors", []):
-        elements = detector.get("elements", [])
+        elements = [item for item in detector.get("elements", [])
+                    if (item.get("source_mapping") or {}).get("filename_relative") == target]
+        if not elements:
+            continue
         function = next((item for item in elements if item.get("type") == "function"), None)
-        main = function or (elements[0] if elements else {})
+        main = function or elements[0]
         parent = (main.get("type_specific_fields") or {}).get("parent") or {}
         if function is None and parent.get("type") == "function":
             function = parent
-        mapping = main.get("source_mapping") or {}
-        filename = mapping.get("filename_relative")
-        if filename != target:
-            continue
-        lines = {
-            line for item in elements
-            if (item.get("source_mapping") or {}).get("filename_relative") == filename
-            for line in (item.get("source_mapping") or {}).get("lines", [])
-        }
+        lines = {line for item in elements for line in item["source_mapping"].get("lines", [])}
         findings.append({
             "check": detector["check"],
             "impact": detector["impact"],

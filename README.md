@@ -187,6 +187,8 @@ CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
 CASSANDRA_TIMEOUT=600
 ```
 
+That is for Linux and macOS, after `export`. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
+
 | Model name starts with | Runs through, signed in | Good to know |
 |---|---|---|
 | `gpt` | Codex CLI | the default, and the one every score above was made with |
@@ -196,12 +198,13 @@ CASSANDRA_TIMEOUT=600
 A contract is sent to every provider that takes part, and a switch mixes models inside one report.
 
 **Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
-`remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first (`forge install` or `npm install`).
+`remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
+(`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
 Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
 40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
 Files outside the project and linked files, as pnpm makes them, are not read.
 
-Web page with the saved reports, plus live audits:
+Web page with the saved reports, plus live audits. Needs Node 22.12 or newer:
 
 ```
 cd web && npm ci && npm run build && cd ..

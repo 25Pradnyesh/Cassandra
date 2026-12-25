@@ -66,7 +66,7 @@ def _run(cmd: list[str], prompt: str, timeout: float, cwd: str) -> tuple[int, st
 def _events(out: str) -> list[dict]:
     """The JSON lines of a log. An odd line must not throw away an answer that was paid for."""
     events = []
-    for line in out.splitlines():
+    for line in out.split("\n"):  # splitlines would also cut at U+2028, which JSON text may hold
         with contextlib.suppress(ValueError):
             if isinstance(event := json.loads(line), dict):
                 events.append(event)

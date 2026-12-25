@@ -110,6 +110,10 @@ def test_an_odd_log_line_does_not_lose_the_answer(fake_codex):
     assert answer.bug_class == "odd log" and usage == llm.Usage(model="gpt-6.2-sol")
 
 
+def test_a_line_separator_inside_an_answer_does_not_cut_it():
+    assert llm._events('{"a": "x\u2028y"}\r\nnot json\n') == [{"a": "x\u2028y"}]
+
+
 def test_gemini_answer_is_kept_only_if_every_tool_was_refused(monkeypatch):
     def step(index, state, name, message=None):
         return {"step_update": {"step_type": "tool", "step_index": index, "state": state, "tool_name": name,
