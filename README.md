@@ -159,8 +159,23 @@ uv run python -m cassandra_audit.agents examples/Treasury.sol
 uv run python -m cassandra_audit.agents examples/Treasury.sol --break access_control=9
 ```
 
-To use Gemini instead of Codex, sign in to the Antigravity CLI (`agy`) and set `CASSANDRA_MODEL=gemini-4-hydrogen-medium` and
-`CASSANDRA_TIMEOUT=600`. Its web search cannot be switched off, so use Codex for contracts you do not trust.
+The third command downloads a small search model and indexes past bugs, which takes a few minutes once. A contract that
+needs another compiler version gets it from the official Solidity site during the audit.
+
+`CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
+
+```
+CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
+CASSANDRA_TIMEOUT=600
+```
+
+| Model name starts with | Runs through, signed in | Good to know |
+|---|---|---|
+| `gpt` | Codex CLI | the default, and the one every score above was made with |
+| `gemini` | Antigravity CLI (`agy`) | its web search cannot be switched off, so avoid it for contracts you do not trust |
+| `claude` | Claude Code | tried on one contract, not measured |
+
+A contract is sent to every provider that takes part, and a switch mixes models inside one report.
 
 Web page with the saved reports, plus live audits:
 
