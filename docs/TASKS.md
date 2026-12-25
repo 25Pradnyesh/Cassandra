@@ -16,19 +16,15 @@ see what was not checked. In order:
 | # | Task | Who | Done when |
 |---|---|---|---|
 | 28 | Measure the version that reads imports | Claude runs, Gemini audits, owner agrees to the usage | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
-| 29 | Check the 78 other findings on the fixed contracts, or a random sample | Claude | The README says how many of the sampled ones are real, minor or wrong. Until then we cannot say how noisy it is |
-| 30 | Look into the 10 missed bugs | Claude | Each miss has a cause. A prompt change ships only if it also helps on contracts not used to design it |
 | 31 | One careful review of the import code and the server | Codex, when its limit resets | Every fault it proves is fixed and has a test |
 | 32 | Full audit on Linux, and on a Mac if someone has one | Claude, a Mac owner | One real audit from a fresh clone on each. A system that was not tried is named in the README |
-| 33 | Check that the published result files may be shared | Claude | The new real-contract file is checked for quoted code whose licence is unknown; such quotes are removed |
-| 34 | Files that a public project needs | Claude | `SECURITY.md` says how to report a problem privately, `CONTRIBUTING.md` how to run the tests |
-| 35 | Last check for secrets and personal details | Claude | History and files are clean, including everything added since task 21 |
 | 46 | Try the site and the local page with a screen reader and on a real phone | Claude, owner for the phone | Both pages can be used from start to report; load time on a phone is measured |
-| 12 | Make the repository public | Owner decides, Claude does it | The site no longer says "The code is not public yet", and a stranger's clone works |
+| 47 | Get rid of the old commits that GitHub still keeps | Owner agrees, Claude does it | GitHub still serves commits from before the email change to anyone who can see the repository and has their ID. Going public would show a private email address. Way out: push the same commits to a new repository and keep the old one private |
+| 12 | Make the repository public | Owner decides, Claude does it | Task 47 is done. The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
 | 36 | Version 1.0 release | Claude, after 12 | Version number, tag and release notes with the known limits |
 | 11 | Two-minute demo video, on hold | Owner decides | [Script by Gemini](proposals/demo-script.md) needs new scenes. It does not block the release |
 
-28 to 30 are about quality. If they are late, version 1 can still ship, with those limits written in the README.
+28 is about quality. If it is late, version 1 can still ship, with that limit written in the README.
 
 ## Left to reach its full potential, after version 1
 
@@ -40,6 +36,7 @@ see what was not checked. In order:
 | 40 | Show progress, and allow cancelling | A page audit takes minutes and shows only a clock |
 | 41 | Keep past reports on the local page | Only the latest one is kept, and a restart loses it |
 | 42 | Follow linked library folders (pnpm) | Their imports are reported as not found |
+| 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
 | 44 | Run on pull requests (GitHub Action, SARIF output) | Teams want findings where they review code |
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
@@ -48,6 +45,7 @@ see what was not checked. In order:
 ## Waiting for the owner
 
 - 28: may it use about half of a Gemini week, or more?
+- 47: may Claude create the new repository?
 - 12: when may the code go public?
 - 46: a look at the site on a real phone.
 - 45: is a hosted version wanted, and with what budget?
@@ -56,6 +54,11 @@ see what was not checked. In order:
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
+| 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
+| 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes |
+| 34 | Files that a public project needs | Plan | Claude | `SECURITY.md` and `CONTRIBUTING.md` |
+| 35 | Last check for secrets and personal details | Plan | Claude | Files, all commits, commit messages, image data and build runs are clean. One problem is outside the files, see 47 |
 | 1 | Cut false alarms on clean contracts | V8a | Claude | 1 of 12 unseen clean contracts flagged, 5 counting notes |
 | 2 | Keep the bugs Slither already reported | V8a | Claude | None of Slither's 11 lost on the unseen set |
 | 3 | Unseen test for 1 and 2 | V8a | Claude | `holdout`: 12 buggy and 12 clean cases, picked by hash. Used up on 23 Dec |

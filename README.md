@@ -98,10 +98,15 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
 | | Confirmed bugs reported |
 |---|---|
 | Before the fix | **22 of 35** (95% CI 0.46–0.77), a failed audit counts as a miss |
-| After the fix | **0 of 32** (0.00–0.11), two failed audits left out |
+| After the fix | **0 of 32** (0.00–0.11), two failed audits left out. Weak evidence, see below |
 
 - One run per file, each file alone, before Cassandra could read imports. Slither could compile only 1 of the 28 files.
-- Fixed files still got 78 other findings, about 3 each. Nobody checked whether those are right.
+- The fixed files from the benchmark gave hints: 27 of 28 carry a marker comment, and two say what was fixed. Without those
+  two it is 0 of 29 (0.00–0.12). We found this after the run.
+- Fixed files still got 78 other findings, about 3 each. Claude read a random 20 against the code: **6 real** (30%, 95% CI
+  0.15–0.52), 9 minor, 3 wrong, 2 that cannot be decided from the code we had. No second person checked this.
+- In 9 of the 10 bugs that finished audits missed, the agents had proven that they read the function. So "checked" does not
+  mean a bug there would have been seen. [Causes](src/cassandra_audit/evals/README.md#why-10-bugs-were-missed).
 - The audits are public, so the model may remember them.
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
@@ -213,10 +218,11 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
 - If one line of a function survives, the quote check can still be fooled.
 
+Found a security problem in Cassandra? See [SECURITY.md](SECURITY.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).
 
 ## Licence
 
 [MIT](LICENSE), for the code and the files written for this project. Benchmark contracts and audit texts are downloaded
-at setup and keep their own licences; they are not included, but the result files quote single lines of them.
+at setup and keep their own licences; they are not included. The saved scores give line numbers instead of their code; a few reports quote single lines.
 `results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The engravings on the website were made with Google Gemini.
