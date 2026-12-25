@@ -28,8 +28,8 @@ see what was not checked.
 | # | Task | Done when |
 |---|---|---|
 | 28 | **Running.** Measure the version that reads imports. Gemini audits | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
-| 46 | Try the site and the local page with a screen reader | Both pages can be used from start to report. Load time on a phone is measured |
-| 36 | Draft the version 1.0 release notes, with the known limits | The draft is ready to publish after 12 |
+| 46 | Try the site and the local page with a real screen reader. Gemini reviewed the code for this on 26 December and Claude fixed seven of its ten points; the other three were not worth a change | Both pages can be used from start to report. Load time on a phone is measured |
+| 36 | Release notes: [drafted](proposals/release-1.0.md) by Gemini, corrected by Claude | The score of 28 is filled in. Published after 12 |
 
 ### Claude, waiting for something
 
@@ -66,7 +66,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
-| 31 | Independent review of the import code and the server | Plan | Codex reviewed, Claude fixed | Ten faults reported, all fixed; the seven in the code have tests. Running the 28 real projects then showed four kinds of project that stopped Slither, also fixed |
+| 31 | Independent review of the import code and the server | Plan | Codex reviewed twice, Claude fixed | First round: ten faults, all fixed. Running the 28 real projects then showed four kinds of project that stopped Slither. Codex reviewed that fix too: five of six points fixed, the sixth does no harm |
 | 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
 | 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes, see 49 |

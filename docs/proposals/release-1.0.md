@@ -1,0 +1,38 @@
+<!-- Draft. Publish after the code is public. Fill in [SCORE PENDING] first. -->
+# Cassandra 1.0
+
+## What it does
+
+Cassandra is an open-source AI auditor for Solidity smart contracts (unrelated to Apache Cassandra). It runs Slither and six AI agents, one per kind of bug, and a judge that challenges their findings. Agents must quote a real line from each function they claim to check, and ordinary code compares the quote with the file.
+
+## What you can do with it
+
+- Audit a Solidity contract from the command line or local web page, showing what was found, checked, and not checked.
+- Resolve imports via `foundry.toml`, `remappings.txt`, `lib/`, and `node_modules/` so Slither compiles them and agents read them as background.
+- Check another AI tool's report against a contract to see which functions quote real code.
+- Switch between signed-in CLI providers (`gpt`, `gemini`, or `claude`).
+
+## How to start
+
+See the [README](https://github.com/25Pradnyesh/cassandra#run-it) for setup and commands. You need `uv`, a signed-in AI CLI (Codex CLI by default), `solc-select`, and Node 22.12 or newer for the web UI.
+
+## Measured results
+
+One run each. Except for the last line, the scores were measured before the 24 December engine fixes and before import support.
+
+- **Quote check (3 contracts, 44 functions damaged on purpose):** 6 of 44 were still marked as checked. Without quotes it was 27 of 44.
+- **Contracts it had never seen (12 with a bug, 12 clean):** 12 of 12 bugs found, 1 of 12 clean contracts flagged, 5 of 12 if minor notes count. Slither, with its low-severity alerts hidden, found 11 of 12 and flagged none. That is no measured advantage.
+- **Money logic bugs (10 contracts with a bug and 10 without, written by an AI model):** 8 of 10 bugs found, 7 of 10 after reading each hit. 4 of 10 clean contracts were flagged.
+- **Real audited contracts, each file alone (28 files, 35 bugs confirmed by auditors, run with Gemini):** 22 of 35 found. After the official fix none of 32 was reported again, but hints in the fixed files make that weak evidence.
+- **The same contracts inside their projects, with imports:** [SCORE PENDING]
+
+## Known limits
+
+- Exploits are not confirmed. A clean report does not prove that a contract has no bugs: for 9 of the 10 real bugs that finished audits missed, the agents had proven that they read the function.
+- Only the contract you name is audited. Imported files are read as background, linked folders (pnpm) are not read, and state variables and inheritance are listed as not proven.
+- Full audits were run on Windows 11. On Linux only the tests run, and macOS was not tried.
+- Source code is sent to your model provider, and Gemini's web search cannot be switched off, so avoid it for contracts you do not trust.
+
+## Licence
+
+MIT for Cassandra's code and project files. Downloaded benchmark contracts and audit texts keep their own licences.
