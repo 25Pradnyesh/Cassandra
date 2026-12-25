@@ -8,6 +8,7 @@ export function SiteNav() {
     const title = document.querySelector<HTMLElement>('h1')
     if (!title) return
     title.tabIndex = -1
+    title.dataset.skipped = '' // shows where the focus went
     title.focus()
   }
   return (
