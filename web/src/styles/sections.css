@@ -33,7 +33,7 @@
 .units-key i { width: 11px; height: 17px; }
 
 /* Results */
-.results { padding-block: clamp(80px, 10vw, 152px); }
+.results { padding-block: clamp(32px, 4vw, 56px) clamp(80px, 10vw, 152px); }
 .set { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.5fr); gap: 32px clamp(32px, 6vw, 96px); margin-top: clamp(48px, 5vw, 72px); padding-top: clamp(24px, 2.6vw, 40px); border-top: 4px double var(--blue); }
 .set h3 { font: 400 clamp(32px, 3.2vw, 48px)/1.02 var(--serif); letter-spacing: -0.03em; color: var(--blue); text-wrap: balance; }
 .set-text p { margin-top: 14px; font-size: 16px; max-width: 52ch; }
