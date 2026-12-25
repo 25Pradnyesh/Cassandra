@@ -405,7 +405,8 @@ def _stage_slither(root: Path, file: Path, project: Path) -> list[str]:
             continue
         seen.add(source)
         if not source.is_relative_to(root) or source.suffix != ".sol" or not source.is_file():
-            raise ValueError("Solidity imports must resolve to workspace Solidity files")
+            raise ValueError(f"import not found: {source.relative_to(root).as_posix() if source.is_relative_to(root) else source.name}. "
+                             "Flatten the contract into one file first, for example with `forge flatten`")
         data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
         target = project / source.relative_to(root)
         target.parent.mkdir(parents=True, exist_ok=True)
