@@ -1,17 +1,44 @@
-/* How it works: six small plates of an engraved book, joined by one line */
-.how { padding-block: clamp(48px, 5vw, 72px) clamp(24px, 2.8vw, 40px); }
-.plates { position: relative; margin-top: clamp(20px, 2.2vw, 32px); display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px clamp(24px, 3.4vw, 56px); }
-.plate > img { display: block; width: 152px; height: 152px; object-fit: contain; }
-.plate-text { margin-top: 12px; padding-top: 14px; border-top: 4px double var(--blue); font-size: 15px; }
-.plate h3 { font: 400 28px/1.1 var(--serif); letter-spacing: -0.03em; color: var(--blue); }
-.plate h3 span { display: inline-grid; place-items: center; width: 32px; height: 32px; margin-right: 6px; border: 1px solid var(--blue); border-radius: 50%; font-size: 19px; letter-spacing: 0; vertical-align: 3px; }
-.edges { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.edges path { fill: none; stroke: var(--edge); stroke-width: 1.5; }
-.edges .lit { stroke: var(--blue); stroke-width: 2; stroke-dasharray: 1; }
-.edges rect { fill: var(--blue); }
-.plate p { margin-top: 8px; }
-.agents, .fails { color: var(--ink-soft); }
-.fails b { color: var(--blue); font-weight: 650; }
+/* How it works: plates of an engraved book, joined by one line */
+.how { padding-block: clamp(56px, 6vw, 88px) clamp(24px, 2.8vw, 40px); }
+.how h2 { font-size: clamp(38px, 5vw, 76px); }
+.plates { margin-top: clamp(32px, 4vw, 56px); display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); column-gap: clamp(32px, 6vw, 96px); }
+.plate { position: relative; grid-column: 1 / -1; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: clamp(16px, 2vw, 32px); align-items: center; }
+.plate > img { display: block; width: 100%; height: auto; aspect-ratio: 1; object-fit: contain; }
+.plate h3 { font: 400 clamp(40px, 5vw, 76px)/1 var(--serif); letter-spacing: -0.035em; color: var(--blue); }
+.plate-text { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 20px clamp(20px, 3vw, 48px); }
+.plate-text h3 { grid-column: 1 / -1; padding-bottom: 20px; border-bottom: 4px double var(--blue); }
+.fails b { display: block; font: 400 24px/1.2 var(--serif); letter-spacing: -0.01em; color: var(--blue); }
+.agents { display: grid; grid-template: repeat(3, auto) / repeat(2, minmax(0, 1fr)); grid-auto-flow: column; gap: 14px 24px; }
+.agents li { align-self: center; font: 400 clamp(24px, 2.3vw, 34px)/1.1 var(--serif); letter-spacing: -0.02em; color: var(--blue); text-wrap: balance; }
+.agents li:nth-child(n + 4) { text-align: right; }
+
+.strand { --p: 1; position: relative; grid-column: 1 / -1; height: clamp(90px, 10vw, 150px); }
+.strand svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.strand path { fill: none; stroke: var(--mist); stroke-width: 1.5; vector-effect: non-scaling-stroke; }
+.strand .lit { clip-path: inset(-2px -4px calc(100% - var(--p) * 100%) -4px); }
+.strand .lit path { stroke: var(--blue); }
+
+@media (min-width: 861px) {
+  .plate-1 > img { grid-column: 1 / span 5; }
+  .plate-1 .plate-text { grid-column: 7 / -1; }
+  .plate-2 > img { grid-column: 8 / -1; grid-row: 2; }
+  .plate-2 .plate-text { grid-column: 1 / span 6; grid-row: 2; }
+  .plate-3 > img { grid-column: 4 / span 6; grid-row: 2; }
+  .agents { grid-column: 1 / -1; grid-row: 2; grid-template-rows: repeat(3, 1fr); column-gap: 53%; align-self: stretch; padding-block: 5%; }
+  .plate-6 > img { grid-column: 5 / span 4; }
+  .plate-3 .plate-text, .plate-6 .plate-text { grid-column: 3 / span 8; margin-top: 24px; }
+  .plate-3 h3, .plate-6 h3 { text-align: center; }
+  /* Quote check and Judge share a row, the Judge set lower to leave room for the line between them. */
+  .plates { --fan: clamp(120px, 14vw, 210px); }
+  .plate-4, .plate-5 { grid-column: auto; display: block; }
+  .plate-4 > img, .plate-5 > img { width: 82%; margin-inline: auto; }
+  .plate-4 .plate-text, .plate-5 .plate-text { margin-top: 12px; }
+  .plate-5 { margin-top: calc(var(--fan) + 200px); }
+  .plate-3 .strand, .plate-4 .strand { height: var(--fan); }
+  .plate-4 .strand, .plate-6 .strand { margin-top: 40px; }
+  .plate-4 .strand { width: calc(200% + clamp(32px, 6vw, 96px)); }
+  .plate-5 .strand { position: absolute; left: -20%; width: 70%; bottom: 100%; height: 90px; }
+}
 
 /* Proof: paper on solid blue */
 .proof { background: var(--blue); color: var(--paper); padding-block: clamp(48px, 5vw, 72px); }
@@ -75,6 +102,7 @@
 .command button:hover { background: var(--blue); color: var(--paper); }
 
 @media (max-width: 1100px) {
+  .plate:not(.plate-3, .plate-6) .plate-text { grid-template-columns: minmax(0, 1fr); }
   /* One column: the scores come before the fine print about them. */
   .set { grid-template-columns: minmax(0, 1fr); gap: 14px; }
   .set-text { display: contents; }
@@ -82,17 +110,17 @@
   .set-text > :nth-child(n + 3) { order: 2; margin-top: 0; }
 }
 @media (max-width: 860px) {
-  .limits, .run { grid-template-columns: minmax(0, 1fr); }
-  .plates { grid-template-columns: repeat(2, minmax(0, 1fr)); padding-right: 12px; }
+  .plates, .plate, .limits, .run { grid-template-columns: minmax(0, 1fr); }
+  .plate > img { width: min(76%, 380px); margin-inline: auto; }
+  .plate .plate-text { grid-template-columns: minmax(0, 1fr); gap: 14px; margin-top: 12px; }
+  .strand { height: 80px; margin-block: 28px 12px; }
+  .plate-3 .strand, .plate-4 .strand { height: 110px; }
+  .agents { margin-block: 12px 20px; }
   .proof .wrap { display: block; }
   .tallies { margin-top: 24px; }
   .limits img { width: min(84%, 380px); margin-inline: auto; }
 }
 @media (max-width: 600px) {
-  .plates { grid-template-columns: minmax(0, 1fr); gap: 28px; padding-right: 0; }
-  .plate { display: grid; grid-template-columns: 76px minmax(0, 1fr); gap: 16px; }
-  .plate > img { width: 76px; height: 76px; }
-  .plate-text { margin-top: 0; }
   .tally { grid-template-columns: 104px minmax(0, 1fr); }
   .units { grid-column: 1 / -1; }
   .measure li { grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; padding-block: 12px; }
