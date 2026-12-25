@@ -1,5 +1,7 @@
 """Workspace-scoped audit tools, usable without an MCP transport."""
 
+import argparse
+import contextlib
 import fnmatch
 import json
 import ntpath
@@ -12,6 +14,7 @@ import tomllib
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 
+from solc_select import solc_select
 from solc_select.constants import ARTIFACTS_DIR
 
 from . import _process
@@ -350,6 +353,35 @@ def _compiler(specs: list[str], scratch: Path) -> Path | None:
     return None
 
 
+def _download_compiler(specs: list[str], scratch: Path) -> Path | None:
+    """Fetch the newest official release that fits. solc-select checks its checksum."""
+    if not specs:
+        return None
+    staged = scratch / "download"
+    staged.mkdir()
+    kept = solc_select.ARTIFACTS_DIR
+    # Built aside and renamed: a cut-off download must not be taken for a compiler next time.
+    solc_select.ARTIFACTS_DIR = staged
+    try:
+        with contextlib.redirect_stdout(sys.stderr):  # stdout carries the MCP protocol
+            versions = [tuple(map(int, v.split("."))) for v in solc_select.get_available_versions()]
+            best = max((v for v in versions if all(satisfies(v, spec) for spec in specs)), default=None)
+            if best is None or not solc_select.install_artifacts([".".join(map(str, best))], silent=True):
+                return None
+        name = "solc-" + ".".join(map(str, best))
+        partial = ARTIFACTS_DIR / f"{name}.{os.getpid()}.partial"
+        shutil.copytree(staged / name, partial)
+        with contextlib.suppress(OSError):  # another audit put it there first
+            partial.rename(ARTIFACTS_DIR / name)
+        shutil.rmtree(partial, ignore_errors=True)
+    except (OSError, ValueError, KeyError, argparse.ArgumentTypeError) as exc:  # offline, or a bad checksum
+        print(f"compiler download failed: {exc}", file=sys.stderr)
+        return None
+    finally:
+        solc_select.ARTIFACTS_DIR = kept
+    return _compiler(specs, scratch)
+
+
 def _import_path(root: Path, source: Path, value: str) -> Path:
     if not value or value.startswith("/") or ":" in value or "\\" in value:
         raise ValueError("Solidity imports must be workspace-relative paths")
@@ -374,7 +406,7 @@ def _stage_slither(root: Path, file: Path, project: Path) -> list[str]:
         seen.add(source)
         if not source.is_relative_to(root) or source.suffix != ".sol" or not source.is_file():
             raise ValueError("Solidity imports must resolve to workspace Solidity files")
-        data = source.read_bytes()
+        data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
         target = project / source.relative_to(root)
         target.parent.mkdir(parents=True, exist_ok=True)
         # A comment in the audited file must not switch detectors off.
@@ -428,9 +460,9 @@ def slither(path: str, *, workspace: str | Path) -> dict:
             scratch = Path(tmp)
             project = scratch / "project"
             specs = _stage_slither(root, source, project)
-            solc = _compiler(specs, scratch)
+            solc = _compiler(specs, scratch) or _download_compiler(specs, scratch)
             if solc is None:
-                return _error("compiler_missing", f"Install a compatible compiler with solc-select install VERSION. Pragmas: {', '.join(dict.fromkeys(specs))}")
+                return _error("compiler_missing", f"No compiler fits and none could be downloaded. Try `uv run solc-select install VERSION`. Pragmas: {', '.join(dict.fromkeys(specs))}")
             target = project / source.relative_to(root)
             result = _process.run(exe, [
                 str(target), "--compile-force-framework", "solc", "--solc", str(solc),

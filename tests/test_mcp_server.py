@@ -237,3 +237,32 @@ def test_a_comment_cannot_silence_slither(tmp_path):
     tools._stage_slither(tmp_path, source, project)
     staged = (project / "A.sol").read_bytes()
     assert b"slither-disable" not in staged and staged.count(b"\n") == 3
+
+
+def test_a_missing_compiler_is_downloaded_once_and_a_bad_one_never_kept(tmp_path, monkeypatch):
+    cache = tmp_path / "cache"
+    cache.mkdir()
+    (tmp_path / "home").mkdir()
+    monkeypatch.setattr(tools, "ARTIFACTS_DIR", cache)
+    monkeypatch.setattr(tools.sys, "prefix", str(tmp_path / "home"))
+    monkeypatch.setattr(tools.Path, "home", lambda: tmp_path / "home")
+    monkeypatch.setattr(tools.solc_select, "get_available_versions", lambda: {"0.8.19": "", "0.8.20": "", "0.8.21": ""})
+    broken = True
+
+    def install(versions, silent):
+        assert versions == ["0.8.20"]
+        entry = tools.solc_select.ARTIFACTS_DIR / "solc-0.8.20"
+        entry.mkdir()
+        (entry / "solc-0.8.20").write_bytes(b"binary")
+        if broken:
+            raise tools.argparse.ArgumentTypeError("checksum mismatch")
+        return True
+
+    monkeypatch.setattr(tools.solc_select, "install_artifacts", install)
+    for name in ("one", "two"):
+        (tmp_path / name).mkdir()
+    assert tools._download_compiler(["0.8.20"], tmp_path / "one") is None
+    assert list(cache.iterdir()) == []
+    broken = False
+    assert tools._download_compiler(["0.8.20"], tmp_path / "two").read_bytes() == b"binary"
+    assert [p.name for p in cache.iterdir()] == ["solc-0.8.20"]

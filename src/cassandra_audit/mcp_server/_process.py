@@ -83,4 +83,5 @@ def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str]) -> dict:
     result = {"ok": proc.returncode == 0, "returncode": proc.returncode, "stdout": stdout, "stderr": stderr}
     if not result["ok"]:
         result["error"] = "command_failed"
+        result["message"] = (stderr or stdout).strip()[-500:] or f"{exe.stem} exited with {proc.returncode}"
     return result
