@@ -91,6 +91,19 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
 - It is still noisy: with notes and Slither's alerts counted, 8 of the 10 clean twins got a remark.
 - Slither is not built for this kind of bug. This says little about the two tools in general.
 
+**Real audited contracts, before and after the official fix**
+
+28 files from 16 public audits (EVMbench), with 35 high-severity bugs that human auditors confirmed. Run with Gemini.
+
+| | Confirmed bugs reported |
+|---|---|
+| Before the fix | **22 of 35** (95% CI 0.46–0.77), a failed audit counts as a miss |
+| After the fix | **0 of 32** (0.00–0.11), two failed audits left out |
+
+- One run per file, each file alone, before Cassandra could read imports. Slither could compile only 1 of the 28 files.
+- Fixed files still got 78 other findings, about 3 each. Nobody checked whether those are right.
+- The audits are public, so the model may remember them.
+
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 
 ## Check another tool's audit
@@ -194,7 +207,7 @@ Tests: `uv run pytest`. They make no model calls. Some are skipped until you run
 and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
 
 ## Not there yet
-- Imported files are listed as not checked, not read. State variables and inheritance are listed as not proven.
+- Imported code is background only: the report does not say its functions were checked. State variables and inheritance are listed as not proven.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
 - No finding is confirmed by an exploit yet, and version 1 will ship without that. The checker that would decide is built (`exploit.py`), but in a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.

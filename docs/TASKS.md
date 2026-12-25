@@ -12,7 +12,6 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | # | Task | PRD | Who | State |
 |---|---|---|---|---|
 | 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) needs new scenes: the site looks different now. Voice or captions: the owner decides |
-| 25 | Test on real audited contracts | Evals | Claude runs, Gemini audits | Buggy versions: 22 of 35 confirmed bugs found. Fixed versions wait for Gemini's usage limit |
 | 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
 
 ## Done
@@ -27,6 +26,8 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | 6 | Judge order test | V6 | Codex wrote, Claude ran | 3 of 69 verdicts changed when reversed, 1 of 69 when asked twice |
 | 8 | Fine-tuning data and training script | Stretch | Codex, fixed by Claude | 152 training and 52 test functions. Little data: six bug classes have under 10 examples |
 | 9 | Fresh-clone test | Goal 5 | Claude | Every README step works. One test needed an extra compiler; it now skips and says so |
+| 27 | Read imported files | PRD | Claude | Foundry and npm layouts, Slither and agents; tried on one real project (Phi): a bug missed before was found, one run, not measured |
+| 25 | Test on real audited contracts | Evals | Claude ran it, Gemini audited | 22 of 35 confirmed bugs found, 0 of 32 reported again after the fix |
 | 15 | Claim checker on a real tool's report | E10 | Claude | Pashov's auditor, one contract. Three functions proven, two findings without code; three faults found in our checker and fixed |
 | 13 | Claim checker | E10, V11 | Claude | 61 of 61 seen functions proven with one extra sentence in the prompt, 0 of 61 without |
 | 16 | Fine-tuning run on a Kaggle GPU | Stretch | Owner signed in, Claude ran it | 30 of 52 right after training, 7 before. Always answering "no bug" gets 37, so it is not used. [Result](../finetune/README.md#result) |
