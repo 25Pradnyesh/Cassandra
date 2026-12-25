@@ -17,7 +17,6 @@ export function SiteNav() {
         <a href="#demo">Proof</a>
         <a href="#how">How it works</a>
         <a href="#results">Results</a>
-        <a href="#limits">Limits</a>
         <a href="#/check" aria-current={here('#/check')}>Check an audit</a>
       </div>
       <a className="wordmark" href="#/" aria-label="Cassandra, smart contract auditor: home">
