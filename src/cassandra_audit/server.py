@@ -43,16 +43,24 @@ def _audit(filename: str, source: str) -> dict:
     with tempfile.TemporaryDirectory(prefix="cassandra-web-", ignore_cleanup_errors=True) as tmp:
         path = Path(tmp, filename)
         path.write_text(source, encoding="utf-8", newline="")
-        report = audit(path)
+        report = audit(path, root=Path(tmp))
     report.target = filename
     return {"filename": filename, "source": source, "report": report.model_dump(mode="json")}
+
+
+def _audit_file(path: str) -> dict:
+    file = Path(path)
+    source = file.read_bytes().removeprefix(b"\xef\xbb\xbf").decode("utf-8", "replace")
+    report = audit(file)
+    report.target = file.name
+    return {"filename": file.name, "source": source, "report": report.model_dump(mode="json")}
 
 
 def _check(report: str, contract: str) -> dict:
     return check(report, contract).model_dump(mode="json")
 
 
-def _run(job: dict, work, args: tuple[str, str]) -> None:
+def _run(job: dict, work, args: tuple[str, ...]) -> None:
     try:
         update = {"status": "done", "result": work(*args)}
     except Exception as e:
@@ -60,7 +68,7 @@ def _run(job: dict, work, args: tuple[str, str]) -> None:
     job.update(update, seconds=round(time.monotonic() - job["started"], 1))
 
 
-async def _fields(request: Request, first: str, second: str) -> tuple:
+async def _fields(request: Request, *names: str) -> tuple:
     if request.headers.get("origin") not in ORIGINS:
         raise Refused("requests must come from the local page", 403)
     if request.headers.get("content-type", "").split(";")[0] != "application/json":
@@ -72,12 +80,12 @@ async def _fields(request: Request, first: str, second: str) -> tuple:
             raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
     try:
         data = json.loads(body)
-        return data[first], data[second]
+        return tuple(data[name] for name in names)
     except (ValueError, KeyError, TypeError, RecursionError):
-        raise Refused(f"expected {{{first}, {second}}}") from None
+        raise Refused(f"expected {{{', '.join(names)}}}") from None
 
 
-def _start(kind: str, work, args: tuple[str, str]) -> JSONResponse:
+def _start(kind: str, work, args: tuple[str, ...]) -> JSONResponse:
     global _job
     with _lock:
         if _job.get("status") == "running":
@@ -94,6 +102,20 @@ async def start_audit(request: Request) -> JSONResponse:
     if not isinstance(source, str) or not source.strip():
         raise Refused("the file is empty")
     return _start("audit", _audit, (filename, source))
+
+
+async def start_file_audit(request: Request) -> JSONResponse:
+    """A contract inside a project on this computer, so that its imports can be found."""
+    value, = await _fields(request, "path")
+    value = value.strip().strip('"') if isinstance(value, str) else ""  # Windows copies a path in quotes
+    if value.startswith(("\\\\", "//")) or "\0" in value or not Path(value).is_absolute() or not value.endswith(".sol"):
+        raise Refused("give the full path of a .sol file on this computer")
+    file = Path(value)
+    if not file.is_file():
+        raise Refused("there is no such file")
+    if file.stat().st_size > MAX_BYTES:
+        raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+    return _start("audit", _audit_file, (value,))
 
 
 async def start_check(request: Request) -> JSONResponse:
@@ -125,6 +147,7 @@ async def refused(request: Request, error: Refused) -> JSONResponse:
 
 routes = [Route("/api/config", config),
           Route("/api/audits", start_audit, methods=["POST"]), Route("/api/audits/{id}", status),
+          Route("/api/file-audits", start_file_audit, methods=["POST"]),
           Route("/api/claims", start_check, methods=["POST"]), Route("/api/claims/{id}", status)]
 if SITE.is_dir():
     routes.append(Mount("/", StaticFiles(directory=SITE, html=True)))

@@ -39,7 +39,7 @@ function Proof() {
 
 const LIMITS: [string, string][] = [
   ['It does not replace a human audit', '“Checked” means an agent quoted a real line from the function. The agent can still have misunderstood it.'],
-  ['It reads one file', 'Imported files are listed as not read. It does not reason across contracts or proxies.'],
+  ['It audits one file at a time', 'Imported code is read as background, up to a limit, and not audited. The report lists it.'],
   ['Results change between runs', 'The same contract can give different findings the next time.'],
   ['Your source leaves your computer', 'It goes to the AI model provider whose login you use.'],
 ]

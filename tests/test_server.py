@@ -15,7 +15,7 @@ GOOD = {"filename": "A.sol", "source": "contract A {}"}
 @pytest.fixture
 def client(monkeypatch):
     monkeypatch.setattr(server, "_job", {})
-    monkeypatch.setattr(server, "audit", lambda path: Report(target=str(path), seconds=1))
+    monkeypatch.setattr(server, "audit", lambda path, root: Report(target=str(path), seconds=1))
     return TestClient(server.app, base_url="http://127.0.0.1:8765",
                       headers={"origin": "http://127.0.0.1:8765"})
 
@@ -37,7 +37,7 @@ def test_audit_round_trip_hides_local_paths(client):
 
 
 def test_crash_is_reported(client, monkeypatch):
-    def boom(path):
+    def boom(path, root):
         raise RuntimeError("model down")
 
     monkeypatch.setattr(server, "audit", boom)
@@ -47,7 +47,7 @@ def test_crash_is_reported(client, monkeypatch):
 
 def test_only_one_audit_at_a_time(client, monkeypatch):
     gate = threading.Event()
-    monkeypatch.setattr(server, "audit", lambda path: gate.wait(5) and Report(target="x"))
+    monkeypatch.setattr(server, "audit", lambda path, root: gate.wait(5) and Report(target="x"))
     key = client.post("/api/audits", json=GOOD).json()["id"]
     assert client.post("/api/audits", json=GOOD).status_code == 409
     gate.set()
@@ -63,6 +63,24 @@ def test_other_sites_cannot_start_an_audit(client, headers):
 def test_page_is_told_who_receives_the_file(client, monkeypatch):
     monkeypatch.setenv("CASSANDRA_MODEL", "gemini-x,gpt-x,gpt-y,claude-x")
     assert client.get("/api/config").json() == {"live": True, "sent_to": ["Google", "OpenAI", "Anthropic"]}
+
+
+def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):
+    file = tmp_path / "src" / "A.sol"
+    file.parent.mkdir()
+    file.write_text(GOOD["source"], encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(server, "audit", lambda path: seen.append(path) or Report(target=str(path)))
+    r = client.post("/api/file-audits", json={"path": f'"{file}"'})
+    result = finish(client, r.json()["id"])["result"]
+    assert seen == [file] and result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
+
+
+@pytest.mark.parametrize("path", ["A.sol", "../A.sol", "", 1, "//host/share/A.sol", "\\\\host\\share\\A.sol", __file__, f"{__file__}.sol"])
+def test_only_a_full_path_to_a_contract_is_accepted(client, path):
+    assert client.post("/api/file-audits", json={"path": path}).status_code == 400
+    assert client.post("/api/file-audits", json={"path": path}, headers={"origin": "https://evil.example"}).status_code == 403
+    assert server._job == {}
 
 
 def test_rebound_host_is_refused(client):
@@ -98,7 +116,7 @@ def test_claim_check_round_trip(checker):
 @pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])
 def test_an_audit_and_a_claim_check_do_not_overlap(checker, monkeypatch, first, second):
     gate = threading.Event()
-    monkeypatch.setattr(server, "audit", lambda path: gate.wait(5) and Report(target="x"))
+    monkeypatch.setattr(server, "audit", lambda path, root: gate.wait(5) and Report(target="x"))
     monkeypatch.setattr(server, "check", lambda *a: gate.wait(5) and claims.Result(functions={}, rows=[]))
     bodies = {"audits": GOOD, "claims": CHECK}
     key = checker.post(f"/api/{first}", json=bodies[first]).json()["id"]

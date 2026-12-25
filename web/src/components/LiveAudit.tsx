@@ -10,6 +10,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const [open, setOpen] = useState(false)
   const [filename, setFilename] = useState('Contract.sol')
   const [source, setSource] = useState('')
+  const [path, setPath] = useState('')
   const [job, setJob] = useState<string | null>(null)
   const [seconds, setSeconds] = useState(0)
   const [note, setNote] = useState('')
@@ -40,7 +41,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     }
     const failed = (why: string) => {
       finish()
-      setError(`The audit failed. ${why} ${source ? 'Your contract is still in the form. Try again.' : 'Try again.'}`)
+      setError(`The audit failed. ${why} ${source || path ? 'Your contract is still in the form. Try again.' : 'Try again.'}`)
     }
     return followJob(`/api/audits/${encodeURIComponent(id)}`, {
       seconds: setSeconds,
@@ -65,8 +66,9 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     setNote('')
     setError('')
     try {
-      const name = filename.trim()
-      const started = `${await startJob('/api/audits', { filename: name, source })} ${name}`
+      const file = path.trim().replace(/^"|"$/g, '')
+      const name = file ? file.split(/[\\/]/).pop()! : filename.trim()
+      const started = `${await (file ? startJob('/api/file-audits', { path: file }) : startJob('/api/audits', { filename: name, source }))} ${name}`
       sessionStorage.setItem(JOB, started)
       setSeconds(0)
       setJob(started)
@@ -97,9 +99,11 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
           </div>
         ) : (
           <div className="live-fields">
-            <p id="live-notice">Your contract's source is sent to {live}.</p>
-            <label className="field">File name<input type="text" value={filename} required pattern="[A-Za-z0-9_\-]{1,80}\.sol" title="Letters, digits, - or _, ending in .sol" onChange={(e) => setFilename(e.target.value)} /></label>
-            <label className="field">Source<textarea value={source} required rows={7} spellCheck={false} autoCapitalize="off" placeholder="Paste Solidity here" onChange={(e) => setSource(e.target.value)} /></label>
+            <p id="live-notice">Your contract's source is sent to {live}. So is the code it imports.</p>
+            <label className="field">Path of a contract in your project<input type="text" value={path} spellCheck={false} placeholder="C:\code\vault\src\Vault.sol" aria-describedby="path-help" onChange={(e) => setPath(e.target.value)} /></label>
+            <p id="path-help">Best when the contract imports other files: they are found next to it. Leave it empty to paste one file.</p>
+            <label className="field">File name<input type="text" value={filename} required={!path} disabled={!!path} pattern="[A-Za-z0-9_\-]{1,80}\.sol" title="Letters, digits, - or _, ending in .sol" onChange={(e) => setFilename(e.target.value)} /></label>
+            <label className="field">Source<textarea value={source} required={!path} disabled={!!path} rows={7} spellCheck={false} autoCapitalize="off" placeholder="Paste Solidity here" onChange={(e) => setSource(e.target.value)} /></label>
             <label className="file"><input type="file" accept=".sol" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} /><span>Choose or drop a .sol file</span></label>
           </div>
         )}
