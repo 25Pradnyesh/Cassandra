@@ -1,6 +1,6 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type CSSProperties } from 'react'
 import { reducedMotion, useMedia } from '../lib/media.ts'
 
 const AGENTS = ['Reentrancy', 'Access control', 'Arithmetic', 'Calls and denial of service', 'Prices, order, randomness and time', 'Money logic']
@@ -38,6 +38,9 @@ const STEPS = [
     fails: 'Whatever is missing is listed as a gap, so an unfinished report does not look clean.',
   },
 ]
+
+// Real size of each picture, so that a phone can show it without empty bands above and below.
+const PICTURES: [number, number][] = [[684, 655], [815, 476], [911, 561], [700, 544], [590, 653], [735, 596]]
 
 const curve = (from: number, to: number) => `M${from} 0C${from} 60 ${to} 40 ${to} 100`
 
@@ -85,7 +88,7 @@ export function Pipeline() {
       {STEPS.map((s, i) => (
         <li key={s.name} className={`plate plate-${i + 1}`}>
           {into[i] && <Strand paths={into[i]} />}
-          <img src={`art/step${i + 1}.avif`} alt="" width="800" height="800" loading="lazy" />
+          <img src={`art/step${i + 1}.avif`} alt="" width={PICTURES[i]![0]} height={PICTURES[i]![1]} style={{ '--ratio': PICTURES[i]![0] / PICTURES[i]![1] } as CSSProperties} loading="lazy" />
           {i === 2 && <ul className="agents">{AGENTS.map((a) => <li key={a}>{a}</li>)}</ul>}
           <div className="plate-text">
             <h3>{s.name}</h3>

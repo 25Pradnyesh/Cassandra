@@ -27,7 +27,7 @@ h1, h2 { font-family: var(--serif); font-weight: 400; letter-spacing: -0.045em; 
 h2 { font-size: clamp(32px, 3.6vw, 54px); }
 h3 { font-size: 21px; line-height: 1.25; letter-spacing: -0.015em; font-weight: 650; }
 h3, h4 { text-wrap: balance; }
-p { text-wrap: pretty; }
+p, dd { text-wrap: pretty; }
 code, pre { font-family: var(--mono); font-size: 0.88em; font-variant-ligatures: none; }
 a { color: inherit; text-underline-offset: 3px; text-decoration-thickness: 1px; }
 button, input, textarea { font: inherit; color: inherit; }

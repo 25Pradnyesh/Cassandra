@@ -113,14 +113,21 @@
 }
 @media (max-width: 860px) {
   .plates, .plate, .limits, .run { grid-template-columns: minmax(0, 1fr); }
-  .plate > img { width: min(60%, 240px); margin-inline: auto; }
-  .plate .plate-text { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 4px; }
-  .strand { height: 44px; margin-block: 16px 4px; }
+  /* Same height limit for all, in their real shape: the lines then reach the pictures. */
+  .plate > img { width: min(68%, 280px, 190px * var(--ratio)); aspect-ratio: var(--ratio); margin-inline: auto; }
+  .plate .plate-text { grid-template-columns: minmax(0, 1fr); gap: 10px; margin-top: 16px; }
+  .strand { height: 44px; margin-block: 20px 12px; }
   .plate-3 .strand, .plate-4 .strand { height: 64px; }
-  .agents { gap: 8px 24px; margin-block: 4px 16px; }
+  /* The six names follow the sentence about them, and the lines to the next step start below. */
+  .plate-3 .plate-text { display: contents; }
+  .plate-3 h3 { margin: 16px 0 10px; }
+  .plate-3 .fails { order: 2; font-size: 16px; }
+  .plate-3 .plate-text p:not(.fails) { font-size: 16px; }
+  .agents { order: 1; gap: 0 24px; margin-block: 12px; }
+  .agents li, .agents li:nth-child(n + 4) { align-self: stretch; padding-block: 9px; border-top: 1px solid var(--edge); text-align: left; }
   .proof .wrap { display: block; }
   .tallies { margin-top: 24px; }
-  .limits img { width: min(56%, 220px); margin-inline: auto; }
+  .limits img { width: min(50%, 200px); aspect-ratio: 501 / 563; margin: 20px auto 0; }
 }
 @media (max-width: 600px) {
   .limits dl { grid-template-columns: minmax(0, 1fr); }

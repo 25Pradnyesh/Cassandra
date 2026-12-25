@@ -85,7 +85,7 @@ export function Landing() {
         <section id="limits" className="limits wrap" aria-labelledby="limits-title">
           <div>
             <h2 id="limits-title">Limits</h2>
-            <img src="art/seeress.avif" alt="" width="800" height="800" loading="lazy" />
+            <img src="art/seeress.avif" alt="" width="501" height="563" loading="lazy" />
           </div>
           <dl>{LIMITS.map(([t, d]) => <div key={t}><dt>{t}</dt><dd>{d}</dd></div>)}</dl>
         </section>
