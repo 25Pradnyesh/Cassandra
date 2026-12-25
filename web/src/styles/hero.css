@@ -60,7 +60,6 @@
 }
 @media (max-width: 760px) {
   .nav-links { justify-content: space-between; gap: 0 12px; font-size: 14px; }
-  .nav-links a:nth-child(4) { display: none; }
 }
 /* Upright screens: the same pieces, stacked above and below the headline. */
 @media (max-aspect-ratio: 1/1) {
