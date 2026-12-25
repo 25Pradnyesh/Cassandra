@@ -320,7 +320,7 @@ def _compiler(specs: list[str], scratch: Path) -> Path | None:
             if os.name != "nt":
                 return binary
             # solc-select omits the executable suffix and older builds ship adjacent DLLs.
-            compiler = scratch / "solc.exe"
+            compiler = scratch / f"{binary.name}.exe"
             shutil.copyfile(binary, compiler)
             for dll in binary.parent.glob("*.dll"):
                 shutil.copyfile(dll, scratch / dll.name)
@@ -436,6 +436,9 @@ def _detectors(payload: dict, target: str) -> list[dict]:
     return findings
 
 
+SLITHER_LIMIT = 16 * 1024 * 1024  # it wrote 1.6 MB about one real contract
+
+
 def slither(path: str, *, workspace: str | Path) -> dict:
     """Run Slither on a workspace Solidity file and return compact detector results."""
     try:
@@ -455,12 +458,21 @@ def slither(path: str, *, workspace: str | Path) -> dict:
                 return _error("compiler_missing", f"No compiler fits and none could be downloaded. Try `uv run solc-select install VERSION`. Pragmas: {', '.join(dict.fromkeys(specs))}")
             # Relative names, so that solc gives a file one name however it is imported.
             target = source.relative_to(root).as_posix()
+            env = _environment(scratch)
+            # 0.8.24 knows the instructions of the Cancun upgrade but refuses them unless asked; later ones do not.
+            options = ["--evm-version", "cancun"] if solc.name.startswith("solc-0.8.24") else []
+            check = _process.run(solc, [*remaps, target, *options, "--bin"], project, env, limit=SLITHER_LIMIT)
+            if "Stack too deep" in check.get("stderr", ""):  # a large contract; its project sets via_ir
+                options += ["--via-ir", "--optimize"]
+            elif error := re.search(r"^(?:\S+: )?\w*Error: .+(?:\n.+)?", check.get("stderr", ""), re.M):
+                return _error("compile_failed", " ".join(error[0].split())[:500])
             result = _process.run(exe, [
                 target, "--compile-force-framework", "solc", "--solc", str(solc),
                 *(["--solc-remaps", " ".join(remaps)] if remaps else []),
+                *([f"--solc-args={' '.join(options)}"] if options else []),
                 "--json", "-", "--json-types", "detectors", "--fail-none",
-                "--include-paths", re.escape(target),  # libraries would overflow the output cap
-            ], project, _environment(scratch))
+                "--include-paths", re.escape(target),  # leave the libraries out
+            ], project, env, limit=SLITHER_LIMIT)
             if "returncode" not in result:
                 return result
             try:

@@ -84,7 +84,11 @@ def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
                         target += [v for v in value if isinstance(v, str)]
     pairs = [line.strip().partition("=") for line in lines if "=" in line and not line.lstrip().startswith("#")]
     # `context:prefix=target` is read without its context, which only matters with two versions of one library.
-    remaps = {prefix.rpartition(":")[2]: target.strip() for prefix, _, target in pairs}
+    remaps = {}
+    for prefix, _, target in pairs:
+        prefix, target = prefix.rpartition(":")[2], target.strip()
+        # Foundry reads `@a/=src` as `@a/=src/`.
+        remaps[prefix] = target + "/" if prefix.endswith("/") and not target.endswith("/") else target
     return sorted(((p, t) for p, t in remaps.items() if p), key=lambda pair: -len(pair[0])), list(dict.fromkeys(libs))
 
 

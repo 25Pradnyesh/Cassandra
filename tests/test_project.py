@@ -39,6 +39,11 @@ def test_a_foundry_project_is_followed_and_compiles(tmp_path):
     assert not any(f["check"] == "tx-origin" for f in result["findings"])
 
 
+def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
+    write(tmp_path, {"remappings.txt": "@x/=code/x\n", "code/x/X.sol": "contract X {}", "A.sol": 'import "@x/X.sol"; contract A is X {}'})
+    assert not project.load(tmp_path / "A.sol").missing
+
+
 def test_two_versions_of_one_library_stay_apart(tmp_path):
     head = "pragma solidity ^0.8.0;\n"
     write(tmp_path, {"foundry.toml": "", "src/A.sol": head + 'import "one/X.sol"; import "two/Y.sol"; contract A is X, Y {}',

@@ -11,7 +11,8 @@ OUTPUT_LIMIT = 1024 * 1024
 TIMEOUT = 90
 
 
-def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str]) -> dict:
+def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int = 0) -> dict:
+    limit = limit or OUTPUT_LIMIT
     windows = os.name == "nt"
     if windows:
         import win32job
@@ -29,7 +30,7 @@ def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str]) -> dict:
     def drain(stream, buffer):
         with stream:
             while chunk := stream.read1(65536):
-                available = OUTPUT_LIMIT - len(buffer)
+                available = limit - len(buffer)
                 buffer.extend(chunk[:available])
                 if len(chunk) > available:
                     overflow.set()

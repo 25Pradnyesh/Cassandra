@@ -240,6 +240,28 @@ def test_a_comment_cannot_silence_slither(tmp_path, comment):
     assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
 
 
+def test_transient_storage_compiles_with_the_first_version_that_knows_it(tmp_path):
+    if tools._compiler(["0.8.24"], tmp_path) is None:
+        pytest.skip("needs solc 0.8.24")
+    (tmp_path / "A.sol").write_text("pragma solidity 0.8.24;\ncontract A { function f() external { assembly { tstore(0, 1) } } }\n")
+    assert tools.slither("A.sol", workspace=tmp_path)["ok"]
+
+
+def test_a_contract_too_large_for_the_plain_compiler_is_still_read(tmp_path):
+    names = [f"v{i}" for i in range(20)]
+    (tmp_path / "A.sol").write_text("pragma solidity ^0.8.20;\ncontract A { function f(uint x) external view returns (uint) {\n"
+                                    + "".join(f"uint {n} = x * {i} + block.number;\n" for i, n in enumerate(names))
+                                    + "require(tx.origin == address(1)); return " + " ^ ".join(names) + "; } }\n")
+    result = tools.slither("A.sol", workspace=tmp_path)
+    assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
+
+
+def test_a_compile_error_is_named(tmp_path):
+    (tmp_path / "A.sol").write_text("pragma solidity ^0.8.0;\ncontract A { uint x = missing; }\n")
+    result = tools.slither("A.sol", workspace=tmp_path)
+    assert result["error"] == "compile_failed" and "missing" not in result.get("stdout", "") and "A.sol:2" in result["message"], result
+
+
 def test_a_finding_that_starts_in_an_imported_file_is_kept():
     def element(kind, name, file, line):
         return {"type": kind, "name": name, "source_mapping": {"filename_relative": file, "lines": [line]}}
