@@ -36,7 +36,7 @@ agents read them as background. This changes the agents' input, so no published 
 4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning: done on 24 December.
    The small model went from 7 to 30 right out of 52, but always answering "no bug" gets 37, so Cassandra does not use it.
    See [finetune/](../finetune/README.md).
-5. Demo video, then release.
+5. Everything still to do before and after version 1: [TASKS.md](TASKS.md).
 
 ## Needs the owner
 - Decide when the private GitHub repository goes public. The licence is MIT.

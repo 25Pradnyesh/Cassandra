@@ -134,7 +134,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
 | E4 | Accept a "checked" claim only with a verified quote | M | Built |
 | E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Built |
-| E6 | List unread imports as not checked | M | Built |
+| E6 | Read imports as background when they are in the project; list what was read, left out or not found | M | Built |
 | E7 | Attach up to three similar past bugs | S | Built |
 | E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for. First trial, 2026-12-23: 8 attempts, 0 confirmed; the model provider's safety filter refused 4 | M | Postponed until after v1, see question 5 |
 | E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Built (`exploit.py`), not connected to audits |
@@ -158,7 +158,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | W4 | "Break an agent" switch swaps in a real report where that agent failed | M | Built |
 | W5 | Benchmark section reads numbers from `results/`, with sample sizes and limits | M | Built |
 | W6 | Run an audit from the page when the local API is on; hide the form when it is off | S | Built |
-| W7 | Page for the claim checker | S | [Proposal](proposals/report-and-check-page.md) ready; waits for the owner |
+| W7 | Page for the claim checker | S | [Proposal](proposals/report-and-check-page.md) built |
 
 ### 7.4 Evals
 | ID | Requirement | Pri | Status |

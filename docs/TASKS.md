@@ -1,18 +1,56 @@
 # Who does what
 
-Updated 2026-12-24. Target: version 1 on 31 December.
+Updated 2026-12-25. Target: version 1 on 31 December.
 
 - **Claude** leads: it does the important tasks, writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) does well-defined engine tasks, each in its own clone.
 - **Gemini** (`gemini-4-hydrogen-medium`, read-only) designs screens and words. Claude builds and tests them.
 - **Owner** decides what is marked "Owner" below.
 
-## Now and next
+## Left before anyone can use it
 
-| # | Task | PRD | Who | State |
-|---|---|---|---|---|
-| 11 | Two-minute demo video | Plan | Claude records | [Script by Gemini](proposals/demo-script.md) needs new scenes: the site looks different now. Voice or captions: the owner decides |
-| 12 | Make the repository public | Plan | Owner decides, Claude does it | The licence is MIT |
+Today a stranger cannot use Cassandra: the code is private, and the public site only shows saved reports. "Version 1" below
+means that a stranger on Windows or Linux can install it from the README, audit their own contract with their own AI login, and
+see what was not checked. In order:
+
+| # | Task | Who | Done when |
+|---|---|---|---|
+| 28 | Measure the version that reads imports | Claude runs, Gemini audits, owner agrees to the usage | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
+| 29 | Check the 78 other findings on the fixed contracts, or a random sample | Claude | The README says how many of the sampled ones are real, minor or wrong. Until then we cannot say how noisy it is |
+| 30 | Look into the 10 missed bugs | Claude | Each miss has a cause. A prompt change ships only if it also helps on contracts not used to design it |
+| 31 | One careful review of the import code and the server | Codex, when its limit resets | Every fault it proves is fixed and has a test |
+| 32 | Full audit on Linux, and on a Mac if someone has one | Claude, a Mac owner | One real audit from a fresh clone on each. A system that was not tried is named in the README |
+| 33 | Check that the published result files may be shared | Claude | The new real-contract file is checked for quoted code whose licence is unknown; such quotes are removed |
+| 34 | Files that a public project needs | Claude | `SECURITY.md` says how to report a problem privately, `CONTRIBUTING.md` how to run the tests |
+| 35 | Last check for secrets and personal details | Claude | History and files are clean, including everything added since task 21 |
+| 46 | Try the site and the local page with a screen reader and on a real phone | Claude, owner for the phone | Both pages can be used from start to report; load time on a phone is measured |
+| 12 | Make the repository public | Owner decides, Claude does it | The site no longer says "The code is not public yet", and a stranger's clone works |
+| 36 | Version 1.0 release | Claude, after 12 | Version number, tag and release notes with the known limits |
+| 11 | Two-minute demo video, on hold | Owner decides | [Script by Gemini](proposals/demo-script.md) needs new scenes. It does not block the release |
+
+28 to 30 are about quality. If they are late, version 1 can still ship, with those limits written in the README.
+
+## Left to reach its full potential, after version 1
+
+| # | Task | Why it matters |
+|---|---|---|
+| 37 | Accept an API key as well as a signed-in command line tool | Today a user needs a Codex, Gemini or Claude login on their computer |
+| 38 | Install with one command, page included | Today it takes uv, Node, a clone and several commands |
+| 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
+| 40 | Show progress, and allow cancelling | A page audit takes minutes and shows only a clock |
+| 41 | Keep past reports on the local page | Only the latest one is kept, and a restart loses it |
+| 42 | Follow linked library folders (pnpm) | Their imports are reported as not found |
+| 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
+| 44 | Run on pull requests (GitHub Action, SARIF output) | Teams want findings where they review code |
+| 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
+| 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
+
+## Waiting for the owner
+
+- 28: may it use about half of a Gemini week, or more?
+- 12: when may the code go public?
+- 46: a look at the site on a real phone.
+- 45: is a hosted version wanted, and with what budget?
 
 ## Done
 
@@ -41,8 +79,6 @@ Updated 2026-12-24. Target: version 1 on 31 December.
 | 7 | Rebuild the front end in that style: home, report, "Check another audit", new scores, money logic class | W1-W7 | Claude built, Gemini engraved and criticised | The painted ceiling (7a) is gone. Rules in [DESIGN.md](DESIGN.md) |
 | 23 | Run the two sample audits again with all six agents | W2 | Claude | 203,545 input tokens for both. Every reported bug was read against the contract and holds; one real bug was filed as a note |
 | 24 | Review the whole backend | E4, E10 | Claude and Gemini read it, Claude fixed it | Hostile text can no longer hang it, and two ways to lose a finding are closed. See [STATUS.md](STATUS.md) |
-
-**Postponed by the owner until after version 1:** 10, the exploit writer (E8, V10).
 
 ## Rules
 - Two agents never edit the same files at once. Each Codex job gets its own clone.
