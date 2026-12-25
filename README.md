@@ -177,6 +177,12 @@ CASSANDRA_TIMEOUT=600
 
 A contract is sent to every provider that takes part, and a switch mixes models inside one report.
 
+**Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
+`remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first (`forge install` or `npm install`).
+Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
+40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
+Files outside the project and linked files, as pnpm makes them, are not read.
+
 Web page with the saved reports, plus live audits:
 
 ```
