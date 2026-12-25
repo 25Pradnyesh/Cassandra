@@ -62,7 +62,7 @@ else:
 def test_offline_answer_and_usage(fake_codex):
     answer, usage = llm.complete("reentrancy", Answer)
     assert answer.bug_class == "reentrancy"
-    assert usage == llm.Usage(input_tokens=7, output_tokens=3)
+    assert usage == llm.Usage(input_tokens=7, output_tokens=3, model="gpt-6.2-sol")
 
 
 def test_offline_error_event_on_nonzero_exit(fake_codex):
@@ -107,7 +107,7 @@ def test_structured_answer():
 
 def test_an_odd_log_line_does_not_lose_the_answer(fake_codex):
     answer, usage = llm.complete("odd log", Answer)
-    assert answer.bug_class == "odd log" and usage == llm.Usage()
+    assert answer.bug_class == "odd log" and usage == llm.Usage(model="gpt-6.2-sol")
 
 
 def test_the_next_model_is_used_only_when_a_limit_is_reached(monkeypatch):
@@ -149,6 +149,6 @@ def test_claude_answer_usage_and_limit(monkeypatch):
     monkeypatch.setattr(llm.shutil, "which", lambda name: name)
     monkeypatch.setattr(llm, "_run", fake)
     answer, usage = llm.complete("reentrancy", Answer)
-    assert answer.bug_class == "reentrancy" and usage == llm.Usage(input_tokens=7, output_tokens=3)
+    assert answer.bug_class == "reentrancy" and usage == llm.Usage(input_tokens=7, output_tokens=3, model="claude-test")
     with pytest.raises(RuntimeError, match="session limit"):
         llm.complete("limit", Answer)

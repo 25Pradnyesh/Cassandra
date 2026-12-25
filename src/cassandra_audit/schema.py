@@ -63,3 +63,4 @@ class Report(BaseModel):
     output_tokens: int = 0
     seconds: float = 0.0
     error: str = ""
+    models: list[str] = []  # every model that wrote a part of it

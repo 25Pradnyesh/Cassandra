@@ -37,7 +37,7 @@ def vault(tmp_path, monkeypatch):
     path.write_text(VAULT)
     monkeypatch.setattr(graph, "complete", fake_llm())
 
-    async def slither(path):
+    async def slither(path, root):
         return {"ok": True, "findings": []}
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
@@ -130,7 +130,7 @@ def test_every_worker_dead(vault):
 
 
 def test_slither_and_rag_down(vault, monkeypatch):
-    async def slither(path):
+    async def slither(path, root):
         return {"ok": False, "message": "no solc"}
 
     def search(*args, **kwargs):
@@ -390,7 +390,7 @@ def test_solidity_numbering_and_proof_keep_non_newline_characters(tmp_path, monk
 
 
 def test_ignored_slither_alert_reaches_the_judge_and_notes_are_not_bugs(vault, monkeypatch):
-    async def slither(path):
+    async def slither(path, root):
         alert = {"check": "timestamp", "impact": "Low", "confidence": "Medium", "function": "deposit", "lines": [7]}
         taken = {"check": "reentrancy-eth", "impact": "High", "confidence": "Medium", "function": "withdraw", "lines": [9]}
         return {"ok": True, "findings": [alert, alert, taken, {**alert, "impact": "Informational"}]}
@@ -472,16 +472,16 @@ def test_a_stuck_slither_is_a_gap(vault, monkeypatch):
     monkeypatch.setattr(graph, "stdio_client", lambda server: Stuck())
     monkeypatch.setattr(graph, "SLITHER_TIMEOUT", 0.05)
     with pytest.raises(TimeoutError, match="no answer"):
-        graph.anyio.run(REAL_SLITHER, vault)
+        graph.anyio.run(REAL_SLITHER, vault, vault.parent)
 
 
 def test_alerts_in_two_contracts_stay_apart(monkeypatch):
     source = "contract A {\n function pay() public { x = 1; }\n}\ncontract B {\n function pay() public { x = 1; }\n}"
 
-    async def slither(path):
+    async def slither(path, root):
         return {"ok": True, "findings": [{"check": "unchecked-send", "impact": "Medium", "confidence": "Medium",
                                           "function": "pay", "lines": [n]} for n in (2, 5)]}
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
-    alerts = graph.static_analysis({"path": "x.sol", "source": source, "functions": graph.list_functions(source)})["alerts"]
+    alerts = graph.static_analysis({"path": "x.sol", "root": ".", "source": source, "functions": graph.list_functions(source)})["alerts"]
     assert [(a.contract, a.lines) for a in alerts] == [("A", [2]), ("B", [5])]

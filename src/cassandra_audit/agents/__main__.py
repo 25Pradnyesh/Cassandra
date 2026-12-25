@@ -30,7 +30,8 @@ else:
     kept = [f for f in report.findings if f.status not in ("rejected", "note")]
     notes = sum(f.status == "note" for f in report.findings)
     print(f"{report.target}: {len(kept)} findings, {notes} notes, {len(report.findings) - len(kept) - notes} rejected, "
-          f"{report.seconds:.0f}s, {report.input_tokens}+{report.output_tokens} tokens\n")
+          f"{report.seconds:.0f}s, {report.input_tokens}+{report.output_tokens} tokens, "
+          f"{' then '.join(report.models)}\n")
     for f in kept:
         print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
               f"lines {f.lines}: {f.title}")

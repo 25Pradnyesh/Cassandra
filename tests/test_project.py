@@ -1,0 +1,103 @@
+import pytest
+
+from cassandra_audit import project
+from cassandra_audit.agents import graph
+from cassandra_audit.mcp_server import tools
+
+
+def write(root, files):
+    for name, text in files.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text, encoding="utf-8")
+
+
+def names(found):
+    return [p.relative_to(found.root).as_posix() for p in found.files]
+
+
+FOUNDRY = {
+    "foundry.toml": '[profile.default]\nremappings = ["@oz/=lib/oz/contracts/"]\n',
+    "src/A.sol": 'pragma solidity ^0.8.0;\nimport "./B.sol";\nimport "@oz/Own.sol";\nimport "mate/T.sol";\n'
+                 'contract A is B, Own, T { function f() public onlyOwner { x = 1; } }\n',
+    "src/B.sol": 'pragma solidity ^0.8.0;\nimport "../src/A.sol";\nimport "@oz/Own.sol";\ncontract B { uint x; }\n',
+    "lib/oz/contracts/Own.sol": 'pragma solidity ^0.8.0;\nimport "inner/I.sol";\n'
+                                "contract Own is I { /* secret note */ modifier onlyOwner() { require(tx.origin == address(1)); _; } }\n",
+    "lib/oz/lib/inner/src/I.sol": "pragma solidity ^0.8.0;\ncontract I {}\n",
+    "lib/mate/src/T.sol": "pragma solidity ^0.8.0;\ncontract T {}\n",
+}
+
+
+def test_a_foundry_project_is_followed_and_compiles(tmp_path):
+    write(tmp_path, FOUNDRY)
+    found = project.load(tmp_path / "src/A.sol")
+    assert found.root == tmp_path.resolve() and not found.missing
+    assert names(found) == ["src/A.sol", "src/B.sol", "lib/oz/contracts/Own.sol", "lib/mate/src/T.sol",
+                            "lib/oz/lib/inner/src/I.sol"]
+    result = tools.slither("src/A.sol", workspace=tmp_path)
+    assert result["ok"], result
+    # The library's own tx.origin problem is not reported as if it were in the contract.
+    assert not any(f["check"] == "tx-origin" for f in result["findings"])
+
+
+def test_two_versions_of_one_library_stay_apart(tmp_path):
+    head = "pragma solidity ^0.8.0;\n"
+    write(tmp_path, {"foundry.toml": "", "src/A.sol": head + 'import "one/X.sol"; import "two/Y.sol"; contract A is X, Y {}',
+                     "lib/one/src/X.sol": head + 'import "dep/D.sol"; contract X { uint a = old(); }',
+                     "lib/one/lib/dep/src/D.sol": head + "function old() pure returns (uint) { return 1; }",
+                     "lib/two/src/Y.sol": head + 'import {young} from "dep/D.sol"; contract Y { uint b = young(); }',
+                     "lib/two/lib/dep/src/D.sol": head + "function young() pure returns (uint) { return 2; }"})
+    found = project.load(tmp_path / "src/A.sol")
+    assert len(found.files) == 5 and sum(":dep/D.sol=" in r for r in found.remaps) == 2
+    result = tools.slither("src/A.sol", workspace=tmp_path)
+    assert result["ok"], result
+
+
+@pytest.mark.parametrize("value", ["../../outside/Key.sol", "./notes.txt", "/etc/passwd.sol", "C:/x.sol", "https://a.example/x.sol",
+                                   "gone/X.sol", "", "./linked/Key.sol"])
+def test_only_solidity_files_inside_the_project_are_read(tmp_path, value):
+    root = tmp_path / "root"
+    write(tmp_path, {"outside/Key.sol": "contract Key {}", "root/foundry.toml": "not [valid toml", "root/src/notes.txt": "private",
+                     "root/src/A.sol": f'import "{value}"; contract A {{}}'})
+    try:
+        (root / "src/linked").symlink_to(tmp_path / "outside", target_is_directory=True)
+    except OSError:
+        if "linked" in value:
+            pytest.skip("this system does not allow links")
+    found = project.load(root / "src/A.sol")
+    assert found.missing == [value] and names(found) == ["src/A.sol"]
+
+
+def test_background_puts_the_projects_own_files_first_and_names_what_did_not_fit(tmp_path):
+    write(tmp_path, FOUNDRY)
+    found = project.load(tmp_path / "src/A.sol")
+    text, shown, left_out = project.background(found)
+    assert shown[0] == "src/B.sol" and not left_out and "modifier onlyOwner" in text and "secret note" not in text
+    text, shown, left_out = project.background(found, budget=100)
+    assert shown[0] == "src/B.sol" and "lib/oz/contracts/Own.sol" in left_out
+
+
+def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monkeypatch):
+    write(tmp_path, FOUNDRY)
+    prompts = []
+
+    def complete(prompt, output):
+        prompts.append((output, prompt))
+        bug = graph.RawFinding(function="A.f", lines=[5], bug_class="access_control", severity="high", title="t",
+                               explanation="e", confidence=1)
+        answer = {graph.Plan: {"assignments": []}, graph.WorkerResult: {"findings": [bug], "checks": []},
+                  graph.Judgement: {"verdicts": []}}[output]
+        return output(**answer), graph.Usage(model="m")
+
+    async def slither(path, root):
+        assert path.relative_to(root).as_posix() == "src/A.sol"
+        return {"ok": True, "findings": []}
+
+    monkeypatch.setattr(graph, "complete", complete)
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    monkeypatch.setattr("cassandra_audit.rag.search", lambda *a, **k: [])
+    report = graph.audit(tmp_path / "src/A.sol")
+    assert report.models == ["m"]
+    assert all(("tx.origin" in p) == (o is not graph.Plan) for o, p in prompts) and len(prompts) == 8
+    assert {f for c in report.coverage for f in c.functions} == {"A.f"}
+    row, = [c for c in report.coverage if c.surface == "imported files"]
+    assert not row.checked and row.reason.startswith("read as background, not audited: src/B.sol, ")

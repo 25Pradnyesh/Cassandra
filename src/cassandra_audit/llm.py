@@ -35,6 +35,7 @@ _spent: dict[str, float] = {}  # model -> when to try it again
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
+    model: str = ""
 
 
 def fence_untrusted(label: str, text: str) -> str:
@@ -167,5 +168,6 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
             _spent[model] = time.monotonic() + SKIP_FOR
             print(f"{model} has reached its limit, using {left[i + 1]}", file=sys.stderr)
         else:
+            usage.model = model
             return output.model_validate_json(answer), usage
     raise AssertionError("unreachable")
