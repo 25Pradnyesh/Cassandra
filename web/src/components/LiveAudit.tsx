@@ -1,12 +1,12 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
-import { followJob, isLive, MAX_UPLOAD, startJob, toBundle } from '../lib/load.ts'
+import { followJob, liveProvider, MAX_UPLOAD, startJob, toBundle } from '../lib/load.ts'
 import type { Bundle } from '../lib/types.ts'
 
 const JOB = 'cassandra-audit' // "id filename"; survives a reload or a visit to another page
 
 /** Only shown when the local API says it can run audits. */
 export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void; onReady: () => void }) {
-  const [live, setLive] = useState(false)
+  const [live, setLive] = useState('')
   const [open, setOpen] = useState(false)
   const [filename, setFilename] = useState('Contract.sol')
   const [source, setSource] = useState('')
@@ -21,7 +21,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const [id, target] = job?.split(' ') ?? []
 
   useEffect(() => {
-    void isLive().then((yes) => {
+    void liveProvider().then((yes) => {
       setLive(yes)
       const saved = yes && sessionStorage.getItem(JOB)
       if (saved) {
@@ -97,7 +97,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
           </div>
         ) : (
           <div className="live-fields">
-            <p id="live-notice">Your contract's source is sent to the AI model provider used by your local Codex login.</p>
+            <p id="live-notice">Your contract's source is sent to {live}.</p>
             <label className="field">File name<input type="text" value={filename} required pattern="[A-Za-z0-9_\-]{1,80}\.sol" title="Letters, digits, - or _, ending in .sol" onChange={(e) => setFilename(e.target.value)} /></label>
             <label className="field">Source<textarea value={source} required rows={7} spellCheck={false} autoCapitalize="off" placeholder="Paste Solidity here" onChange={(e) => setSource(e.target.value)} /></label>
             <label className="file"><input type="file" accept=".sol" onChange={(e) => { void choose(e.target.files?.[0]); e.target.value = '' }} /><span>Choose or drop a .sol file</span></label>

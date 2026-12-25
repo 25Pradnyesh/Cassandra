@@ -60,6 +60,11 @@ def test_other_sites_cannot_start_an_audit(client, headers):
     assert server._job == {}
 
 
+def test_page_is_told_who_receives_the_file(client, monkeypatch):
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-x,gpt-x,gpt-y,claude-x")
+    assert client.get("/api/config").json() == {"live": True, "sent_to": ["Google", "OpenAI", "Anthropic"]}
+
+
 def test_rebound_host_is_refused(client):
     assert client.get("/api/config", headers={"host": "evil.example"}).status_code == 400
 

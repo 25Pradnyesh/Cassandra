@@ -113,10 +113,16 @@ type Answer = { live?: unknown; error?: string; id?: string; status?: string; se
 const read = async (res: Response): Promise<Answer> => (await res.json().catch(() => ({}))) as Answer
 export const MAX_UPLOAD = 200_000 // same as MAX_BYTES in server.py
 
-export const isLive = (): Promise<boolean> =>
+/** Who receives an uploaded file, in words, or '' on the public site, which runs no audits. */
+export const liveProvider = (): Promise<string> =>
   fetch('/api/config', { signal: AbortSignal.timeout(2000) })
-    .then(async (res) => res.ok && (await read(res)).live === true)
-    .catch(() => false)
+    .then(async (res) => {
+      const { live, sent_to: to } = await res.json() as { live?: unknown; sent_to?: unknown }
+      if (!res.ok || live !== true || !Array.isArray(to) || !to.length) return ''
+      const [first, ...rest] = to.map(String)
+      return rest.length ? `${first}, or ${rest.join(' or ')} if that plan reaches its limit` : first!
+    })
+    .catch(() => '')
 
 /** Starts a job and returns its id, or throws a sentence for the reader. */
 export async function startJob(url: string, body: object): Promise<string> {

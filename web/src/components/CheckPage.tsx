@@ -1,5 +1,5 @@
 import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
-import { followJob, isLive, loadClaimSample, MAX_UPLOAD, startJob, toClaimResult } from '../lib/load.ts'
+import { followJob, liveProvider, loadClaimSample, MAX_UPLOAD, startJob, toClaimResult } from '../lib/load.ts'
 import { className, shortName, splitLines } from '../lib/matrix.ts'
 import { useLineInView } from '../lib/media.ts'
 import type { ClaimResult, ClaimRow, ClaimSample } from '../lib/types.ts'
@@ -30,14 +30,14 @@ function Copy({ text, label }: { text: string; label: string }) {
 }
 
 export function CheckPage() {
-  const [live, setLive] = useState<boolean | null>(null)
+  const [live, setLive] = useState<string | null>(null)
   const [sample, setSample] = useState<ClaimSample | null>(null)
   const [error, setError] = useState('')
   const [own, setOwn] = useState<Shown | null>(null)
   const heading = useRef<HTMLHeadingElement>(null)
 
   useEffect(() => {
-    void isLive().then(setLive)
+    void liveProvider().then(setLive)
     loadClaimSample().then(setSample, (e: Error) => setError(e.message))
   }, [])
   useEffect(() => {
@@ -58,13 +58,13 @@ export function CheckPage() {
               An AI auditor can say a function is fine without having read it. This compares another tool's report with the contract and
               shows which claims quote a line that is really there.
             </p>
-            {live && <Form onResult={setOwn} />}
+            {live && <Form onResult={setOwn} sentTo={live} />}
           </div>
         </div>
       </header>
       {/* Nothing below may move once it is shown, so wait for the example. */}
       {live === null || !(own || sample || error) ? <main className="report-empty" /> : <main>
-        {live === false && (
+        {live === '' && (
           <section className="wrap check-steps" aria-labelledby="steps-title">
             <h2 id="steps-title">What it does</h2>
             <ol>
@@ -97,12 +97,12 @@ export function CheckPage() {
           <div className="wrap">
             <div>
               <h2 id="run-title">{live ? 'Get a report that can be checked' : 'Check your own files'}</h2>
-              {live === false && (
+              {live === '' && (
                 <p>This public page only shows an example. To check your own files, run it on your computer. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login. Codex reads the report. The code is not public yet, and these commands run inside its folder.</p>
               )}
             </div>
             <div>
-              {live === false && (
+              {live === '' && (
                 <>
                   <h3>With this page</h3>
                   <Copy label="Copy the commands for this page" text={'uv sync --all-extras\ncd web && npm install && npm run build && cd ..\nuv run python -m cassandra_audit.server'} />
@@ -152,7 +152,7 @@ const restore = (): Partial<Saved> => {
   }
 }
 
-function Form({ onResult }: { onResult: (r: Shown) => void }) {
+function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: string }) {
   const [saved] = useState(restore)
   const [report, setReport] = useState(saved.report ?? '')
   const [source, setSource] = useState(saved.source ?? '')
@@ -239,7 +239,7 @@ function Form({ onResult }: { onResult: (r: Shown) => void }) {
         </p>
         <p role="alert" className="report-error">{error}</p>
       </div>
-      <p className="fine">The report is sent to the AI model provider used by your local Codex login. The contract stays on your computer.</p>
+      <p className="fine">The report is sent to {sentTo}. The contract stays on your computer.</p>
     </form>
   )
 }

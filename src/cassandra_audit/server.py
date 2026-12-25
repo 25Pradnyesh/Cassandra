@@ -18,12 +18,14 @@ from starlette.staticfiles import StaticFiles
 
 from cassandra_audit.agents.graph import audit
 from cassandra_audit.claims import check
+from cassandra_audit.llm import cli, models
 from cassandra_audit.solidity import function_spans
 
 HOST, PORT = "127.0.0.1", 8765
 SITE = Path(__file__).resolve().parents[2] / "web" / "dist"
 MAX_BYTES = 200_000
 # Jobs cost model quota, so a page on another site must not be able to start one.
+COMPANY = {"codex": "OpenAI", "agy": "Google", "claude": "Anthropic"}
 ORIGINS = {f"http://{host}:{port}" for host in ("127.0.0.1", "localhost") for port in (PORT, 5173)}
 
 # shortcut: one audit or claim check at a time, only the latest kept in memory; add a store if history is wanted.
@@ -113,7 +115,8 @@ async def status(request: Request) -> JSONResponse:
 
 
 async def config(request: Request) -> JSONResponse:
-    return JSONResponse({"live": True})
+    # In order of use. The page tells the visitor who can receive the file before anything is sent.
+    return JSONResponse({"live": True, "sent_to": list(dict.fromkeys(COMPANY[cli(m)] for m in models()))})
 
 
 async def refused(request: Request, error: Refused) -> JSONResponse:
