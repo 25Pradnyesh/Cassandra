@@ -17,17 +17,17 @@ see what was not checked.
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 28 | Say yes or no: may the import test use about half of a Gemini week, or more? | Claude starts 28 |
 | 49 | Decide: older commits quote up to half of some small contracts that have no clear licence. Blank those quotes in the history (every commit stays, their IDs change), or accept them? | 12. Decide first, because it changes commit IDs again |
 | 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December | 12 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
-| 12 | Say when the code may go public | 12, then 36 |
+| 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
 | 32 | Agree to install Linux inside Windows (WSL, free, takes disk space and a restart), then sign in to one AI tool there. Optional: find someone with a Mac to try one audit | Claude starts 32. Without it the README says which systems were not tried |
 
 ### Claude, can start now
 
 | # | Task | Done when |
 |---|---|---|
+| 28 | **Running.** Measure the version that reads imports. Gemini audits | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
 | 46 | Try the site and the local page with a screen reader | Both pages can be used from start to report. Load time on a phone is measured |
 | 36 | Draft the version 1.0 release notes, with the known limits | The draft is ready to publish after 12 |
 
@@ -35,9 +35,7 @@ see what was not checked.
 
 | # | Task | Waits for | Done when |
 |---|---|---|---|
-| 28 | Measure the version that reads imports. Gemini audits | Owner | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
-| 31 | One careful review of the import code and the server, by Codex | Codex limit, resets around 27 December | Every fault it proves is fixed and has a test |
 | 49 | Blank the quoted contract code in older commits | Owner | No commit holds the quotes, and no commit is lost |
 | 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address. If GitHub refuses: push the same commits to a new repository and keep the old one private |
 | 12 | Make the repository public | Owner, 47, 49 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
@@ -68,6 +66,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 31 | Independent review of the import code and the server | Plan | Codex reviewed, Claude fixed | Ten faults reported, all fixed; the seven in the code have tests. Running the 28 real projects then showed four kinds of project that stopped Slither, also fixed |
 | 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
 | 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes, see 49 |
