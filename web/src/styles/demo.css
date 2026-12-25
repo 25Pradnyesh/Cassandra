@@ -1,4 +1,4 @@
-.demo { padding-block: clamp(48px, 5vw, 72px); }
+.demo { padding-block: var(--section); }
 .demo-head, .bench { display: grid; grid-template-columns: minmax(0, 450px) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 92px); }
 
 /* The searcher kneels on the top edge of the code window. */
