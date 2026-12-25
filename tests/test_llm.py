@@ -108,3 +108,47 @@ def test_structured_answer():
 def test_an_odd_log_line_does_not_lose_the_answer(fake_codex):
     answer, usage = llm.complete("odd log", Answer)
     assert answer.bug_class == "odd log" and usage == llm.Usage()
+
+
+def test_the_next_model_is_used_only_when_a_limit_is_reached(monkeypatch):
+    calls = []
+
+    def provider(error):
+        def call(prompt, schema, model, timeout, tmp):
+            calls.append(model)
+            if error:
+                raise RuntimeError(error)
+            return '{"bug_class": "ok"}', llm.Usage()
+        return call
+
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-x, gpt-x, claude-x")
+    monkeypatch.setattr(llm, "_spent", {})
+    monkeypatch.setattr(llm, "_gemini", provider("agy failed (0): Individual quota reached. Resets in 1h1m22s."))
+    monkeypatch.setattr(llm, "_codex", provider("codex exec failed (1): You've hit your usage limit."))
+    monkeypatch.setattr(llm, "_claude", provider(None))
+    assert llm.complete("x", Answer)[0].bug_class == "ok" and calls == ["gemini-x", "gpt-x", "claude-x"]
+    calls.clear()  # the spent ones are not tried again at once
+    assert llm.complete("x", Answer)[0].bug_class == "ok" and calls == ["claude-x"]
+
+    monkeypatch.setattr(llm, "_spent", {})
+    monkeypatch.setattr(llm, "_gemini", provider("agy failed (1): not signed in"))
+    with pytest.raises(RuntimeError, match="not signed in"):  # another problem must not be hidden
+        llm.complete("x", Answer)
+
+
+def test_claude_answer_usage_and_limit(monkeypatch):
+    def fake(cmd, prompt, timeout, cwd):
+        assert cmd[cmd.index("--tools") + 1] == "" and "--safe-mode" in cmd
+        bad = prompt == "limit"
+        return int(bad), llm.json.dumps({
+            "type": "result", "is_error": bad, "result": "You've hit your session limit" if bad else "",
+            "structured_output": None if bad else {"bug_class": prompt},
+            "usage": {"input_tokens": 2, "cache_read_input_tokens": 5, "output_tokens": 3}}), ""
+
+    monkeypatch.setenv("CASSANDRA_MODEL", "claude-test")
+    monkeypatch.setattr(llm.shutil, "which", lambda name: name)
+    monkeypatch.setattr(llm, "_run", fake)
+    answer, usage = llm.complete("reentrancy", Answer)
+    assert answer.bug_class == "reentrancy" and usage == llm.Usage(input_tokens=7, output_tokens=3)
+    with pytest.raises(RuntimeError, match="session limit"):
+        llm.complete("limit", Answer)

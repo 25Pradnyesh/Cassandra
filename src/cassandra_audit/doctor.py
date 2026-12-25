@@ -1,28 +1,38 @@
 """Check the setup without calling a model: uv run python -m cassandra_audit.doctor"""
 
 import importlib.util
-import os
 import shutil
 import subprocess
 import tempfile
 from pathlib import Path
 
+from cassandra_audit.llm import cli, models
+
 REPO = Path(__file__).resolve().parents[2]
 
 
+SIGN_IN = {"codex": (["login", "status"], "codex login"), "claude": (["auth", "status"], "claude auth login")}
+
+
 def _model() -> tuple[bool, str]:
-    model = os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol")
-    name = "agy" if model.startswith("gemini") else "codex"
+    """Every model named in CASSANDRA_MODEL must be usable, or the switch to it would fail mid-audit."""
+    results = [_one_model(m) for m in models()]
+    return all(ok for ok, _ in results), "; ".join(text for ok, text in results if ok == all(r[0] for r in results))
+
+
+def _one_model(model: str) -> tuple[bool, str]:
+    name = cli(model)
     exe = shutil.which(name)
     if not exe:
         return False, f"{model} needs the {name} CLI: install it and sign in"
-    if name == "agy":
-        return True, f"{model} through agy (sign-in not checked)"
+    if name not in SIGN_IN:
+        return True, f"{model} through {name} (sign-in not checked)"
+    args, fix = SIGN_IN[name]
     try:
-        signed_in = subprocess.run([exe, "login", "status"], capture_output=True, timeout=30).returncode == 0
+        signed_in = subprocess.run([exe, *args], capture_output=True, timeout=30).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         signed_in = False
-    return signed_in, f"{model} through codex" if signed_in else "run `codex login`"
+    return signed_in, f"{model} through {name}" if signed_in else f"run `{fix}`"
 
 
 def _compiler() -> tuple[bool, str]:
@@ -40,7 +50,7 @@ def _slither() -> tuple[bool, str]:
 
 def _past_bugs() -> tuple[bool, str]:
     from cassandra_audit.rag.corpus import CACHE
-    found = any((CACHE / "corpus" / "swc").glob("SWC-*.md"))
+    found = any(CACHE.glob("index-v1-*/chunks.json"))
     return found, "library of past bugs" if found else "run `uv run python scripts/fetch_rag.py`"
 
 

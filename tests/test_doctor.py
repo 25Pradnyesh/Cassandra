@@ -10,6 +10,8 @@ from cassandra_audit import doctor
     ("gpt-6.2-sol", "codex", 1, False, "codex login"),
     ("gpt-6.2-sol", None, 0, False, "needs the codex CLI"),
     ("gemini-4-hydrogen-medium", "agy", 1, True, "through agy"),
+    ("claude-sonnet-5-6", "claude", 1, False, "claude auth login"),
+    ("gemini-4-hydrogen-medium,gpt-6.2-sol", "any", 1, False, "codex login"),
 ])
 def test_model_check(monkeypatch, model, installed, code, ok, text):
     monkeypatch.setenv("CASSANDRA_MODEL", model)

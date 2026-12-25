@@ -1,12 +1,15 @@
-"""Structured LLM calls through the locally logged-in Codex or Antigravity (Gemini) CLI, so no API key is needed."""
+"""Structured LLM calls through a locally logged-in CLI (Codex, Antigravity for Gemini, Claude Code), so no API key is needed."""
 
 import contextlib
 import json
 import os
+import re
 import shutil
 import signal
 import subprocess
+import sys
 import tempfile
+import time
 from pathlib import Path
 from uuid import uuid4
 
@@ -22,6 +25,11 @@ DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "br
 # so prefer Codex for contracts you do not trust until agy can turn tools off.
 DENIED = {"permissions": {"deny": [f"{tool}(*)" for tool in (
     "command", "read_file", "write_file", "read_url", "execute_url", "mcp")]}}
+
+# How the three CLIs word "this plan has no allowance left".
+SPENT = re.compile(r"quota|RESOURCE_EXHAUSTED|\b429\b|limit reached|(usage|session|weekly|hour|rate|your) limit", re.I)
+SKIP_FOR = 900  # seconds before a model that ran out is tried again
+_spent: dict[str, float] = {}  # model -> when to try it again
 
 
 class Usage(BaseModel):
@@ -108,18 +116,56 @@ def _gemini(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
     return json.dumps(result["structured_output"]), usage
 
 
+def _claude(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> tuple[str, Usage]:
+    exe = shutil.which("claude")
+    if not exe:
+        raise RuntimeError("claude CLI not found; install Claude Code and run `claude auth login`")
+    code, out, err = _run([
+        exe, "-p", "--model", model, "--effort", os.getenv("CASSANDRA_EFFORT", "medium"), "--tools", "",
+        "--safe-mode", "--strict-mcp-config", "--disable-slash-commands", "--no-session-persistence",
+        "--output-format", "json", "--json-schema", json.dumps(schema)], prompt, timeout, tmp)
+    result = next((e for e in reversed(_events(out)) if e.get("type") == "result"), {})
+    if code or result.get("is_error") or result.get("structured_output") is None:
+        raise RuntimeError(f"claude failed ({code}): {str(result.get('result') or err or out)[-800:]}")
+    used = result.get("usage") or {}
+    usage = Usage()
+    with contextlib.suppress(ValidationError, TypeError):
+        usage = Usage(output_tokens=used.get("output_tokens", 0), input_tokens=sum(used.get(k) or 0 for k in (
+            "input_tokens", "cache_creation_input_tokens", "cache_read_input_tokens")))
+    return json.dumps(result["structured_output"]), usage
+
+
+def models() -> list[str]:
+    """CASSANDRA_MODEL: one model, or several separated by commas, the next used when a plan's limit is reached."""
+    return [m.strip() for m in os.getenv("CASSANDRA_MODEL", "").split(",") if m.strip()] or ["gpt-6.2-sol"]
+
+
+def cli(model: str) -> str:
+    return "agy" if model.startswith("gemini") else "claude" if model.startswith("claude") else "codex"
+
+
 def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None = None) -> tuple[T, Usage]:
     """Return a validated `output`. Its fields must have no defaults (strict JSON schema)."""
     # Windows looks in the current folder first, which may be the untrusted project being audited.
     os.environ.setdefault("NoDefaultCurrentDirectoryInExePath", "1")
-    model = os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol")
     timeout = timeout or float(os.getenv("CASSANDRA_TIMEOUT", "240"))
     schema = output.model_json_schema()
     for node in [schema, *schema.get("$defs", {}).values()]:
         if node.get("type") == "object":
             node["additionalProperties"] = False
-    # Contract source is untrusted: empty working dir, no tools, no saved session.
-    with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
-        call = _gemini if model.startswith("gemini") else _codex
-        answer, usage = call(prompt, schema, model, timeout, tmp)
-        return output.model_validate_json(answer), usage
+    chain = models()
+    left = [m for m in chain if _spent.get(m, 0) <= time.monotonic()] or chain
+    for i, model in enumerate(left):
+        call = {"agy": _gemini, "claude": _claude, "codex": _codex}[cli(model)]
+        try:
+            # Contract source is untrusted: empty working dir, no tools, no saved session.
+            with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
+                answer, usage = call(prompt, schema, model, timeout, tmp)
+        except RuntimeError as e:
+            if i + 1 == len(left) or not SPENT.search(str(e)):
+                raise
+            _spent[model] = time.monotonic() + SKIP_FOR
+            print(f"{model} has reached its limit, using {left[i + 1]}", file=sys.stderr)
+        else:
+            return output.model_validate_json(answer), usage
+    raise AssertionError("unreachable")
