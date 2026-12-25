@@ -211,7 +211,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
   }
   const choose = async (file: File | undefined, put: (text: string, name: string) => void) => {
     if (!file) return
-    if (file.size > MAX_UPLOAD) return setError('This file is larger than 200 kB.')
+    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
     put(await file.text(), file.name)
     setEmpty({ report: false, source: false })
     setError('')

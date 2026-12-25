@@ -131,4 +131,8 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
 }
 @media (forced-colors: active) {
   .face, .switch-track span { forced-color-adjust: none; }
+  /* The page behind can be black here, so the ink needs its own paper. */
+  .face:not(.bug) { background: var(--paper); }
+  .face.unchecked, .face.unproven { background: var(--hatch), var(--paper); }
+  .switch-track span { background: CanvasText; }
 }

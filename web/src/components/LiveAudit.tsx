@@ -19,6 +19,8 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const done = useRef(onResult)
   done.current = onResult
   const ready = useRef(onReady)
+  const waiting = useRef<HTMLHeadingElement>(null)
+  const sent = useRef(false) // a run picked up after a reload must not take the focus
   const [id, target] = job?.split(' ') ?? []
 
   useEffect(() => {
@@ -59,6 +61,11 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     })
   }, [id])
 
+  // The field that had the focus is gone once the audit runs.
+  useEffect(() => {
+    if (job && sent.current && document.activeElement === document.body) waiting.current?.focus({ preventScroll: true })
+  }, [job])
+
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (job || sending) return
@@ -71,6 +78,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       const started = `${await (file ? startJob('/api/file-audits', { path: file }) : startJob('/api/audits', { filename: name, source }))} ${name}`
       sessionStorage.setItem(JOB, started)
       setSeconds(0)
+      sent.current = true
       setJob(started)
     } catch (e) {
       setError((e as Error).message)
@@ -80,7 +88,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
 
   const choose = async (file: File | undefined) => {
     if (!file) return
-    if (file.size > MAX_UPLOAD) return setError('This file is larger than 200 kB.')
+    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
     setFilename(`${file.name.replace(/\.sol$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80)}.sol`)
     setSource(await file.text())
     setError('')
@@ -93,7 +101,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       <form className="live-form" onSubmit={submit} onDrop={(e) => { if (!job && !sending) void choose(e.dataTransfer.files[0]) }} aria-label="Audit your own contract">
         {job ? (
           <div className="waiting">
-            <h2>Audit running for {target ?? 'your contract'}</h2>
+            <h2 ref={waiting} tabIndex={-1}>Audit running for {target ?? 'your contract'}</h2>
             <p>Small contracts have taken about two minutes. The report opens here when the run ends. There is no step by step progress to show.</p>
             <p className="waiting-time" aria-hidden="true">{seconds} s</p>
           </div>

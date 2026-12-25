@@ -84,6 +84,7 @@ export function Matrix({ data, selected, onSelect, compact = false, caption }: P
                       tabIndex={at === stop ? 0 : -1}
                       onFocus={() => setFocus({ at, picked, data })}
                       className="cell"
+                      aria-pressed={at === picked}
                       aria-label={describe(cell, shortName(cell.fn, data.functions))}
                       onClick={() => onSelect({ surface: cell.surface, fn: cell.fn })}
                     >

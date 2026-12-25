@@ -109,7 +109,11 @@ function Summary({ bundle: { report }, matrix }: { bundle: Bundle; matrix: Data 
   const cells = matrix.rows.flat()
   return (
     <>
-      <button type="button" className="link" onClick={() => document.getElementById('findings-title')?.scrollIntoView()}><b>{plural(kept.length - minor, 'finding')}</b></button>
+      <button type="button" className="link" onClick={() => {
+        const title = document.getElementById('findings-title')
+        title?.scrollIntoView()
+        title?.focus({ preventScroll: true })
+      }}><b>{plural(kept.length - minor, 'finding')}</b></button>
       {minor > 0 && <span>{plural(minor, 'minor finding')}</span>}
       <span><b>{cells.filter((c) => c.state === 'checked').length} of {cells.length}</b> checks have a verified quote</span>
       {report.seconds > 0 && <span>{Math.round(report.seconds)} s</span>}
@@ -197,7 +201,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
       <p className="finding-where">
         <code>{findingFn(f)}</code>
         {f.lines.length > 0 && (source
-          ? <button type="button" className="link" aria-pressed={focus === f} onClick={() => showFinding(f)}>Show {f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</button>
+          ? <button type="button" className="link" onClick={() => showFinding(f)}>Show {f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</button>
           : <span>{f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</span>)}
       </p>
       <p>{isRejected(f) ? f.explanation.split('\nJudge: ')[0] : f.explanation}</p>
@@ -215,7 +219,6 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   ] as const).filter(([, found]) => found.length)
   const detail = cell && (
     <div className="detail" ref={answer}>
-      <p className="visually-hidden" role="status">{picks > 0 && describe(cell, shortName(cell.fn, matrix.functions))}</p>
       <m.div key={`${cell.surface}/${cell.fn}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
         <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
       </m.div>
@@ -237,6 +240,8 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
             <h2 id="coverage-title">What was checked</h2>
             {cell ? (
               <>
+                {/* Not inside the answer: on phones that moves to another row, and a new element is not announced. */}
+                <p className="visually-hidden" role="status">{picks > 0 && describe(cell, shortName(cell.fn, matrix.functions))}</p>
                 <p>{phone ? 'Choose a function, then tap a kind of bug to see its quote, or why there is none.' : 'Pick a cell to see its quote, or why there is none. Arrow keys move between cells.'}</p>
                 {phone ? <FunctionList data={matrix} cell={cell} onSelect={choose}>{detail}</FunctionList> : (
                   <>
@@ -250,7 +255,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
           </section>
 
           <section aria-labelledby="findings-title">
-            <h2 id="findings-title">Findings</h2>
+            <h2 id="findings-title" tabIndex={-1}>Findings</h2>
             {bugs.length ? groups.map(([title, found]) => (
               <div key={title} className="severity">
                 <h3>{title} <span>{found.length}</span></h3>
