@@ -40,7 +40,8 @@ def test_a_foundry_project_is_followed_and_compiles(tmp_path):
 
 
 def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
-    write(tmp_path, {"remappings.txt": "@x/=code/x\n", "code/x/X.sol": "contract X {}", "A.sol": 'import "@x/X.sol"; contract A is X {}'})
+    write(tmp_path, {"remappings.txt": "@x/=code/x\n@/=\n", "code/x/X.sol": "contract X {}", "Y.sol": "contract Y {}",
+                     "A.sol": 'import "@x/X.sol"; import "@/Y.sol"; contract A is X, Y {}'})
     assert not project.load(tmp_path / "A.sol").missing
 
 

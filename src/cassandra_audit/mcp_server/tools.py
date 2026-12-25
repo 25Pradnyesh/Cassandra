@@ -436,9 +436,6 @@ def _detectors(payload: dict, target: str) -> list[dict]:
     return findings
 
 
-SLITHER_LIMIT = 16 * 1024 * 1024  # it wrote 1.6 MB about one real contract
-
-
 def slither(path: str, *, workspace: str | Path) -> dict:
     """Run Slither on a workspace Solidity file and return compact detector results."""
     try:
@@ -458,21 +455,30 @@ def slither(path: str, *, workspace: str | Path) -> dict:
                 return _error("compiler_missing", f"No compiler fits and none could be downloaded. Try `uv run solc-select install VERSION`. Pragmas: {', '.join(dict.fromkeys(specs))}")
             # Relative names, so that solc gives a file one name however it is imported.
             target = source.relative_to(root).as_posix()
+            if target.startswith("-"):
+                raise ValueError("the compiler would read this file name as an option")
             env = _environment(scratch)
             # 0.8.24 knows the instructions of the Cancun upgrade but refuses them unless asked; later ones do not.
             options = ["--evm-version", "cancun"] if solc.name.startswith("solc-0.8.24") else []
-            check = _process.run(solc, [*remaps, target, *options, "--bin"], project, env, limit=SLITHER_LIMIT)
-            if "Stack too deep" in check.get("stderr", ""):  # a large contract; its project sets via_ir
-                options += ["--via-ir", "--optimize"]
-            elif error := re.search(r"^(?:\S+: )?\w*Error: .+(?:\n.+)?", check.get("stderr", ""), re.M):
-                return _error("compile_failed", " ".join(error[0].split())[:500])
-            result = _process.run(exe, [
-                target, "--compile-force-framework", "solc", "--solc", str(solc),
-                *(["--solc-remaps", " ".join(remaps)] if remaps else []),
-                *([f"--solc-args={' '.join(options)}"] if options else []),
-                "--json", "-", "--json-types", "detectors", "--fail-none",
-                "--include-paths", re.escape(target),  # leave the libraries out
-            ], project, env, limit=SLITHER_LIMIT)
+            def run() -> dict:
+                return _process.run(exe, [
+                    target, "--compile-force-framework", "solc", "--solc", str(solc),
+                    *(["--solc-remaps", " ".join(remaps)] if remaps else []),
+                    *([f"--solc-args={' '.join(options)}"] if options else []),
+                    "--json", "-", "--json-types", "detectors", "--fail-none",
+                    "--include-paths", re.escape(target),  # leave the libraries out
+                ], project, env, limit=16 * 1024 * 1024)  # it wrote 1.6 MB about one real contract
+
+            result = run()
+            if result.get("returncode") and not result["stdout"]:  # Slither does not say why, the compiler does
+                check = _process.run(solc, [*remaps, target, *options, "--allow-paths", ".", "--bin"], project, env)
+                error = re.search(r"^(?:.+:\d+:\d+: )?\w*Error: .+(?:\n.+)?", check.get("stderr", ""), re.M)
+                reason = " ".join(error[0].split())[:500] if check.get("returncode") and error else ""
+                if "Error: Stack too deep" in reason and "--via-ir" in _process.run(solc, ["--help"], project, env).get("stdout", ""):
+                    options += ["--via-ir", "--optimize"]  # a large contract; its project sets via_ir
+                    result = run()
+                elif reason:
+                    return _error("compile_failed", reason)
             if "returncode" not in result:
                 return result
             try:

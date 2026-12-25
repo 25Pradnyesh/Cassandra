@@ -262,6 +262,24 @@ def test_a_compile_error_is_named(tmp_path):
     assert result["error"] == "compile_failed" and "missing" not in result.get("stdout", "") and "A.sol:2" in result["message"], result
 
 
+def test_slither_decides_whether_a_contract_compiles(tmp_path, monkeypatch):
+    """The compiler is only asked for a reason after Slither failed, so a wrong answer cannot lose results."""
+    (tmp_path / "A.sol").write_text("pragma solidity ^0.8.0;\ncontract A {}\n")
+    ran, real = [], _process.run
+    monkeypatch.setattr(_process, "run", lambda exe, *a, **k: ran.append(exe.stem) or real(exe, *a, **k))
+    assert tools.slither("A.sol", workspace=tmp_path)["ok"] and ran == ["slither"]
+
+
+def test_a_warning_is_not_taken_for_a_compile_error(tmp_path):
+    (tmp_path / "A.sol").write_text("pragma solidity ^0.8.0;\ncontract A { function f() public {\nuint u; // Error: Stack too deep\n} }\n")
+    assert tools.slither("A.sol", workspace=tmp_path)["ok"]
+
+
+def test_a_file_name_cannot_be_a_compiler_option(tmp_path):
+    (tmp_path / "--evm-version=cancun.sol").write_text("pragma solidity ^0.8.0; contract A {}")
+    assert "as an option" in tools.slither("--evm-version=cancun.sol", workspace=tmp_path)["message"]
+
+
 def test_a_finding_that_starts_in_an_imported_file_is_kept():
     def element(kind, name, file, line):
         return {"type": kind, "name": name, "source_mapping": {"filename_relative": file, "lines": [line]}}
