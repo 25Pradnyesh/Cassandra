@@ -246,30 +246,34 @@ functions as unproven, since no agent has to quote it.
 Slither's `locked-ether` and `divide-before-multiply` count as `accounting`. That was decided before this run.
 Both sides are written by AI models and each bug is planted, so this is easier than real code.
 
-## Real audited contracts (half done)
+## Real audited contracts
 
-`uv run --with pyyaml python scripts/fetch_real.py`, then `uv run python -m cassandra_audit.evals.real --versions buggy`.
+`uv run --with pyyaml python scripts/fetch_real.py`, then `uv run python -m cassandra_audit.evals.real`.
 28 files from 16 real audits in EVMbench, with 35 high-severity bugs that human auditors confirmed. The rule was fixed
 before any run: every bug whose official fix changes exactly one Solidity file. Each file is audited alone, without the
-rest of its project. Model: `gemini-4-hydrogen-medium`, one finished run per file, 24 and 25 December.
+rest of its project, before and after the fix. Model: `gemini-4-hydrogen-medium`, one finished run per file, 24 and 25 December.
 
-| | Found |
-|---|---|
-| All bugs, a failed audit counts as a miss | **22 of 35** (63%, 95% CI 0.46-0.77) |
-| Only the 26 files whose audit finished | 22 of 32 (69%, 0.51-0.82) |
+| | Before the fix: found | After the fix: still reported |
+|---|---|---|
+| All bugs, a failed audit counts as not found | **22 of 35** (63%, 95% CI 0.46-0.77) | |
+| Only files whose audit finished (26 of 28 each) | 22 of 32 (69%, 0.51-0.82) | **0 of 32** (0.00-0.11) |
+| Findings called bugs, all files | 98 | 78 |
 
-- **This is only half the test.** The fixed versions have not been scored, so we do not know how often Cassandra still
-  reports a bug after it is fixed. Do not quote the 22 without saying so.
-- The 26 finished audits called 98 findings bugs. The 22 confirmed bugs are among them. The others were not
-  checked: they may be real, minor or wrong.
-- These audits are public, so the model may have seen the answers.
-- A model matched findings to bugs. Claude then read all 22 matches and the reports of all 10 misses, and changed none.
-- Two audits failed (`Ln` and `Float128`, three bugs): the model tried to run tools, so its answers were thrown away.
-- One miss, `Curves` H-02, is described by the auditors as a flaw in another file, which this audit did not see. It stays a miss.
+- Of the 22 bugs found, 21 also have a finished audit of the fixed file, and none was reported again. So the findings
+  follow the code. That matters because these audits are public and the model may have seen the answers.
+- **The other findings were not checked.** Fixed files still got 78 findings called bugs, 3 per audit. They may be real,
+  minor or wrong, so this test does not say how noisy Cassandra is.
+- A model matched findings to bugs. Claude then read all 22 matches, the reports of all 10 misses and the findings on the
+  fixed files, and changed none.
+- Four audits failed: `Ln` and `Float128` before the fix, `Ln` and `PanopticVaultAccountant` after it, the last one three times.
+  The model tried to use tools, so its answers were thrown away. Attempts that our settings had blocked no longer cost the answer.
+- Slither ran on only 1 of the 28 files, because the others import code that was not there. The agents did not see that code either.
+  Following imports was added after this test, so these numbers do not measure it.
+- One miss, `Curves` H-02, is described by the auditors as a flaw in another file. It stays a miss.
 - In two of the misses (`YieldAccount`, `ValidateLogic`) Cassandra reported nothing at all.
-- Audits that hit the plan's usage limit were run again. Finished ones were never repeated.
+- Audits that failed, mostly at the plan's usage limit, were run again. Finished ones were never repeated.
 
-The raw file stays out of git until the fixed half is done.
+`results/cassandra-real-gemini.json` holds every report, without the quoted lines of the audited code.
 
 ## Judge order
 
