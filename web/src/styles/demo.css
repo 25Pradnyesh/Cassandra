@@ -1,19 +1,19 @@
-.demo { padding-block: clamp(64px, 8vw, 120px); }
-.demo-head, .bench { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); column-gap: clamp(56px, 7vw, 104px); }
+.demo { padding-block: clamp(48px, 5vw, 72px); }
+.demo-head, .bench { display: grid; grid-template-columns: minmax(0, 450px) minmax(0, 1fr); column-gap: clamp(48px, 6vw, 92px); }
 
 /* The searcher kneels on the top edge of the code window. */
-.demo-head { grid-template-columns: minmax(0, 500px) minmax(0, 1fr) minmax(0, 1.25fr); align-items: end; }
-.demo-head h2 { margin-left: -0.03em; padding-bottom: 0.3em; font-size: clamp(72px, 9.2vw, 134px); line-height: 0.84; }
-.demo-head p { padding-bottom: 36px; }
-.demo-head img { display: block; justify-self: end; width: calc(100% + 40px); max-width: 420px; }
+.demo-head { grid-template-columns: minmax(0, 450px) minmax(0, 1fr) minmax(0, 1.25fr); align-items: end; }
+.demo-head h2 { margin-left: -0.03em; padding-bottom: 0.3em; font-size: clamp(64px, 8.3vw, 120px); line-height: 0.84; }
+.demo-head p { padding-bottom: 28px; font-size: 16px; }
+.demo-head img { display: block; justify-self: end; width: calc(100% + 40px); max-width: 378px; }
 
 .bench { position: relative; grid-template-rows: auto 1fr; }
 .bench-code { grid-area: 1 / 2 / 3 / 3; }
-.bench-code .code { height: 100%; min-height: 692px; }
-.sheet-claim { min-height: 318px; padding-block: 22px 24px; border-top: 4px double var(--blue); }
-.sheet-matrix { min-height: 564px; padding-top: 16px; border-top: 1px solid var(--blue); }
-.bench-note { margin-top: 28px; max-width: 62ch; font-size: 15px; color: var(--ink-soft); }
-.bench-note + .button { margin-top: 24px; }
+.bench-code .code { height: 100%; min-height: 622px; }
+.sheet-claim { min-height: 286px; padding-block: 20px 20px; border-top: 4px double var(--blue); }
+.sheet-matrix { min-height: 508px; padding-top: 14px; border-top: 1px solid var(--blue); }
+.bench-note { margin-top: 20px; max-width: 62ch; font-size: 15px; color: var(--ink-soft); }
+.bench-note + .button { margin-top: 16px; }
 .thread { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
 .thread path { fill: none; stroke: var(--blue); stroke-width: 2; stroke-dasharray: 1; stroke-dashoffset: 1; opacity: 0; }
 .thread rect { fill: var(--blue); opacity: 0; }
@@ -87,8 +87,8 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
 .matrix [aria-selected='true'] .cell { z-index: 1; outline: 2px solid var(--blue); outline-offset: 2px; background: var(--paper); }
 .matrix .cell:focus-visible { z-index: 1; outline: 3px solid var(--ink); outline-offset: 1px; }
 .compact { font-size: 12.5px; }
-.compact thead :is(th, td) { height: 102px; }
-.compact .cell { min-width: 24px; height: 27px; }
+.compact thead :is(th, td) { height: 96px; }
+.compact .cell { min-width: 24px; height: 24px; }
 .compact .face { font-size: 12px; }
 .compact .face.bug { font-size: 20px; }
 .legend { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 14px; }
@@ -99,7 +99,7 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
 .sheet .legend .face { width: 28px; }
 
 @media (max-width: 1240px) {
-  .demo-head { grid-template-columns: minmax(0, 1fr) minmax(0, 340px); }
+  .demo-head { grid-template-columns: minmax(0, 1fr) minmax(0, 306px); }
   .demo-head p { grid-row: 2; max-width: 56ch; }
   .demo-head h2 { padding-bottom: 0.2em; }
   .demo-head img { grid-area: 1 / 2 / 3 / 3; width: 100%; }
@@ -108,11 +108,12 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
   .bench { grid-template: auto / minmax(0, 1fr); }
   .bench-code { grid-area: auto; margin-block: 20px 28px; }
   .bench-code .code { height: 270px; min-height: 0; }
+  .compact .cell { height: 27px; }
   .sheet-claim { min-height: 216px; padding: 22px 22px 0 0; scroll-margin-top: 8px; }
 }
 @media (max-width: 700px) {
   .demo-head { display: block; }
-  .demo-head h2 { font-size: 21vw; }
+  .demo-head h2 { font-size: 19vw; }
   .demo-head p { padding-bottom: 28px; }
   .demo-head img { display: none; }
   .sheet-matrix { min-height: 596px; }

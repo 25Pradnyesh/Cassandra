@@ -53,7 +53,7 @@ export function Demo() {
   const line = now && cell ? focusLine(now.matrix, cell) : 1
   const checked = cell?.state === 'checked'
 
-  const rows = stacked ? 9 : 33
+  const rows = stacked ? 9 : 30
   const total = useMemo(() => (now ? splitLines(now.bundle.source).length : 0), [now])
   const from = Math.max(1, Math.min(line - Math.floor(rows / 2), total - rows + 1))
 
