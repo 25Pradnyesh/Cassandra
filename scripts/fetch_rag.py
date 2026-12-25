@@ -1,4 +1,4 @@
-"""Download the pinned RAG source documents into the ignored cache."""
+"""Download the pinned RAG source documents and build the search index in the ignored cache."""
 
 import re
 from concurrent.futures import ThreadPoolExecutor
@@ -42,6 +42,11 @@ def main() -> None:
     with ThreadPoolExecutor(max_workers=4) as executor:
         list(executor.map(lambda name: download(f"{base}/{name}", corpus / name), REPORTS.values()))
     print(f"Cached {len(entries)} SWC Markdown entries and {len(REPORTS)} audit PDFs in {corpus}")
+    # Otherwise the first audit downloads the embedding model and spends minutes on this, without a word.
+    print("Building the search index, a few minutes the first time...", flush=True)
+    from cassandra_audit.rag import search
+    search("reentrancy", rerank=False)
+    print("Search index ready")
 
 
 if __name__ == "__main__":
