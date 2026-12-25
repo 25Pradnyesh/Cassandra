@@ -1,26 +1,26 @@
 /* Check another audit */
-.check-head .page-art { top: 0; width: clamp(240px, 27vw, 420px); }
+.check-head .page-art { top: 0; width: clamp(220px, 23vw, 350px); }
 @media (min-width: 761px) {
-  .page-head.check-head > :is(h1, .lead) { max-width: calc(100% - clamp(240px, 27vw, 420px) - 24px); }
+  .page-head.check-head > :is(h1, .lead) { max-width: calc(100% - clamp(220px, 23vw, 350px) - 24px); }
 }
-.check-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 40px; padding-top: 24px; border-top: 3px double var(--blue); }
+.check-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 28px; padding-top: 20px; border-top: 3px double var(--blue); }
 .check-form .live-go, .check-form .fine { grid-column: 1 / -1; margin-top: 0; }
-.check-steps { padding-top: clamp(48px, 6vw, 88px); }
+.check-steps { padding-top: var(--section); }
 .check-steps ol { border-block: 3px double var(--blue); counter-reset: step; }
-.check-steps li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; padding-block: 18px; counter-increment: step; }
+.check-steps li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; padding-block: 12px; counter-increment: step; }
 .check-steps li + li { border-top: 1px solid var(--edge); }
 .check-steps li::before { content: counter(step); font: 400 44px/1 var(--serif); color: var(--blue); }
 @media (min-width: 801px) { .check-steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 64px; } }
 .field-error:not(:empty) { margin-block: 6px 10px; font-size: 15px; font-weight: 600; }
 .field textarea[aria-invalid='true'] { outline: 2px solid var(--ink); }
 
-.check-intro { padding-top: clamp(48px, 6vw, 88px); }
+.check-intro { padding-top: var(--section); }
 .check-intro h2 { scroll-margin-top: 24px; }
-.check-source { max-width: 86ch; margin-top: 20px; }
+.check-source { max-width: 86ch; margin-top: 14px; }
 .check-source summary { padding-block: 4px; font-weight: 600; cursor: pointer; }
 .check-source > p { margin-top: 10px; }
 .check-source pre { max-height: 340px; margin-top: 16px; padding: 14px 16px; border: 1px solid var(--blue); font-size: 13.5px; line-height: 1.6; white-space: pre-wrap; overflow: auto; overflow-wrap: anywhere; }
-.check-sum { margin-top: 28px; }
+.check-sum { margin-top: 16px; }
 .check-sum > p:first-child { font-size: 20px; }
 .check-sum p + p { margin-top: 6px; }
 
@@ -34,12 +34,11 @@
 .said pre { margin-top: 12px; padding: 4px 0 4px 16px; border-left: 3px double var(--blue); font-size: 13.5px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
 .misfit { padding-block: 18px; border-top: 1px solid var(--blue); overflow-wrap: anywhere; }
 
-.check-run { padding-bottom: clamp(72px, 9vw, 136px); }
+.check-run { padding-bottom: var(--section); }
 .check-run > .wrap { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); gap: 24px 64px; }
 .check-run > .wrap > div { padding-top: 28px; border-top: 3px double var(--blue); }
-.check-run h2 { font-size: clamp(38px, 4.4vw, 68px); }
-.check-run h2 + p { margin-top: 20px; }
-.check-run * + h3 { margin-top: 36px; }
+.check-run h2 + p { margin-top: 14px; }
+.check-run * + h3 { margin-top: 24px; }
 .check-run h3 + p { margin-top: 8px; }
 .copy { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; margin-block: 12px; padding: 12px 16px; border: 1px solid var(--blue); }
 .copy code { min-width: 0; font-size: 14px; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
