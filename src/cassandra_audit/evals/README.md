@@ -259,10 +259,15 @@ rest of its project, before and after the fix. Model: `gemini-4-hydrogen-medium`
 | Only files whose audit finished (26 of 28 each) | 22 of 32 (69%, 0.51-0.82) | **0 of 32** (0.00-0.11) |
 | Findings called bugs, all files | 98 | 78 |
 
+**The fixed files gave hints, found on 25 December after the run.** 27 of the 28 fixed files carry a benchmark marker in a
+comment, and no buggy file does. Two of them, `TempoStreamChannel` and `StablecoinDEX`, also say "PATCHED VERSION" and list what was
+fixed. The model saw these comments. Without those two files the result is 0 of 29 (0.00-0.12). In the other files the marker may still
+have made it more careful or less, so read the right column as weak evidence. The column on the left is not affected.
+`fetch_real.py` now empties these comments.
+
 - Of the 22 bugs found, 21 also have a finished audit of the fixed file, and none was reported again. So the findings
   follow the code. That matters because these audits are public and the model may have seen the answers.
-- **The other findings were not checked.** Fixed files still got 78 findings called bugs, 3 per audit. They may be real,
-  minor or wrong, so this test does not say how noisy Cassandra is.
+- **Other findings.** Fixed files still got 78 findings called bugs, 3 per audit. See the next section for a sample of 20.
 - A model matched findings to bugs. Claude then read all 22 matches, the reports of all 10 misses and the findings on the
   fixed files, and changed none.
 - Four audits failed: `Ln` and `Float128` before the fix, `Ln` and `PanopticVaultAccountant` after it, the last one three times.
@@ -274,6 +279,38 @@ rest of its project, before and after the fix. Model: `gemini-4-hydrogen-medium`
 - Audits that failed, mostly at the plan's usage limit, were run again. Finished ones were never repeated.
 
 `results/cassandra-real-gemini.json` holds every report, without the quoted lines of the audited code.
+
+### How many of the other findings are right
+
+20 of the 78, drawn at random (seed 29) before any was read. Claude read each against the code, and looked up callers in other
+files where the answer depended on them. There was no second reader.
+
+| Verdict | Findings | Meaning |
+|---|---|---|
+| Real | **6 of 20** (30%, 95% CI 0.15-0.52) | The flaw and the harm hold. Human auditors confirmed the flaw behind two of them as high |
+| Minor | 9 of 20 (0.26-0.66) | The code does that, but it needs a trusted owner, an extreme number or an unusual setup, or it does little harm |
+| Wrong | 3 of 20 (0.05-0.36) | Cannot happen. Two are prevented by code in another file, one needs code that does not exist |
+| Cannot tell | 2 of 20 (0.03-0.30) | Depends on how the contract is deployed |
+
+So on this sample about one finding in three matters. The severity is no reliable guide: of the 7 marked high, 3 were real.
+Every verdict with its reason: `results/real-findings-read.json`.
+
+### Why 10 bugs were missed
+
+None was found and then thrown out by the judge. In 9 of the 10 the agents had proven, with real quotes, that they read the function
+with the bug: **"checked" does not mean the bug would have been seen.** In the tenth the flaw is a function that is missing.
+
+| Cause | Bugs |
+|---|---|
+| The harm is only visible in another file (3) | `YieldAccount` H-06, `ValidateLogic` H-02, `Curves` H-02 |
+| Everything needed is in the file, but no agent saw it (5) | `Liquidate` H-03 (wrong cap), `IsolateLogic` H-07 (nobody checks who the caller is), `VaultLogic` H-03 (a field is not cleared), `Cred` H-03 (an entry is set to 0, not removed), `PhiFactory` H-01 (the chain id is read and ignored) |
+| Close, but not the same bug (2) | `Vault` H-02 (the same unsafe cast was reported in `_transfer`, not in `_burn`), `PanopticVaultAccountant` H-02 (right line, opposite harm) |
+
+- Reading imports can help with `Curves` H-02 only. The other two need the files that *use* the contract, so they need a
+  whole-project audit.
+- `PhiFactory` H-01 was found in one later run with imports. One run does not show that imports were the reason.
+- Two ideas for the prompt: when a flaw is found, look for the same pattern in sibling functions; and ask what each function
+  *fails* to check or clear. Neither is in the prompt: these ten bugs suggested them, so they must be tested on others first.
 
 ## Judge order
 

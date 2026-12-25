@@ -1,0 +1,152 @@
+{
+ "sample": "20 of the 78 findings called bugs on the fixed files, random.Random(29).sample over reports in name order",
+ "read_by": "Claude, against the code; no second reader",
+ "counts": {
+  "real": 6,
+  "minor": 9,
+  "wrong": 3,
+  "cannot tell": 2
+ },
+ "rows": [
+  {
+   "report": "2023-07-pooltogether/Vault/fixed",
+   "finding": 9,
+   "title": "Burning shares while undercollateralized permanently caps exchange rate and locks recovered/yield assets",
+   "verdict": "real",
+   "why": "After a loss, any withdrawal stores the lower rate, and the cap built from it never lets the rate recover."
+  },
+  {
+   "report": "2023-07-pooltogether/Vault/fixed",
+   "finding": 11,
+   "title": "Rounding mismatch in liquidate allows accruing and minting unbacked yield fee shares",
+   "verdict": "minor",
+   "why": "The rounding is as described, but it only matters if the owner sets a fee of almost 100%."
+  },
+  {
+   "report": "2023-07-pooltogether/Vault/fixed",
+   "finding": 12,
+   "title": "Zero withdrawable assets with non-zero supply falsely reports 1:1 exchange rate",
+   "verdict": "minor",
+   "why": "The rate is 1:1 when nothing can be withdrawn, but that needs the yield vault to lose everything or be paused."
+  },
+  {
+   "report": "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed",
+   "finding": 3,
+   "title": "Reentrancy via ERC20.transfer/_mint hooks in transfer before state updates",
+   "verdict": "wrong",
+   "why": "Needs a subclass that calls out during a token transfer. No such subclass is shown."
+  },
+  {
+   "report": "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed",
+   "finding": 5,
+   "title": "Division by zero and share price inflation in updateTotalRebasingShares",
+   "verdict": "minor",
+   "why": "The division by zero needs about 10^12 whole tokens next to a holder with one unit."
+  },
+  {
+   "report": "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed",
+   "finding": 7,
+   "title": "Arithmetic underflow on 0-value or dust transferFrom to a rebasing address",
+   "verdict": "minor",
+   "why": "Only a transfer of zero reverts, and only for the sender. The claim about dust amounts is wrong."
+  },
+  {
+   "report": "2024-01-curves/Curves/fixed",
+   "finding": 1,
+   "title": "Push-Payment Revert Griefing by Subject or Referral Recipient",
+   "verdict": "real",
+   "why": "A creator can block all sales of their token. The human auditors confirmed it (H-03, high); its fix is not a single-file fix, so it was not one of our 35 bugs."
+  },
+  {
+   "report": "2024-01-curves/Curves/fixed",
+   "finding": 12,
+   "title": "Excess msg.value is not refunded and remains permanently locked in the contract",
+   "verdict": "real",
+   "why": "Money sent above the price stays in the contract, and no function returns it."
+  },
+  {
+   "report": "2024-01-curves/FeeSplitter/fixed",
+   "finding": 1,
+   "title": "Unbounded duplicate pushes to userTokens in onBalanceChange",
+   "verdict": "minor",
+   "why": "Duplicates are stored, but only a read-only function loops over them."
+  },
+  {
+   "report": "2024-07-basin/WellUpgradeable/fixed",
+   "finding": 0,
+   "title": "Unprotected reinitializer(2) in WellUpgradeable.init allows arbitrary ownership takeover",
+   "verdict": "cannot tell",
+   "why": "Depends on a proxy being set up in an unusual way. The deployment code is not in the file."
+  },
+  {
+   "report": "2024-07-benddao/IsolateLogic/fixed",
+   "finding": 1,
+   "title": "CEI violation in executeIsolateLiquidate allows draining remainBidAmounts via reentrancy",
+   "verdict": "wrong",
+   "why": "The public function that calls this one is protected against reentrancy, in another file."
+  },
+  {
+   "report": "2024-07-benddao/YieldAccount/fixed",
+   "finding": 0,
+   "title": "Unprotected initialize() can be front-run to hijack YieldAccount ownership",
+   "verdict": "wrong",
+   "why": "The registry creates and initializes the account in one transaction, in another file."
+  },
+  {
+   "report": "2024-08-phi/Cred/fixed",
+   "finding": 8,
+   "title": "Front-running / Griefing via lastTradeTimestamp Reset in batchBuyShareCred",
+   "verdict": "real",
+   "why": "Anyone can buy one share for a victim and so restart the victim's lock time before each sale."
+  },
+  {
+   "report": "2024-08-phi/PhiFactory/fixed",
+   "finding": 1,
+   "title": "Art creator can front-run active claims via updateArtSettings to extract excess ETH or alter token properties",
+   "verdict": "real",
+   "why": "The artist can change fee and transfer rules after a sale. The human auditors confirmed this freedom as a flaw (H-07, high)."
+  },
+  {
+   "report": "2025-01-liquid-ron/LiquidRon/fixed",
+   "finding": 1,
+   "title": "Front-running operator fee reduction via deposit and redeem sandwich",
+   "verdict": "minor",
+   "why": "Needs the owner to lower the fee while rewards are pending. The gain is a slice of that fee."
+  },
+  {
+   "report": "2025-04-forte/Float128/fixed",
+   "finding": 1,
+   "title": "Exponent underflow wraparound in Float128.sub",
+   "verdict": "minor",
+   "why": "The wraparound is real, recomputed by hand, but only for numbers around 10^-8160."
+  },
+  {
+   "report": "2025-04-forte/Float128/fixed",
+   "finding": 8,
+   "title": "Silent 14-bit exponent wraparound in Float128.toPackedFloat",
+   "verdict": "minor",
+   "why": "The wraparound is real, recomputed by hand, but only at the edge of the exponent range."
+  },
+  {
+   "report": "2025-05-blackhole/GaugeFactoryCL/fixed",
+   "finding": 0,
+   "title": "Unprotected initialize() can be front-run to hijack contract ownership and permissionsRegistry",
+   "verdict": "cannot tell",
+   "why": "Depends on whether deployment and initialization happen in one transaction. We did not find that script."
+  },
+  {
+   "report": "2026-01-tempo-feeamm/FeeAMM/fixed",
+   "finding": 0,
+   "title": "Reentrancy in FeeAMM.executeFeeSwap allows reserve underflow and validatorToken drain",
+   "verdict": "real",
+   "why": "The token is called before the reserves change, the compiler version does not stop underflow, and anyone can open a pool with their own token."
+  },
+  {
+   "report": "2026-01-tempo-mpp-streams/TempoStreamChannel/fixed",
+   "finding": 0,
+   "title": "Missing domain separation in closeHash allows cross-chain/cross-deployment replay of payerSignature",
+   "verdict": "minor",
+   "why": "The signature lacks chain and contract, but a replay needs the same channel id on both, and it only closes the channel at an amount the payer signed."
+  }
+ ]
+}
