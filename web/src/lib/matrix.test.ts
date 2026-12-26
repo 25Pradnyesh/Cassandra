@@ -33,6 +33,26 @@ test('checked, claimed and failed rows become cells in file order', () => {
   assert.equal(m.rows[1]![0]!.reason, 'agent failed')
 })
 
+test('functions are ordered by first appearance, with $ names, constructor, and missing ones last', () => {
+  const src = [
+    'contract A {',
+    '  constructor() {',
+    '    x = 1;',
+    '  }',
+    '  function pay$() external {',
+    '    y = 2;',
+    '  }',
+    '  modifier onlyOwner() {',
+    '    _;',
+    '  }',
+    '}',
+  ].join('\n')
+  const m = buildMatrix(report([
+    cov({ functions: ['A.missing', 'A.onlyOwner', 'A.pay$', 'A.constructor'] }),
+  ]), src)
+  assert.deepEqual(m.functions, ['A.constructor', 'A.pay$', 'A.onlyOwner', 'A.missing'])
+})
+
 test('quoteMatches agrees with the shared quote fixtures', () => {
   for (const { line, quote, matches } of quoteCases) {
     assert.equal(

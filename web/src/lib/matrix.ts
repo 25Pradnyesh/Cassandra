@@ -69,14 +69,19 @@ export function buildMatrix(report: Report, source: string): Matrix {
   )
   const seen = [...new Set([...byClass.flatMap((c) => c.functions), ...live.map(findingFn)])]
   // Coverage rows group functions by state, so their order differs per run. File order is stable.
-  const at = (fn: string) => {
-    const name = fn.slice(fn.lastIndexOf('.') + 1).replace(/[^\w$]/g, '')
-    const i = lines?.findIndex((l) =>
-      new RegExp(`\\b(function|modifier)\\s+${name.replace(/\$/g, '\\$')}\\b|^\\s*${name.replace(/\$/g, '\\$')}\\s*\\(`).test(l),
-    )
-    return i === undefined || i < 0 ? Infinity : i
+  const firstLine = new Map<string, number>()
+  if (lines) {
+    const decl = /\b(?:function|modifier)\s+([\w$]+)|^\s*([\w$]+)\s*\(/g
+    lines.forEach((l, i) => {
+      for (const m of l.matchAll(decl)) {
+        const name = m[1] ?? m[2]!
+        if (!firstLine.has(name)) firstLine.set(name, i)
+      }
+    })
   }
-  const position = new Map(seen.map((fn) => [fn, at(fn)]))
+  const position = new Map(
+    seen.map((fn) => [fn, firstLine.get(fn.slice(fn.lastIndexOf('.') + 1).replace(/[^\w$]/g, '')) ?? Infinity]),
+  )
   const functions = seen.sort((a, b) => {
     const [x, y] = [position.get(a)!, position.get(b)!]
     return x === y ? 0 : x - y
