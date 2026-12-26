@@ -252,12 +252,12 @@ def show(result: Result) -> str:
     return "\n".join(out)
 
 
-def main() -> None:
-    p = argparse.ArgumentParser(prog="python -m cassandra_audit.claims")
+def main(argv: list[str] | None = None, *, prog: str = "python -m cassandra_audit.claims") -> None:
+    p = argparse.ArgumentParser(prog=prog)
     p.add_argument("report", type=Path, help="the other tool's audit, any text format")
     p.add_argument("contract", type=Path, help="the Solidity file it audited")
     p.add_argument("--json", action="store_true")
-    args = p.parse_args()
+    args = p.parse_args(argv)
     report, source = (f.read_text(encoding="utf-8-sig") for f in (args.report, args.contract))
     if not any(function_spans(source)):
         p.error(f"no functions found in {args.contract}")

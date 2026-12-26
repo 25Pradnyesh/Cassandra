@@ -53,15 +53,19 @@ def cross_encoder(cache: Path):
                         model_kwargs={"use_safetensors": True})
 
 
+def index_path(cache: Path) -> Path:
+    signature = hashlib.sha256(Path(corpus.__file__).read_bytes())
+    signature.update(f"\0{EMBEDDER}\0{EMBEDDER_REV}".encode())
+    return cache / f"index-v1-{signature.hexdigest()[:12]}"
+
+
 class Index:
     def __init__(self, cache: Path = CACHE):
         import portalocker
         from rank_bm25 import BM25Okapi
 
         self.cache = cache
-        signature = hashlib.sha256(Path(corpus.__file__).read_bytes())
-        signature.update(f"\0{EMBEDDER}\0{EMBEDDER_REV}".encode())
-        self.path = cache / f"index-v1-{signature.hexdigest()[:12]}"
+        self.path = index_path(cache)
         self.path.mkdir(parents=True, exist_ok=True)
         self.model = embedder(cache)
         self.reranker = None

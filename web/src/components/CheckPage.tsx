@@ -105,10 +105,10 @@ export function CheckPage() {
               {live === '' && (
                 <>
                   <h3>With this page</h3>
-                  <Copy label="Copy the commands for this page" text={'uv sync --all-extras\ncd web && npm install && npm run build && cd ..\nuv run python -m cassandra_audit.server'} />
+                  <Copy label="Copy the commands for this page" text={'uv run cassandra setup\nuv run cassandra serve'} />
                   <p>Then open <code>http://127.0.0.1:8765/#/check</code></p>
                   <h3>Or in a terminal</h3>
-                  <Copy label="Copy the terminal command" text="uv run python -m cassandra_audit.claims report.md contract.sol" />
+                  <Copy label="Copy the terminal command" text="uv run cassandra check report.md contract.sol" />
                   <h3>Ask the other tool for quotes</h3>
                 </>
               )}

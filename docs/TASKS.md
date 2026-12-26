@@ -46,7 +46,6 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 | # | Task | Why it matters |
 |---|---|---|
 | 37 | Accept an API key as well as a signed-in command line tool | Today a user needs a Codex, Gemini or Claude login on their computer |
-| 38 | Install with one command, page included | Today it takes uv, Node, a clone and several commands |
 | 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
 | 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
@@ -70,6 +69,8 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
 | 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes, see 49 |
 | 49 | Blank the quoted contract code in older commits | Owner's decision | Claude | All 149 commits kept, with the same dates, authors and final files. Six old versions of three score files hold empty quotes now. Commit IDs changed from the first of them on |
+| 40 | Show the steps of a page audit, and a Stop button | Plan | Codex | A real audit was stopped during its model call: its 18 extra processes ended at once and no report was saved |
+| 38 | One command to install, page included | Plan | Codex | `uv run cassandra setup`, then `audit`, `serve`, `check` and `doctor` |
 | 34 | Files that a public project needs | Plan | Claude | `SECURITY.md` and `CONTRIBUTING.md` |
 | 35 | Last check for secrets and personal details | Plan | Claude | Files, all commits, commit messages, image data and build runs are clean. One problem is outside the files, see 47 |
 | 50 | Even out the phone layout of "How it works" and "Limits" | W1 | Claude | Live. Viewed at 360 and 400 pixels wide in a browser, not yet on a phone, see 46 |

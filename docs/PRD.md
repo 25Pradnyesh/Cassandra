@@ -145,7 +145,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 ### 7.2 Command line and API
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
-| C1 | `python -m cassandra_audit.agents file.sol` prints findings and coverage; `--json` for machines | M | Built |
+| C1 | `cassandra audit file.sol` prints findings and coverage; `--json` for machines | M | Built |
 | C2 | `--break worker=N` makes an agent fail on purpose | M | Built |
 | C3 | Local API: start an audit, poll its status, read the report; localhost only | S | Built |
 

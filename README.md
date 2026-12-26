@@ -122,7 +122,7 @@ Give it any AI tool's report, as text, and the contract. For each function it sa
 is really inside that function:
 
 ```
-uv run python -m cassandra_audit.claims audit.md contract.sol
+uv run cassandra check audit.md contract.sol
 
   Treasury.setFee    VERIFIED    access_control
   Treasury.enter     NOT PROVEN  no usable quote
@@ -169,24 +169,25 @@ We also publish how often that check fails (6 of 44 above). From public pages an
 
 ## Run it
 
-Needs [uv](https://docs.astral.sh/uv/), and the [Codex CLI](https://github.com/openai/codex) signed in
-(audits use that plan's quota, about 90,000 input tokens for a small contract). Contract source is sent to
-that model provider. Tested on Windows 11 only.
+From the clone, with [uv](https://docs.astral.sh/uv/) installed:
 
 ```
-uv sync --all-extras
-uv run solc-select install 0.8.28
-uv run python scripts/fetch_rag.py
-uv run python -m cassandra_audit.doctor      # says what is missing; calls no model
-uv run python -m cassandra_audit.agents examples/Treasury.sol
-uv run python -m cassandra_audit.agents examples/Treasury.sol --break access_control=9
+uv run cassandra setup
+uv run cassandra audit examples/Treasury.sol
+uv run cassandra serve                      # http://127.0.0.1:8765
+uv run cassandra doctor
 ```
+
+uv's default dependency groups install the audit and web dependencies. Setup downloads Solidity 0.8.28 and a small
+search model, indexes past bugs, and builds the web page if Node 22.12 or newer is installed. The first run can take a few
+minutes. Run setup again after an update, or to finish missing steps. The doctor checks what's missing without calling a model.
+A contract that needs another compiler gets it from the official Solidity site during the audit.
+
+For the default model, install the [Codex CLI](https://github.com/openai/codex) and sign in yourself. Audits use that plan's
+quota, about 90,000 input tokens for a small contract. Contract source is sent to the model provider. Tested on Windows 11 only.
 
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
 repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
-
-The third command downloads a small search model and indexes past bugs, which takes a few minutes once. A contract that
-needs another compiler version gets it from the official Solidity site during the audit.
 
 `CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
 
@@ -212,14 +213,8 @@ Slither compiles all of it. The agents read the imported code as background, the
 40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
 Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
 
-Web page with the saved reports, plus live audits. Needs Node 22.12 or newer:
-
-```
-cd web && npm ci && npm run build && cd ..
-uv run python -m cassandra_audit.server      # http://127.0.0.1:8765
-```
-
-The local page keeps the latest 20 audit reports and their contract source in `data/cache/reports/`.
+The local web page shows saved reports and can start live audits. It keeps the latest 20 audit reports and their contract
+source in `data/cache/reports/`.
 
 Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
 and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
@@ -236,6 +231,6 @@ Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](do
 
 ## Licence
 
-[MIT](LICENSE), for the code and the files written for this project. Benchmark contracts and audit texts are downloaded
-at setup and keep their own licences; they are not included. The saved scores give line numbers instead of their code; a few reports quote single lines.
+[MIT](LICENSE), for the code and the files written for this project. Setup downloads audit texts, and the benchmark
+fetch script downloads benchmark contracts. Both keep their own licences. The saved scores give line numbers instead of their code; a few reports quote single lines.
 `results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The engravings on the website were made with Google Gemini.

@@ -45,11 +45,11 @@ const LIMITS: [string, string][] = [
 ]
 
 const COMMANDS: [string, string][] = [
-  ['Set up once', 'uv sync --all-extras\nuv run solc-select install 0.8.28\nuv run python scripts/fetch_rag.py'],
-  ['Audit one file', 'uv run python -m cassandra_audit.agents examples/Treasury.sol'],
-  ['Get JSON you can open in the report page', 'uv run python -m cassandra_audit.agents examples/Treasury.sol --json'],
-  ['Make the access control agent fail', 'uv run python -m cassandra_audit.agents examples/Treasury.sol --break access_control=9'],
-  ['Use this page with your own contracts', 'cd web && npm install && npm run build && cd ..\nuv run python -m cassandra_audit.server'],
+  ['Set up once', 'uv run cassandra setup'],
+  ['Audit one file', 'uv run cassandra audit examples/Treasury.sol'],
+  ['Get JSON you can open in the report page', 'uv run cassandra audit examples/Treasury.sol --json'],
+  ['Make the access control agent fail', 'uv run cassandra audit examples/Treasury.sol --break access_control=9'],
+  ['Use this page with your own contracts', 'uv run cassandra serve'],
 ]
 
 function Command({ label, text }: { label: string; text: string }) {

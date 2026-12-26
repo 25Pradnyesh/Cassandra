@@ -1,4 +1,4 @@
-"""Local web app: uv run python -m cassandra_audit.server, then open http://127.0.0.1:8765"""
+"""Local web app: uv run cassandra serve, then open http://127.0.0.1:8765"""
 
 import json
 import math
@@ -293,8 +293,12 @@ if SITE.is_dir():
 app = Starlette(routes=routes, exception_handlers={Refused: refused}, middleware=[
     Middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])])
 
-if __name__ == "__main__":
+def main() -> None:
     import uvicorn
     if not SITE.is_dir():
-        print("No built page yet: run `npm install` and `npm run build` in web/. The API still works.")
+        print("No built page yet. Run `uv run cassandra setup` with Node installed. The API still works.")
     uvicorn.run(app, host=HOST, port=PORT)
+
+
+if __name__ == "__main__":
+    main()

@@ -8,6 +8,9 @@ license-files = ["LICENSE"]
 requires-python = ">=3.12,<3.14"
 dependencies = ["pydantic>=2"]
 
+[project.scripts]
+cassandra = "cassandra_audit.cli:main"
+
 [project.optional-dependencies]
 evals = ["slither-analyzer", "solc-select", "wandb"]
 mcp = ["mcp", "slither-analyzer", "solc-select"]
@@ -17,6 +20,10 @@ agents = ["langgraph", "cassandra-audit[mcp,rag]"]
 
 [dependency-groups]
 dev = ["pytest"]
+runtime = ["cassandra-audit[web]"]
+
+[tool.uv]
+default-groups = ["dev", "runtime"]
 
 [build-system]
 requires = ["hatchling"]

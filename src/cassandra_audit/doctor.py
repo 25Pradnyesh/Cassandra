@@ -1,6 +1,7 @@
 """Check the setup without calling a model: uv run python -m cassandra_audit.doctor"""
 
 import importlib.util
+import os
 import shutil
 import subprocess
 import tempfile
@@ -22,17 +23,25 @@ def _model() -> tuple[bool, str]:
 
 def _one_model(model: str) -> tuple[bool, str]:
     name = cli(model)
-    exe = shutil.which(name)
+    exe = _on_path(name)
     if not exe:
         return False, f"{model} needs the {name} CLI: install it and sign in"
     if name not in SIGN_IN:
         return True, f"{model} through {name} (sign-in not checked)"
     args, fix = SIGN_IN[name]
     try:
-        signed_in = subprocess.run([exe, *args], capture_output=True, timeout=30).returncode == 0
+        signed_in = subprocess.run([exe, *args], cwd=REPO, capture_output=True, timeout=30).returncode == 0
     except (OSError, subprocess.TimeoutExpired):
         signed_in = False
     return signed_in, f"{model} through {name}" if signed_in else f"run `{fix}`"
+
+
+def _on_path(name: str) -> str | None:
+    # Windows can search the caller's folder before PATH.
+    for folder in map(Path, os.get_exec_path()):
+        if folder.is_absolute() and (exe := shutil.which(str(folder / name))):
+            return exe
+    return None
 
 
 def _compiler() -> tuple[bool, str]:
@@ -45,20 +54,21 @@ def _compiler() -> tuple[bool, str]:
 def _slither() -> tuple[bool, str]:
     from cassandra_audit.mcp_server import tools
     found = tools._executable("slither", REPO) is not None
-    return found, "Slither" if found else "run `uv sync --all-extras`"
+    return found, "Slither" if found else "run `uv sync`"
 
 
 def _past_bugs() -> tuple[bool, str]:
     from cassandra_audit.rag.corpus import CACHE
-    found = any(CACHE.glob("index-v1-*/chunks.json"))
-    return found, "library of past bugs" if found else "run `uv run python scripts/fetch_rag.py`"
+    from cassandra_audit.rag.retrieval import index_path
+    found = (index_path(CACHE) / "chunks.json").is_file()
+    return found, "library of past bugs" if found else "run `uv run cassandra setup`"
 
 
 def problems() -> int:
-    missing = [m for m in ("langgraph", "mcp", "solc_select", "sentence_transformers", "starlette")
+    missing = [m for m in ("langgraph", "mcp", "solc_select", "sentence_transformers", "starlette", "uvicorn")
                if importlib.util.find_spec(m) is None]
     if missing:
-        print(f"MISSING  Python packages ({', '.join(missing)}): run `uv sync --all-extras`")
+        print(f"MISSING  Python packages ({', '.join(missing)}): run `uv sync`")
         return 1
     count = 0
     for check in (_model, _compiler, _slither, _past_bugs):
@@ -66,9 +76,13 @@ def problems() -> int:
         count += not ok
         print(f"{'ok     ' if ok else 'MISSING'}  {text}")
     page = (REPO / "web/dist/index.html").is_file()
-    print(f"{'ok     ' if page else 'optional'}  web page{'' if page else ': run `npm ci` and `npm run build` in web/'}")
+    print(f"{'ok     ' if page else 'optional'}  web page{'' if page else ': run `uv run cassandra setup` with Node installed'}")
     return count
 
 
+def main() -> int:
+    return 1 if problems() else 0
+
+
 if __name__ == "__main__":
-    raise SystemExit(1 if problems() else 0)
+    raise SystemExit(main())
