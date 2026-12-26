@@ -211,6 +211,8 @@ cd web && npm ci && npm run build && cd ..
 uv run python -m cassandra_audit.server      # http://127.0.0.1:8765
 ```
 
+The local page keeps the latest 20 audit reports and their contract source in `data/cache/reports/`.
+
 Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
 and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
 

@@ -1,13 +1,16 @@
 """Local web app: uv run python -m cassandra_audit.server, then open http://127.0.0.1:8765"""
 
 import json
+import math
 import re
 import tempfile
 import threading
 import time
+from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
 
+from pydantic import AwareDatetime, BaseModel, ConfigDict, ValidationError
 from starlette.applications import Starlette
 from starlette.middleware import Middleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
@@ -19,16 +22,21 @@ from starlette.staticfiles import StaticFiles
 from cassandra_audit.agents.graph import audit
 from cassandra_audit.claims import check
 from cassandra_audit.llm import cli, models
+from cassandra_audit.schema import Report
 from cassandra_audit.solidity import function_spans
 
 HOST, PORT = "127.0.0.1", 8765
-SITE = Path(__file__).resolve().parents[2] / "web" / "dist"
+ROOT = Path(__file__).resolve().parents[2]
+SITE = ROOT / "web" / "dist"
+REPORTS = ROOT / "data" / "cache" / "reports"
+REPORT_LIMIT = 20
+REPORT_ID = re.compile(r"[0-9a-f]{32}")
 MAX_BYTES = 200_000
 # Jobs cost model quota, so a page on another site must not be able to start one.
 COMPANY = {"codex": "OpenAI", "agy": "Google", "claude": "Anthropic"}
 ORIGINS = {f"http://{host}:{port}" for host in ("127.0.0.1", "localhost") for port in (PORT, 5173)}
 
-# shortcut: one audit or claim check at a time, only the latest kept in memory; add a store if history is wanted.
+# shortcut: one job at a time, with only the latest job's status kept in memory.
 _job: dict = {}
 _lock = threading.Lock()
 
@@ -37,6 +45,58 @@ class Refused(Exception):
     def __init__(self, message: str, status: int = 400):
         super().__init__(message)
         self.status = status
+
+
+class SavedReport(BaseModel):
+    model_config = ConfigDict(extra="forbid", strict=True)
+
+    id: str
+    time: AwareDatetime
+    filename: str
+    source: str
+    report: Report
+
+
+def _read_report(path: Path) -> SavedReport | None:
+    if not REPORT_ID.fullmatch(path.name):
+        return None
+    try:
+        if path.is_symlink() or not path.is_file():
+            return None
+        saved = SavedReport.model_validate_json(path.read_bytes())
+    except (OSError, ValidationError):
+        return None
+    if saved.id == path.name and math.isfinite(saved.report.seconds):
+        return saved
+    return None
+
+
+def _saved_reports() -> list[SavedReport]:
+    try:
+        paths = list(REPORTS.iterdir())
+    except OSError:
+        return []
+    reports = [saved for path in paths if (saved := _read_report(path)) is not None]
+    return sorted(reports, key=lambda saved: saved.time, reverse=True)
+
+
+def _save_report(key: str, result: dict) -> None:
+    with _lock:
+        REPORTS.mkdir(parents=True, exist_ok=True)
+        saved = {"id": key, "time": datetime.now(UTC).isoformat(), **result}
+        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=REPORTS, suffix=".tmp", delete=False)
+        path = Path(tmp.name)
+        try:
+            with tmp:
+                json.dump(saved, tmp, allow_nan=False)
+            path.replace(REPORTS / key)
+        finally:
+            path.unlink(missing_ok=True)
+        for old in _saved_reports()[REPORT_LIMIT:]:
+            try:
+                (REPORTS / old.id).unlink()
+            except OSError:
+                continue
 
 
 def _audit(filename: str, source: str) -> dict:
@@ -65,12 +125,23 @@ def _run(job: dict, work, args: tuple[str, ...]) -> None:
         update = {"status": "done", "result": work(*args)}
     except Exception as e:
         update = {"status": "error", "error": (str(e) or type(e).__name__)[:500]}
+    else:
+        if job["kind"] == "audit":
+            try:
+                _save_report(job["id"], update["result"])
+            except Exception:
+                # The finished result is still available in memory.
+                pass
     job.update(update, seconds=round(time.monotonic() - job["started"], 1))
 
 
-async def _fields(request: Request, *names: str) -> tuple:
+def _local_origin(request: Request) -> None:
     if request.headers.get("origin") not in ORIGINS:
         raise Refused("requests must come from the local page", 403)
+
+
+async def _fields(request: Request, *names: str) -> tuple:
+    _local_origin(request)
     if request.headers.get("content-type", "").split(";")[0] != "application/json":
         raise Refused("send JSON", 415)
     body = bytearray()
@@ -136,6 +207,40 @@ async def status(request: Request) -> JSONResponse:
                          "result": job.get("result")})
 
 
+def list_reports(request: Request) -> JSONResponse:
+    with _lock:
+        reports = _saved_reports()
+    return JSONResponse([
+        {"id": saved.id, "filename": saved.filename, "time": saved.time.isoformat(),
+         "findings": len(saved.report.findings), "coverage_checked": sum(row.checked for row in saved.report.coverage),
+         "coverage_total": len(saved.report.coverage)}
+        for saved in reports
+    ], headers={"Cache-Control": "no-store"})
+
+
+def saved_report(request: Request) -> JSONResponse:
+    delete = request.method == "DELETE"
+    if delete:
+        _local_origin(request)
+    key = request.path_params["id"]
+    if not REPORT_ID.fullmatch(key):
+        raise Refused("no such report", 404)
+    path = REPORTS / key
+    with _lock:
+        saved = _read_report(path)
+        if saved is None:
+            raise Refused("no such report", 404)
+        if delete:
+            try:
+                path.unlink()
+            except FileNotFoundError:
+                raise Refused("no such report", 404) from None
+            except OSError:
+                raise Refused("could not delete the report", 409) from None
+            return JSONResponse({"deleted": key})
+    return JSONResponse(saved.model_dump(mode="json", exclude={"id", "time"}), headers={"Cache-Control": "no-store"})
+
+
 async def config(request: Request) -> JSONResponse:
     # In order of use. The page tells the visitor who can receive the file before anything is sent.
     return JSONResponse({"live": True, "sent_to": list(dict.fromkeys(COMPANY[cli(m)] for m in models()))})
@@ -148,7 +253,8 @@ async def refused(request: Request, error: Refused) -> JSONResponse:
 routes = [Route("/api/config", config),
           Route("/api/audits", start_audit, methods=["POST"]), Route("/api/audits/{id}", status),
           Route("/api/file-audits", start_file_audit, methods=["POST"]),
-          Route("/api/claims", start_check, methods=["POST"]), Route("/api/claims/{id}", status)]
+          Route("/api/claims", start_check, methods=["POST"]), Route("/api/claims/{id}", status),
+          Route("/api/reports", list_reports), Route("/api/reports/{id}", saved_report, methods=["GET", "DELETE"])]
 if SITE.is_dir():
     routes.append(Mount("/", StaticFiles(directory=SITE, html=True)))
 # The host check stops a hostile domain that resolves to 127.0.0.1 from reading reports.

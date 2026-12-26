@@ -66,6 +66,13 @@
 .live-fields { max-width: 760px; }
 .live-fields > p { margin-bottom: 18px; }
 .live-go { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 20px; }
+.live-reports { padding-bottom: 28px; overflow-wrap: anywhere; }
+.live-reports h2 { margin-bottom: 12px; }
+.live-reports li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 4px 20px; padding-block: 8px; border-top: 1px solid var(--mist); }
+.live-reports li > div { min-width: 0; }
+.live-reports time { display: block; font-size: 15px; color: var(--ink-soft); }
+.live-report-actions { display: flex; flex-wrap: wrap; gap: 4px 20px; }
+.live-go [role='status'] { overflow-wrap: anywhere; }
 .waiting { padding: 28px clamp(16px, 3vw, 40px); border: 3px double var(--blue); }
 .waiting h2 { font-size: clamp(30px, 3.6vw, 54px); overflow-wrap: anywhere; }
 .waiting p { max-width: 60ch; margin-top: 14px; }

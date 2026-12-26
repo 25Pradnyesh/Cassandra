@@ -7,14 +7,15 @@ from starlette.testclient import TestClient
 from cassandra_audit import claims, server
 from cassandra_audit.claims import Claim
 from cassandra_audit.llm import Usage
-from cassandra_audit.schema import Report
+from cassandra_audit.schema import Coverage, Report
 
 GOOD = {"filename": "A.sol", "source": "contract A {}"}
 
 
 @pytest.fixture
-def client(monkeypatch):
+def client(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "_job", {})
+    monkeypatch.setattr(server, "REPORTS", tmp_path / "reports")
     monkeypatch.setattr(server, "audit", lambda path, root: Report(target=str(path), seconds=1))
     return TestClient(server.app, base_url="http://127.0.0.1:8765",
                       headers={"origin": "http://127.0.0.1:8765"})
@@ -36,6 +37,74 @@ def test_audit_round_trip_hides_local_paths(client):
     assert result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
 
 
+def test_finished_report_is_saved_even_with_a_report_error(client, monkeypatch):
+    monkeypatch.setattr(server, "audit", lambda path, root: Report(
+        target=str(path), error="some checks failed", coverage=[Coverage(surface="other", checked=True)]))
+    key = client.post("/api/audits", json=GOOD).json()["id"]
+    state = finish(client, key)
+    assert state["status"] == "done" and state["result"]["report"]["error"]
+    assert [path.name for path in server.REPORTS.iterdir()] == [key]
+    entry, = client.get("/api/reports").json()
+    assert entry == {"id": key, "filename": "A.sol", "time": entry["time"],
+                     "findings": 0, "coverage_checked": 1, "coverage_total": 1}
+    assert entry["time"]
+    monkeypatch.setattr(server, "_job", {})
+    assert client.get(f"/api/audits/{key}").status_code == 404
+    assert client.get(f"/api/reports/{key}").json() == state["result"]
+
+
+def test_only_the_newest_twenty_reports_are_kept(client):
+    keys = []
+    for _ in range(21):
+        key = client.post("/api/audits", json=GOOD).json()["id"]
+        assert finish(client, key)["status"] == "done"
+        keys.append(key)
+    assert [entry["id"] for entry in client.get("/api/reports").json()] == list(reversed(keys[1:]))
+    assert {path.name for path in server.REPORTS.iterdir()} == set(keys[1:])
+    assert client.get(f"/api/reports/{keys[0]}").status_code == 404
+
+
+@pytest.mark.parametrize("key", ["x", "A" * 32, "a" * 33, "a" * 32 + ".tmp"])
+def test_bad_report_id(client, key):
+    assert client.get(f"/api/reports/{key}").status_code == 404
+    assert client.delete(f"/api/reports/{key}").status_code == 404
+
+
+def test_only_the_local_page_can_delete_a_report(client):
+    key = client.post("/api/audits", json=GOOD).json()["id"]
+    finish(client, key)
+    url = f"/api/reports/{key}"
+    assert client.delete(url, headers={"origin": "https://evil.example"}).status_code == 403
+    assert client.delete(url).status_code == 200
+    assert client.get(url).status_code == 404
+    assert client.get("/api/reports").json() == []
+
+
+def test_missing_delete_origin_is_refused(client):
+    client.headers.pop("origin")
+    assert client.delete(f"/api/reports/{'a' * 32}").status_code == 403
+
+
+def test_corrupt_and_foreign_reports_are_left_alone(client):
+    key = client.post("/api/audits", json=GOOD).json()["id"]
+    finish(client, key)
+    saved = (server.REPORTS / key).read_text(encoding="utf-8")
+    files = {"a" * 32: "{", "b" * 32: saved, "c" * 32: '{"report": {}}', key + ".tmp": saved}
+    for name, content in files.items():
+        (server.REPORTS / name).write_text(content, encoding="utf-8")
+        assert client.get(f"/api/reports/{name}").status_code == 404
+        assert client.delete(f"/api/reports/{name}").status_code == 404
+    assert [entry["id"] for entry in client.get("/api/reports").json()] == [key]
+    assert {path.name for path in server.REPORTS.iterdir()} == {key, *files}
+
+
+def test_save_failure_does_not_fail_the_audit(client):
+    server.REPORTS.touch()
+    key = client.post("/api/audits", json=GOOD).json()["id"]
+    assert finish(client, key)["status"] == "done"
+    assert client.get("/api/reports").json() == []
+
+
 def test_crash_is_reported(client, monkeypatch):
     def boom(path, root):
         raise RuntimeError("model down")
@@ -43,6 +112,7 @@ def test_crash_is_reported(client, monkeypatch):
     monkeypatch.setattr(server, "audit", boom)
     state = finish(client, client.post("/api/audits", json=GOOD).json()["id"])
     assert state["status"] == "error" and "model down" in state["error"]
+    assert client.get("/api/reports").json() == []
 
 
 def test_only_one_audit_at_a_time(client, monkeypatch):
@@ -74,6 +144,7 @@ def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):
     r = client.post("/api/file-audits", json={"path": f'"{file}"'})
     result = finish(client, r.json()["id"])["result"]
     assert seen == [file] and result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
+    assert client.get(f"/api/reports/{r.json()['id']}").json() == result
 
 
 @pytest.mark.parametrize("path", ["A.sol", "../A.sol", "", 1, "//host/share/A.sol", "\\\\host\\share\\A.sol", "/\\host/share/A.sol", __file__, f"{__file__}.sol"])
@@ -111,6 +182,7 @@ def test_claim_check_round_trip(checker):
     result = finish(checker, key, "claims")["result"]
     assert result["functions"] == {"A.f": "quote verified"} and result["rows"][0]["matched_lines"] == [1]
     assert checker.get(f"/api/audits/{key}").status_code == 404  # an audit page must not read it as a report
+    assert checker.get("/api/reports").json() == []
 
 
 @pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])
