@@ -1,3 +1,4 @@
+import json
 import re
 import runpy
 import sys
@@ -10,7 +11,7 @@ from cassandra_audit.evals import judge as eval_judge
 from cassandra_audit.evals.benchmark import Case, functions
 from cassandra_audit.evals.score import score
 from cassandra_audit.llm import Usage
-from cassandra_audit.schema import Finding, Report
+from cassandra_audit.schema import Coverage, Finding, Report
 
 REAL_SLITHER = graph._slither_over_mcp
 
@@ -369,6 +370,28 @@ def test_cli_prints_one_line_with_each_rejected_findings_reason(tmp_path, monkey
     rejected = [line for line in capsys.readouterr().out.splitlines() if line.startswith("[REJECTED]")]
     assert rejected == ["[REJECTED] Wrong claim: Guard holds. All callers checked.",
                         "[REJECTED] Duplicate: Same cause."]
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+@pytest.mark.parametrize("error, status", [("", 0), ("audit failed", 1)])
+def test_cli_report_status(tmp_path, monkeypatch, capsys, as_json, error, status):
+    path = tmp_path / "C.sol"
+    path.touch()
+    report = Report(target=path.name, error=error, coverage=[Coverage(surface="slither", checked=False)])
+    monkeypatch.setattr(graph, "audit", lambda *args: report)
+    monkeypatch.setattr(sys, "argv", ["cassandra_audit.agents", str(path), *(["--json"] if as_json else [])])
+    if status:
+        with pytest.raises(SystemExit) as exc:
+            runpy.run_module("cassandra_audit.agents", run_name="__main__")
+        assert exc.value.code == status
+    else:
+        runpy.run_module("cassandra_audit.agents", run_name="__main__")
+    output = capsys.readouterr().out
+    if as_json:
+        assert json.loads(output)["error"] == error
+    else:
+        assert "NOT CHECKED" in output
+        assert ("ERROR: " + error in output) == bool(error)
 
 
 def test_solidity_numbering_and_proof_keep_non_newline_characters(tmp_path, monkeypatch):

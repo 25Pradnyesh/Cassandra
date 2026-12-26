@@ -50,3 +50,6 @@ else:
             print(f"      {', '.join(c.functions)}")
     if report.error:
         print(f"\nERROR: {report.error}")
+
+if report.error:
+    sys.exit(1)
