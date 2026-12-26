@@ -51,7 +51,7 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 | 40 | Show progress, and allow cancelling | A page audit takes minutes and shows only a clock |
 | 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
-| 44 | Run on pull requests (GitHub Action, SARIF output) | Teams want findings where they review code |
+| 44 | Run on pull requests with a GitHub Action. The SARIF file is done (`--sarif`), not yet tried in a real GitHub upload. The Action needs 37 first | Teams want findings where they review code |
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
 | 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
 

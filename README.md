@@ -182,6 +182,9 @@ uv run python -m cassandra_audit.agents examples/Treasury.sol
 uv run python -m cassandra_audit.agents examples/Treasury.sol --break access_control=9
 ```
 
+`--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
+repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
+
 The third command downloads a small search model and indexes past bugs, which takes a few minutes once. A contract that
 needs another compiler version gets it from the official Solidity site during the audit.
 

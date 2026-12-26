@@ -1,16 +1,19 @@
 """uv run python -m cassandra_audit.agents contract.sol [--break worker=N]"""
 
 import argparse
+import json
 import sys
 from pathlib import Path
 
 from cassandra_audit.agents.graph import WORKERS, audit
+from cassandra_audit.sarif import to_sarif
 
 p = argparse.ArgumentParser()
 p.add_argument("path", type=Path)
 p.add_argument("--break", dest="chaos", action="append", default=[], metavar="WORKER=N",
                help=f"make a worker's first N attempts fail; workers: {', '.join(WORKERS)}")
 p.add_argument("--json", action="store_true")
+p.add_argument("--sarif", type=Path, metavar="FILE", help="also write the report as SARIF, for code scanning")
 args = p.parse_args()
 chaos = {}
 for item in args.chaos:
@@ -21,6 +24,15 @@ for item in args.chaos:
 
 if not args.path.is_file():
     p.error(f"no such file: {args.path}")
+if args.sarif is not None and not args.sarif.parent.is_dir():
+    p.error(f"no such directory: {args.sarif.parent}")
+if args.sarif is not None and args.sarif.is_dir():
+    p.error(f"this is a directory: {args.sarif}")
+
+try:
+    sarif_uri = args.path.resolve().relative_to(Path.cwd().resolve()).as_posix()
+except ValueError:
+    sarif_uri = args.path.name
 
 sys.stdout.reconfigure(encoding="utf-8")  # findings hold characters a Windows console code page lacks
 report = audit(args.path, chaos)
@@ -50,6 +62,9 @@ else:
             print(f"      {', '.join(c.functions)}")
     if report.error:
         print(f"\nERROR: {report.error}")
+
+if args.sarif is not None:
+    args.sarif.write_text(json.dumps(to_sarif(report, sarif_uri), indent=2, ensure_ascii=False), encoding="utf-8")
 
 if report.error:
     sys.exit(1)
