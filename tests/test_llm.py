@@ -26,6 +26,7 @@ prompt = sys.stdin.read()
 if prompt == "timeout":
     time.sleep(60)
 elif prompt == "error":
+    print(json.dumps({"type": "item.completed", "item": {"type": "error", "message": "harmless warning"}}))
     print(json.dumps({"type": "error", "message": "fake Codex failed"}))
     print("unrelated warning", file=sys.stderr)
     sys.exit(3)
@@ -66,8 +67,9 @@ def test_offline_answer_and_usage(fake_codex):
 
 
 def test_offline_error_event_on_nonzero_exit(fake_codex):
-    with pytest.raises(RuntimeError, match=r"\(3\).*fake Codex failed"):
+    with pytest.raises(RuntimeError, match=r"\(3\).*fake Codex failed") as e:
         llm.complete("error", Answer)
+    assert "harmless" not in str(e.value)  # reports keep only the start of the message
 
 
 def test_offline_timeout_stops_process(fake_codex):

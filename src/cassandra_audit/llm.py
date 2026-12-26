@@ -86,8 +86,9 @@ def _codex(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> t
         "-c", f'model_reasoning_effort="{os.getenv("CASSANDRA_EFFORT", "medium")}"',
         "--output-schema", str(schema_file), "-o", str(answer), "-"], prompt, timeout, tmp)
     if code or not answer.exists():
-        # The real cause is an error event on stdout; stderr is mostly warnings.
-        errors = [line for line in out.splitlines() if '"error"' in line or "failed" in line]
+        # The real cause is an error event on stdout; stderr and "item" events are mostly warnings.
+        errors = [line for line in out.splitlines()
+                  if ('"error"' in line or "failed" in line) and '"item.completed"' not in line]
         raise RuntimeError(f"codex exec failed ({code}): {(' '.join(errors) or err or out)[-800:]}")
     usage = Usage()
     for event in _events(out):
