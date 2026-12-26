@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import { readFileSync } from 'node:fs'
 import { test } from 'node:test'
-import { buildMatrix, className, isNote, shortName } from './matrix.ts'
+import { buildMatrix, className, isNote, quoteMatches, shortName } from './matrix.ts'
 import type { Coverage, Finding, Report } from './types.ts'
 
 const source = 'contract A {\n  function a() external {\n    x = 1; // set\n  }\n  function b() external {\n    y = 2;\n  }\n}'
@@ -16,6 +17,11 @@ const report = (coverage: Coverage[], findings: Finding[] = []): Report => ({
 })
 const good = { function: 'A.a', line: 3, quote: 'x = 1;', why: 'w' }
 
+type QuoteCase = { line: string; quote: string; matches: boolean }
+const quoteCases = JSON.parse(
+  readFileSync(new URL('../../../tests/fixtures/quotes.json', import.meta.url), 'utf8'),
+) as QuoteCase[]
+
 test('checked, claimed and failed rows become cells in file order', () => {
   const m = buildMatrix(report([
     cov({ functions: ['A.b'], claimed: true, reason: 'no match' }),
@@ -25,6 +31,16 @@ test('checked, claimed and failed rows become cells in file order', () => {
   assert.deepEqual(m.functions, ['A.a', 'A.b'])
   assert.deepEqual(m.rows.map((r) => r.map((c) => c.state)), [['checked', 'unproven'], ['unchecked', 'unchecked']])
   assert.equal(m.rows[1]![0]!.reason, 'agent failed')
+})
+
+test('quoteMatches agrees with the shared quote fixtures', () => {
+  for (const { line, quote, matches } of quoteCases) {
+    assert.equal(
+      quoteMatches({ function: 'A.f', line: 1, quote, why: '' }, [line]),
+      matches,
+      `line=${JSON.stringify(line)} quote=${JSON.stringify(quote)}`,
+    )
+  }
 })
 
 test('a quote that is not on its line, or is missing, never counts as checked', () => {

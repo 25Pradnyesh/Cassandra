@@ -8,8 +8,11 @@ from typing import get_args
 import pytest
 
 from cassandra_audit import claims
-from cassandra_audit.schema import BugClass, Report, Severity
+from cassandra_audit.agents import graph
+from cassandra_audit.agents.graph import proven
+from cassandra_audit.schema import BugClass, Evidence, Report, Severity
 
+FIXTURES = Path(__file__).parent / "fixtures"
 WEB = Path(__file__).parents[1] / "web"
 
 
@@ -38,3 +41,11 @@ def test_report_page_groups_every_severity():
 def test_saved_reports_still_fit_the_schema(name):
     sample = json.loads((WEB / "public" / "samples" / f"{name}.json").read_text(encoding="utf-8"))
     assert Report.model_validate(sample["report"]).coverage
+
+
+@pytest.mark.parametrize("case", json.loads((FIXTURES / "quotes.json").read_text(encoding="utf-8")))
+def test_quote_matching_agrees_with_engine(case, monkeypatch):
+    source = "contract A {\nfunction f() public {\n" + case["line"] + "\n}\n}"
+    monkeypatch.setattr(graph, "function_bodies", lambda _source: [("A.f", [3])])
+    result = proven([Evidence(function="A.f", line=3, quote=case["quote"], why="")], source)
+    assert bool(result) is case["matches"]

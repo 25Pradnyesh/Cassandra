@@ -1,0 +1,17 @@
+[
+  {"line": "x = 1; // set x", "quote": "x = 1;", "matches": true},
+  {"line": "x = 1; /* note */", "quote": "x = 1;", "matches": true},
+  {"line": "x /* mid */ = 1;", "quote": "x = 1;", "matches": true},
+  {"line": "s = \"a // b\";", "quote": "s = \"a // b\";", "matches": true},
+  {"line": "url = \"https://a.example/x\";", "quote": "url = \"https://b.example/x\";", "matches": false},
+  {"line": "x = 1; /* unclosed", "quote": "x = 1;", "matches": true},
+  {"line": "s = \"unclosed // not comment", "quote": "s = \"unclosed // not comment", "matches": true},
+  {"line": "s = \"unclosed // not comment", "quote": "s = \"unclosed", "matches": false},
+  {"line": "s = \"a\\\"b // c\";", "quote": "s = \"a\\\"b // c\";", "matches": true},
+  {"line": "s = 'a // b';", "quote": "s = 'a // b';", "matches": true},
+  {"line": "  x  =  1 ; ", "quote": "x=1;", "matches": true},
+  {"line": "}", "quote": "}", "matches": false},
+  {"line": "", "quote": "", "matches": false},
+  {"line": "// only comment", "quote": "// only comment", "matches": false},
+  {"line": "α = 1;", "quote": "α=1;", "matches": true}
+]

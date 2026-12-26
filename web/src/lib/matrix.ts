@@ -44,11 +44,15 @@ export const isRejected = (f: Finding) => f.status === 'rejected'
 /** The judge kept it as a remark, not as a bug. */
 export const isNote = (f: Finding) => f.status === 'note'
 
-/** Same comparison as proven() in agents/graph.py: ignores spaces and trailing comments. */
-const squash = (s: string) => (s.split('//')[0] ?? '').replace(/\s+/g, '')
+// Same _NON_CODE pattern as solidity.py: comments become a space, strings stay, unclosed strings end at the line.
+const NON_CODE = /\/\/[^\n]*|\/\*.*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/gs
+const stripComments = (s: string) => s.replace(NON_CODE, (m) => (m[0] === '"' || m[0] === "'" ? m : ' '))
+const squash = (s: string) => stripComments(s).replace(/\s+/g, '')
+
+/** Same comparison as proven() in agents/graph.py: ignores spaces and comments, and requires a word character. */
 export function quoteMatches(e: Evidence, lines: string[]): boolean {
   const quote = squash(e.quote)
-  return quote !== '' && quote === squash(lines[e.line - 1] ?? '')
+  return /[\p{L}\p{N}_]/u.test(quote) && quote === squash(lines[e.line - 1] ?? '')
 }
 
 const RANK: Record<CellState, number> = { checked: 0, unproven: 1, unchecked: 2 }
