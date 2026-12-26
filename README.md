@@ -196,9 +196,9 @@ That is for Linux and macOS, after `export`. In PowerShell: `$env:CASSANDRA_MODE
 
 | Model name starts with | Runs through, signed in | Good to know |
 |---|---|---|
-| `gpt` | Codex CLI | the default, and the one every score above was made with |
-| `gemini` | Antigravity CLI (`agy`) | its web search cannot be switched off, so avoid it for contracts you do not trust |
-| `claude` | Claude Code | tried on one contract, not measured |
+| `gpt` | Codex CLI | the default. The planted-bug tests above used it, and the 7 longest real contracts |
+| `gemini` | Antigravity CLI (`agy`) | audited the 21 shorter real contracts. Its web search cannot be switched off, so avoid it for contracts you do not trust |
+| `claude` | Claude Code | tried on two contracts, not measured |
 
 A contract is sent to every provider that takes part, and a switch mixes models inside one report.
 
