@@ -16,13 +16,10 @@ this change**, and it touches the agents' prompt, so measure again on new cases 
 **Online:** the website, with saved reports only, is at https://cassandra-audit.vercel.app. To update it: `npm run build` in
 `web/`, then in `web/dist` `vercel link --yes --project cassandra-audit` and `vercel deploy --prod --yes`.
 
-**Real audited contracts:** 22 of 35 bugs confirmed by human auditors were found (95% CI 0.46-0.77), counting failed audits as
-misses. After the official fix, 0 of 32 were reported again, but the fixed files gave hints in comments (0 of 29 without the two worst),
-so that is weak evidence. Of the 78 other findings on fixed files a random 20 were read: 6 real, 9 minor, 3 wrong, 2 undecided. Details in
-the [evals README](../src/cassandra_audit/evals/README.md).
-
-**Imports, 25 December, after that test:** `project.py` follows a contract's imports inside its project. Slither compiles them, the
-agents read them as background. This changes the agents' input, so no published score measures it yet.
+**Real audited contracts:** inside their projects, with imports, 28 of 35 bugs confirmed by human auditors were found (95% CI 0.64-0.90).
+Gemini audited the 21 shorter files, Codex the 7 longest. After the official fix 2 were reported again, and in both the code still has the
+flaw. The first run, each file alone, found 22 of 35 (0.46-0.77). The intervals overlap, and more than the imports changed. The 125 other
+findings on fixed files were not read. Details in the [evals README](../src/cassandra_audit/evals/README.md).
 
 ## Next, in order
 1. Fair test of the new judge: done, README "Measured results". It shows no clear advantage over Slither once

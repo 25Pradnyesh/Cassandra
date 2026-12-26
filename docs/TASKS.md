@@ -27,16 +27,13 @@ see what was not checked.
 
 | # | Task | Done when |
 |---|---|---|
-| 28 | **Running.** Measure the version that reads imports. Gemini audits | The buggy and fixed real contracts have run inside their full projects, and the README shows the score next to the old one |
 | 46 | Try the site and the local page with a real screen reader. Gemini reviewed the code for this on 26 December and Claude fixed seven of its ten points; the other three were not worth a change | Both pages can be used from start to report. Load time on a phone is measured |
-| 36 | Release notes: [drafted](proposals/release-1.0.md) by Gemini, corrected by Claude | The score of 28 is filled in. Published after 12 |
+| 36 | Release notes: [drafted](proposals/release-1.0.md) by Gemini, corrected by Claude | Published after 12 |
 
 ### Claude, waiting for something
 
 | # | Task | Waits for | Done when |
 |---|---|---|---|
-| 42 | Follow linked library folders (pnpm). Codex wrote it, Gemini and Claude reviewed it | The end of 28, which runs on this code | The commit is in and its tests pass on Windows and Linux |
-| 50 | Engine fixes from the audit of 26 December: settings files saved by PowerShell, hostile settings files, exit code of a failed audit, no useless second Slither run, no Slither left running on Linux. Codex wrote them, Claude reviewed and shortened them | The end of 28 | The commits are in and their tests pass on Windows and Linux |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 49 | Blank the quoted contract code in older commits | Owner | No commit holds the quotes, and no commit is lost |
 | 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address. If GitHub refuses: push the same commits to a new repository and keep the old one private |
@@ -66,6 +63,9 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 28 | Measure the version that reads imports | Evals | Gemini and Codex audited, Claude did one audit and checked the matches | 28 of 35 found before the fix, 2 of 35 reported after it, both still in the code |
+| 42 | Follow linked library folders (pnpm) | PRD | Codex wrote it, Gemini and Claude reviewed it | Links are followed when they stay inside the project |
+| 50 | Engine fixes from the audit of 26 December | Plan | Codex wrote them, Claude reviewed and shortened them | Settings files saved by PowerShell, hostile settings files, exit code of a failed audit, no second Slither run that must fail again, no Slither left running on Linux, the real cause when a Codex call fails |
 | 50 | Web fixes from the audit of 26 December | Plan | Gemini wrote them, Claude reviewed them | The page compares quotes by the engine's rule (both agree on 20,000 random pairs), big reports open faster, hidden characters and report files have tests. The unused exploit checker is gone |
 | 41 | Keep past reports on the local page | W2 | Codex wrote it, Gemini and Claude reviewed it | The latest 20, to open or delete |
 | 31 | Independent review of the import code and the server | Plan | Codex reviewed twice, Claude fixed | First round: ten faults, all fixed. Running the 28 real projects then showed four kinds of project that stopped Slither. Codex reviewed that fix too: five of six points fixed, the sixth does no harm |

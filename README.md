@@ -93,19 +93,24 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
 
 **Real audited contracts, before and after the official fix**
 
-28 files from 16 public audits (EVMbench), with 35 high-severity bugs that human auditors confirmed. Run with Gemini.
+28 files from 16 public audits (EVMbench), with 35 high-severity bugs that human auditors confirmed. One run each.
 
-| | Confirmed bugs reported |
-|---|---|
-| Before the fix | **22 of 35** (95% CI 0.46–0.77), a failed audit counts as a miss |
-| After the fix | **0 of 32** (0.00–0.11), two failed audits left out. Weak evidence, see below |
+| Confirmed bugs reported | With imports, 26 December | Each file alone, 24 December |
+|---|---|---|
+| Before the fix | **28 of 35** (95% CI 0.64–0.90) | 22 of 35 (0.46–0.77), a failed audit counts as a miss |
+| After the fix | **2 of 35** (0.02–0.19). In both the code still has the flaw, see below | 0 of 32 (0.00–0.11), two failed audits left out |
+| Model | Gemini for the 21 shorter files, Codex for the 7 longest | Gemini |
 
-- One run per file, each file alone, before Cassandra could read imports. Slither could compile only 1 of the 28 files.
-- The fixed files from the benchmark gave hints: 27 of 28 carry a marker comment, and two say what was fixed. Without those
-  two it is 0 of 29 (0.00–0.12). We found this after the run.
-- Fixed files still got 78 other findings, about 3 each. Claude read a random 20 against the code: **6 real** (30%, 95% CI
+- **The gain is not proven to come from imports.** The intervals overlap, the model changed for the longest files, and the
+  code changed in other ways too. On the 21 files that Gemini audited both times: 20 of 24 now, 18 of 24 before.
+- The two bugs reported after the fix: in one, the fix adds an owner check that is itself broken in an imported file; in the
+  other, the fix does nothing while a fee is set to zero.
+- It stays noisy: the 28 fixed contracts got 125 other findings, about 2 each from Gemini and 9 each from Codex. Nobody has
+  checked these.
+- In the first run the fixed files gave hints in comments, so its "0 of 32" is weak evidence. The second run had them removed.
+- In the first run, fixed files got 78 other findings, about 3 each. Claude read a random 20 against the code: **6 real** (30%, 95% CI
   0.15–0.52), 9 minor, 3 wrong, 2 that cannot be decided from the code we had. No second person checked this.
-- In 9 of the 10 bugs that finished audits missed, the agents had proven that they read the function. So "checked" does not
+- In 9 of the 10 bugs that finished audits of the first run missed, the agents had proven that they read the function. So "checked" does not
   mean a bug there would have been seen. [Causes](src/cassandra_audit/evals/README.md#why-10-bugs-were-missed).
 - The audits are public, so the model may remember them.
 

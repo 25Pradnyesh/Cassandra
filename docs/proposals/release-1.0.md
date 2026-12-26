@@ -1,4 +1,4 @@
-<!-- Draft. Publish after the code is public. Fill in [SCORE PENDING] first. -->
+<!-- Draft. Publish after the code is public. -->
 # Cassandra 1.0
 
 ## What it does
@@ -24,12 +24,12 @@ One run each. Except for the last line, the scores were measured before the 24 D
 - **Contracts it had never seen (12 with a bug, 12 clean):** 12 of 12 bugs found, 1 of 12 clean contracts flagged, 5 of 12 if minor notes count. Slither, with its low-severity alerts hidden, found 11 of 12 and flagged none. That is no measured advantage.
 - **Money logic bugs (10 contracts with a bug and 10 without, written by an AI model):** 8 of 10 bugs found, 7 of 10 after reading each hit. 4 of 10 clean contracts were flagged.
 - **Real audited contracts, each file alone (28 files, 35 bugs confirmed by auditors, run with Gemini):** 22 of 35 found. After the official fix none of 32 was reported again, but hints in the fixed files make that weak evidence.
-- **The same contracts inside their projects, with imports:** [SCORE PENDING]
+- **The same contracts inside their projects, with imports:** 28 of 35 found (95% CI 0.64-0.90; Gemini for the 21 shorter files, Codex for the 7 longest). After the fix 2 were reported again, and in both the code still has the flaw. More than the imports changed since the first run, so this does not prove that imports made the difference.
 
 ## Known limits
 
-- Exploits are not confirmed. A clean report does not prove that a contract has no bugs: for 9 of the 10 real bugs that finished audits missed, the agents had proven that they read the function.
-- Only the contract you name is audited. Imported files are read as background, linked folders (pnpm) are not read, and state variables and inheritance are listed as not proven.
+- Exploits are not confirmed. A clean report does not prove that a contract has no bugs: for 9 of the 10 real bugs that finished audits of the first run missed, the agents had proven that they read the function.
+- Only the contract you name is audited. Imported files are read as background, linked folders (pnpm) only when they stay inside the project, and state variables and inheritance are listed as not proven.
 - Full audits were run on Windows 11. On Linux only the tests run, and macOS was not tried.
 - Source code is sent to your model provider, and Gemini's web search cannot be switched off, so avoid it for contracts you do not trust.
 

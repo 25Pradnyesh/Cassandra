@@ -248,6 +248,38 @@ Both sides are written by AI models and each bug is planted, so this is easier t
 
 ## Real audited contracts
 
+### With imports, 26 December
+
+`uv run python scripts/fetch_projects.py`, then `uv run python -m cassandra_audit.evals.real --projects`.
+The same 28 files and 35 bugs as in the first run below, now inside their projects, so Slither and the agents can follow imports.
+Gemini ran out of allowance, so the models shared the files by length. One finished run per file and version.
+
+| | Before the fix: found | After the fix: still reported |
+|---|---|---|
+| All 28 files | **28 of 35** (80%, 95% CI 0.64-0.90) | **2 of 35** (0.02-0.19) |
+| 21 shorter files, `gemini-4-hydrogen-medium` | 20 of 24 (0.64-0.93) | 1 of 21 (0.01-0.23) |
+| 7 longest files, `gpt-6.2-sol`, medium effort | 8 of 11 (0.43-0.90) | 0 of 11 (0.00-0.26) |
+| 3 files that Gemini audited only before the fix | (counted above) | 1 of 3: `Curves` and `ValidateLogic` by Codex, `ProfitManager` by `claude-sonnet-5-6` |
+
+- **Compared with the first run:** Gemini on the same 21 files found 20 of 24, before that 18 of 24. New are `Curves` H-02 and
+  `PanopticVaultAccountant` H-02, nothing was lost. The intervals overlap. On the 7 longest files the model changed too, so 8 of 11
+  against 4 of 11 (3 of them in failed audits) compares two things at once. The judge and the parsers also changed between the runs.
+- **Both bugs reported after the fix are still in the code.** `FeeSplitter` H-04: the fix adds `onlyOwner`, but that modifier, in the
+  imported `Security.sol`, compares and never reverts. `Curves` H-02: the fix skips transfers while the holder fee is zero.
+- **Missed (7):** `YieldAccount` H-06, `Liquidate` H-03, `IsolateLogic` H-07, `ValidateLogic` H-02, `VaultLogic` H-03, `Cred` H-03, `Ln` H-03.
+  The first six were missed in the first run as well.
+- **Other findings:** 150 findings were called bugs before the fix and 127 after it. On fixed files that is 2.2 per Gemini audit
+  and 9.1 per Codex audit. They were not read, so how many are right is not known.
+- A model matched findings to bugs. Claude read all 30 matched findings, compared 12 of them with the auditors' text (the 8 of Codex,
+  the 2 after the fix and the 2 new ones of Gemini) and 10 with the code as well, and changed none. No second person checked this.
+- Slither failed on 3 of the 56 projects (`GaugeFactoryCL` twice, `IsolateLogic` after the fix).
+- Two audits were repeated because the import reader had a fault, which was fixed. Audits cut off by a usage limit were repeated too.
+- The hints in the fixed files were removed before this run.
+
+Reports: `results/cassandra-real-gemini-imports.json`, `-codex-imports.json` and `-claude-imports.json`, without the quoted lines.
+
+### Each file alone, 24 and 25 December
+
 `uv run --with pyyaml python scripts/fetch_real.py`, then `uv run python -m cassandra_audit.evals.real`.
 28 files from 16 real audits in EVMbench, with 35 high-severity bugs that human auditors confirmed. The rule was fixed
 before any run: every bug whose official fix changes exactly one Solidity file. Each file is audited alone, without the
@@ -280,7 +312,7 @@ have made it more careful or less, so read the right column as weak evidence. Th
 
 `results/cassandra-real-gemini.json` holds every report, without the quoted lines of the audited code.
 
-### How many of the other findings are right
+### How many of the other findings are right (first run)
 
 20 of the 78, drawn at random (seed 29) before any was read. Claude read each against the code, and looked up callers in other
 files where the answer depended on them. There was no second reader.
@@ -296,6 +328,8 @@ So on this sample about one finding in three matters. The severity is no reliabl
 Every verdict with its reason: `results/real-findings-read.json`.
 
 ### Why 10 bugs were missed
+
+This is about the first run. Four of them were found in the second: `Curves` H-02, `PhiFactory` H-01, `Vault` H-02 and `PanopticVaultAccountant` H-02.
 
 None was found and then thrown out by the judge. In 9 of the 10 the agents had proven, with real quotes, that they read the function
 with the bug: **"checked" does not mean the bug would have been seen.** In the tenth the flaw is a function that is missing.
