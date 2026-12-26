@@ -1,11 +1,12 @@
 """Find the Solidity files a contract imports, inside its own project only.
 
-The project is untrusted: only `.sol` files under its root are ever read, and links are refused.
+The project is untrusted: imports must resolve to `.sol` files under its root.
 """
 
 import contextlib
 import json
 import os
+import posixpath
 import re
 import tomllib
 from dataclasses import dataclass, field
@@ -97,12 +98,15 @@ class _Resolver:
         self.root, self.configs = root, {}
 
     def _file(self, path: Path) -> Path | None:
-        plain = Path(os.path.abspath(path))
         try:
-            if plain.suffix != ".sol" or not plain.is_relative_to(self.root) or not plain.is_file():
+            if not Path(os.path.abspath(path)).is_relative_to(self.root):
                 return None
-            return plain if plain.resolve() == plain else None  # a link could lead out of the project
-        except (OSError, ValueError):
+            real = path.resolve(strict=True)
+            # Windows can have separate directories whose names differ only in case.
+            if real.parts[:len(self.root.parts)] != self.root.parts:
+                return None
+            return real if real.suffix == ".sol" and real.is_file() else None
+        except (OSError, RuntimeError, ValueError):
             return None
 
     def _candidates(self, source: Path, value: str):
@@ -118,6 +122,13 @@ class _Resolver:
             for prefix, target in remaps:
                 if value.startswith(prefix):
                     yield folder / (target + value[len(prefix):])
+            if folder == self.root:
+                # A pnpm package finds its siblings before the project's libraries.
+                for parent in source.parents:
+                    if parent == self.root:
+                        break
+                    if parent.name == "node_modules":
+                        yield parent / value
             yield folder / value
             for lib in libs:
                 yield folder / lib / value
@@ -134,11 +145,14 @@ def load(file: Path, root: Path | None = None) -> Project:
     """Read a contract and everything it imports, directly or not."""
     file = Path(file).resolve()
     root = Path(root).resolve() if root else find_root(file)
+    if not file.is_relative_to(root):
+        raise ValueError("Contract is outside the project root")
     resolver, project = _Resolver(root), Project(root)
     queue, targets = [file], {}
     for source in queue:  # grows while it runs: nearest imports come first
         data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
         project.files[source] = data
+        source_name = source.relative_to(root).as_posix()
         for kind, value in directives(data.decode("utf-8", "replace")):
             if kind != "import":
                 continue
@@ -148,13 +162,16 @@ def load(file: Path, root: Path | None = None) -> Project:
                 continue
             if found not in queue:
                 queue.append(found)
-            if not value.startswith(("./", "../")):
-                targets.setdefault(value, {})[source] = found
+            name = value
+            if value.startswith(("./", "../")):
+                # solc applies remappings after resolving relative imports against the source name.
+                name = posixpath.normpath(posixpath.join(posixpath.dirname(source_name), value))
+            targets.setdefault(name, {})[source_name] = found.relative_to(root).as_posix()
     for value, found in targets.items():
-        for source, target in found.items() if len(set(found.values())) > 1 else [next(iter(found.items()))]:
-            name = target.relative_to(root).as_posix()
+        contextual = len(set(found.values())) > 1
+        for source, name in found.items() if contextual else [next(iter(found.items()))]:
             if name != value:
-                context = "" if len(set(found.values())) == 1 else source.relative_to(root).as_posix() + ":"
+                context = source + ":" if contextual else ""
                 project.remaps.append(f"{context}{value}={name}")
     project.missing = list(dict.fromkeys(project.missing))
     return project

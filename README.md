@@ -202,7 +202,7 @@ A contract is sent to every provider that takes part, and a switch mixes models 
 (`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
 Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
 40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
-Files outside the project and linked files, as pnpm makes them, are not read.
+Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
 
 Web page with the saved reports, plus live audits. Needs Node 22.12 or newer:
 

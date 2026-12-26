@@ -1,3 +1,5 @@
+import os
+
 import pytest
 
 from cassandra_audit import project
@@ -13,6 +15,16 @@ def write(root, files):
 
 def names(found):
     return [p.relative_to(found.root).as_posix() for p in found.files]
+
+
+def link_folder(link, target):
+    link.parent.mkdir(parents=True, exist_ok=True)
+    if os.name == "nt":
+        import _winapi
+
+        _winapi.CreateJunction(str(target), str(link))
+    else:
+        os.symlink(target, link, target_is_directory=True)
 
 
 FOUNDRY = {
@@ -58,17 +70,54 @@ def test_two_versions_of_one_library_stay_apart(tmp_path):
     assert result["ok"], result
 
 
+@pytest.fixture
+def pnpm(tmp_path):
+    pkg = "node_modules/.pnpm/@scope+pkg@1.0.0/node_modules"
+    dep = "node_modules/.pnpm/@scope+dep@2.0.0/node_modules/@scope/dep"
+    head = "pragma solidity ^0.8.0;\n"
+    write(tmp_path, {
+        "package.json": "{}",
+        "src/A.sol": head + 'import "@scope/pkg/X.sol";\n'
+                     'import {X as SameX} from "../node_modules/@scope/pkg/X.sol";\n'
+                     'import {D as RootD} from "@scope/dep/D.sol";\n'
+                     'import "./B.sol";\n'
+                     'contract A is X, B, RootD { function same(X x) internal pure returns (SameX) { return x; } }',
+        "src/B.sol": head + "contract B {}",
+        f"{pkg}/@scope/pkg/X.sol": head + 'import "@scope/dep/D.sol"; contract X is D { uint x = version; }',
+        f"{dep}/D.sol": head + "contract D { uint constant version = 2; }",
+        "node_modules/@scope/dep/D.sol": head + "contract D {}",
+    })
+    link_folder(tmp_path / "node_modules/@scope/pkg", tmp_path / pkg / "@scope/pkg")
+    link_folder(tmp_path / pkg / "@scope/dep", tmp_path / dep)
+    return f"{pkg}/@scope/pkg/X.sol", f"{dep}/D.sol"
+
+
+def test_pnpm_links_are_followed_once_with_their_siblings(tmp_path, pnpm):
+    pkg, dep = pnpm
+    top_dep = "node_modules/@scope/dep/D.sol"
+    found = project.load(tmp_path / "src/A.sol")
+    assert not found.missing
+    assert names(found) == ["src/A.sol", pkg, top_dep, "src/B.sol", dep]
+    assert found.remaps == [f"@scope/pkg/X.sol={pkg}", f"node_modules/@scope/pkg/X.sol={pkg}",
+                            f"src/A.sol:@scope/dep/D.sol={top_dep}", f"{pkg}:@scope/dep/D.sol={dep}"]
+    assert project.background(found)[1] == ["src/B.sol", pkg, top_dep, dep]
+
+
+def test_pnpm_project_compiles_through_slither(tmp_path, pnpm):
+    if tools._compiler(["^0.8.0"], tmp_path) is None:
+        pytest.skip("needs solc 0.8.x")
+    result = tools.slither("src/A.sol", workspace=tmp_path)
+    assert result["ok"], result
+
+
 @pytest.mark.parametrize("value", ["../../outside/Key.sol", "./notes.txt", "/etc/passwd.sol", "C:/x.sol", "https://a.example/x.sol",
-                                   "gone/X.sol", "", "./linked/Key.sol"])
+                                   "gone/X.sol", "", "./linked/Key.sol", "./chain/Key.sol"])
 def test_only_solidity_files_inside_the_project_are_read(tmp_path, value):
     root = tmp_path / "root"
     write(tmp_path, {"outside/Key.sol": "contract Key {}", "root/foundry.toml": "not [valid toml", "root/src/notes.txt": "private",
                      "root/src/A.sol": f'import "{value}"; contract A {{}}'})
-    try:
-        (root / "src/linked").symlink_to(tmp_path / "outside", target_is_directory=True)
-    except OSError:
-        if "linked" in value:
-            pytest.skip("this system does not allow links")
+    link_folder(root / "src/linked", tmp_path / "outside")
+    link_folder(root / "src/chain", root / "src/linked")
     found = project.load(root / "src/A.sol")
     assert found.missing == [value] and names(found) == ["src/A.sol"]
 
