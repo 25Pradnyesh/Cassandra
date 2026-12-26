@@ -16,7 +16,7 @@ GOOD = {"filename": "A.sol", "source": "contract A {}"}
 def client(monkeypatch, tmp_path):
     monkeypatch.setattr(server, "_job", {})
     monkeypatch.setattr(server, "REPORTS", tmp_path / "reports")
-    monkeypatch.setattr(server, "audit", lambda path, root: Report(target=str(path), seconds=1))
+    monkeypatch.setattr(server, "audit", lambda path, **kw: Report(target=str(path), seconds=1))
     return TestClient(server.app, base_url="http://127.0.0.1:8765",
                       headers={"origin": "http://127.0.0.1:8765"})
 
@@ -24,7 +24,7 @@ def client(monkeypatch, tmp_path):
 def finish(client, key, kind="audits"):
     for _ in range(100):
         state = client.get(f"/api/{kind}/{key}").json()
-        if state["status"] != "running":
+        if state["status"] not in ("running", "stopping"):
             return state
         time.sleep(0.02)
     raise AssertionError("audit never finished")
@@ -38,7 +38,7 @@ def test_audit_round_trip_hides_local_paths(client):
 
 
 def test_finished_report_is_saved_even_with_a_report_error(client, monkeypatch):
-    monkeypatch.setattr(server, "audit", lambda path, root: Report(
+    monkeypatch.setattr(server, "audit", lambda path, **kw: Report(
         target=str(path), error="some checks failed", coverage=[Coverage(surface="other", checked=True)]))
     key = client.post("/api/audits", json=GOOD).json()["id"]
     state = finish(client, key)
@@ -106,7 +106,7 @@ def test_save_failure_does_not_fail_the_audit(client):
 
 
 def test_crash_is_reported(client, monkeypatch):
-    def boom(path, root):
+    def boom(path, **kw):
         raise RuntimeError("model down")
 
     monkeypatch.setattr(server, "audit", boom)
@@ -117,11 +117,51 @@ def test_crash_is_reported(client, monkeypatch):
 
 def test_only_one_audit_at_a_time(client, monkeypatch):
     gate = threading.Event()
-    monkeypatch.setattr(server, "audit", lambda path, root: gate.wait(5) and Report(target="x"))
+    monkeypatch.setattr(server, "audit", lambda path, **kw: gate.wait(5) and Report(target="x"))
     key = client.post("/api/audits", json=GOOD).json()["id"]
     assert client.post("/api/audits", json=GOOD).status_code == 409
     gate.set()
     assert finish(client, key)["status"] == "done"
+
+
+def test_stop_audit_waits_for_cleanup_and_does_not_save(client, monkeypatch):
+    entered, cleanup = threading.Event(), threading.Event()
+
+    def work(path, *, on_step, cancel, **kw):
+        on_step("static")
+        on_step("planner")
+        on_step("accounting")
+        entered.set()
+        cleanup.wait(5)
+        assert cancel.stopped.is_set()
+        return Report(target=str(path))
+
+    with monkeypatch.context() as patch:
+        patch.setattr(server, "audit", work)
+        key = client.post("/api/audits", json=GOOD).json()["id"]
+        url = f"/api/audits/{key}"
+        try:
+            assert entered.wait(5)
+            state = client.get(url).json()
+            assert state["finished_steps"] == ["static", "planner", "accounting"]
+            assert state["total_steps"] == 10
+            assert client.delete(url, headers={"origin": "https://other.example"}).status_code == 403
+            assert client.get(url).json()["status"] == "running"
+            for _ in range(2):
+                response = client.delete(url)
+                assert response.status_code == 202 and response.json() == {"status": "stopping"}
+            assert client.get(url).json()["status"] == "stopping"
+            assert client.post("/api/audits", json=GOOD).status_code == 409
+        finally:
+            cleanup.set()
+        state = finish(client, key)
+        assert state["status"] == "stopped" and state["result"] is None
+        assert client.delete(url).status_code == 200
+        assert client.delete("/api/audits/unknown").status_code == 404
+        assert client.get("/api/reports").json() == []
+    next_key = client.post("/api/audits", json=GOOD).json()["id"]
+    assert finish(client, next_key)["status"] == "done"
+    assert client.delete(f"/api/audits/{next_key}").json() == {"error": "the audit has already ended"}
 
 
 @pytest.mark.parametrize("headers", [{"origin": "https://evil.example"}, {"origin": "null"}])
@@ -140,7 +180,7 @@ def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):
     file.parent.mkdir()
     file.write_text(GOOD["source"], encoding="utf-8")
     seen = []
-    monkeypatch.setattr(server, "audit", lambda path: seen.append(path) or Report(target=str(path)))
+    monkeypatch.setattr(server, "audit", lambda path, **kw: seen.append(path) or Report(target=str(path)))
     r = client.post("/api/file-audits", json={"path": f'"{file}"'})
     result = finish(client, r.json()["id"])["result"]
     assert seen == [file] and result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
@@ -182,13 +222,15 @@ def test_claim_check_round_trip(checker):
     result = finish(checker, key, "claims")["result"]
     assert result["functions"] == {"A.f": "quote verified"} and result["rows"][0]["matched_lines"] == [1]
     assert checker.get(f"/api/audits/{key}").status_code == 404  # an audit page must not read it as a report
+    response = checker.delete(f"/api/audits/{key}")
+    assert response.status_code == 409 and response.json() == {"error": "claim checks cannot be stopped"}
     assert checker.get("/api/reports").json() == []
 
 
 @pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])
 def test_an_audit_and_a_claim_check_do_not_overlap(checker, monkeypatch, first, second):
     gate = threading.Event()
-    monkeypatch.setattr(server, "audit", lambda path, root: gate.wait(5) and Report(target="x"))
+    monkeypatch.setattr(server, "audit", lambda path, **kw: gate.wait(5) and Report(target="x"))
     monkeypatch.setattr(server, "check", lambda *a: gate.wait(5) and claims.Result(functions={}, rows=[]))
     bodies = {"audits": GOOD, "claims": CHECK}
     key = checker.post(f"/api/{first}", json=bodies[first]).json()["id"]

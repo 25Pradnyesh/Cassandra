@@ -24,17 +24,29 @@ def stop_tools_on_sigterm() -> None:
     signal.signal(signal.SIGTERM, stop)
 
 
+def windows_job():
+    import win32job
+
+    job = win32job.CreateJobObject(None, "")
+    limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
+    limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
+    win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
+    return job
+
+
+def resume_in_job(proc: subprocess.Popen, job) -> None:
+    import win32job
+
+    # Enroll the suspended process before it can create any children.
+    win32job.AssignProcessToJobObject(job, int(proc._handle))
+    if ctypes.windll.ntdll.NtResumeProcess(ctypes.c_void_p(int(proc._handle))):
+        raise OSError("Could not resume process in its Windows Job Object")
+
+
 def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int = 0) -> dict:
     limit = limit or OUTPUT_LIMIT
     windows = os.name == "nt"
-    if windows:
-        import win32job
-
-        job = win32job.CreateJobObject(None, "")
-        limits = win32job.QueryInformationJobObject(job, win32job.JobObjectExtendedLimitInformation)
-        limits["BasicLimitInformation"]["LimitFlags"] = win32job.JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE
-        win32job.SetInformationJobObject(job, win32job.JobObjectExtendedLimitInformation, limits)
-
+    job = windows_job() if windows else None
     proc = None
     captured = [bytearray(), bytearray()]
     overflow = Event()
@@ -59,10 +71,7 @@ def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int =
         )
         _running.add(proc)
         if windows:
-            # Enroll the suspended process before it can create any children.
-            win32job.AssignProcessToJobObject(job, int(proc._handle))
-            if ctypes.windll.ntdll.NtResumeProcess(ctypes.c_void_p(int(proc._handle))):
-                raise OSError("Could not resume process in its Windows Job Object")
+            resume_in_job(proc, job)
 
         for stream, buffer in zip((proc.stdout, proc.stderr), captured):
             reader = Thread(target=drain, args=(stream, buffer), daemon=True)

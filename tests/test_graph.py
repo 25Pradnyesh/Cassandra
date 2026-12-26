@@ -1,7 +1,10 @@
 import json
+import os
 import re
 import runpy
 import sys
+from concurrent.futures import ThreadPoolExecutor
+from threading import Event
 from types import SimpleNamespace
 
 import pytest
@@ -10,7 +13,7 @@ from cassandra_audit.agents import graph
 from cassandra_audit.evals import judge as eval_judge
 from cassandra_audit.evals.benchmark import Case, functions
 from cassandra_audit.evals.score import score
-from cassandra_audit.llm import Usage
+from cassandra_audit.llm import AuditCancellation, AuditStopped, Usage
 from cassandra_audit.schema import Coverage, Finding, Report
 
 REAL_SLITHER = graph._slither_over_mcp
@@ -85,6 +88,70 @@ def test_clean_run(vault):
     assert r.input_tokens == 8
 
 
+@pytest.mark.parametrize("fail", [False, True])
+def test_progress_keeps_report_and_counts_each_step(vault, monkeypatch, fail):
+    chaos = {"manipulation": 9} if fail else {}
+    if fail:
+        monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Plan, graph.Judgement)))
+    expected = graph.audit(vault, chaos)
+    steps = []
+
+    def finished(step):
+        steps.append(step)
+        raise RuntimeError("progress listener failed")
+
+    actual = graph.audit(vault, chaos, on_step=finished)
+    assert actual.model_dump(exclude={"seconds"}) == expected.model_dump(exclude={"seconds"})
+    assert steps[:2] == ["static", "planner"]
+    assert sorted(steps[2:8]) == sorted(graph.WORKERS)
+    assert steps[8:] == ["judge", "cite"]
+
+
+def test_stopping_one_audit_during_a_worker_leaves_the_other_running(vault, monkeypatch):
+    other = vault.with_name("Other.sol")
+    other.write_text(VAULT + "\n// other audit\n")
+    entered, release, other_entered, other_release = Event(), Event(), Event(), Event()
+    cancel, other_cancel = AuditCancellation(), AuditCancellation()
+    original = graph.worker
+    calls = []
+    judged = []
+    judge = graph.judge
+
+    def worker(state):
+        if state["assignment"].worker == "accounting":
+            if "// other audit" in state["source"]:
+                other_entered.set()
+                assert other_release.wait(5)
+            else:
+                calls.append("accounting")
+                entered.set()
+                assert release.wait(5)
+                raise RuntimeError("worker failed during stop")
+        return original(state)
+
+    def review(state):
+        judged.append(state["path"])
+        return judge(state)
+
+    monkeypatch.setattr(graph, "worker", worker)
+    monkeypatch.setattr(graph, "judge", review)
+    with ThreadPoolExecutor(2) as pool:
+        stopped = pool.submit(graph.audit, vault, cancel=cancel)
+        continued = pool.submit(graph.audit, other, cancel=other_cancel)
+        try:
+            assert entered.wait(5) and other_entered.wait(5)
+            cancel.stop()
+            assert not stopped.done()
+            release.set()
+            with pytest.raises(AuditStopped):
+                stopped.result(5)
+        finally:
+            release.set()
+            other_release.set()
+        assert continued.result(5).input_tokens == 8
+    assert calls == ["accounting"] and judged == [str(other)]
+
+
 def test_one_failure_is_retried(vault):
     r = graph.audit(vault, {"reentrancy": 1})
     assert unchecked(r) == {"contract-level code"} and len(r.findings) == 2
@@ -142,7 +209,9 @@ def test_slither_and_rag_down(vault, monkeypatch):
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     monkeypatch.setattr("cassandra_audit.rag.search", search)
-    r = graph.audit(vault)
+    steps = []
+    r = graph.audit(vault, on_step=steps.append)
+    assert steps[0] == "static" and steps[-1] == "cite"
     assert calls == [vault]
     assert any(c.surface == "slither" and c.reason == "static analysis failed: no solc" for c in r.coverage)
     assert unchecked(r) == {"contract-level code", "slither", "references"} and len(r.findings) == 2
@@ -521,6 +590,64 @@ def test_a_stuck_slither_is_a_gap(vault, monkeypatch):
     assert calls == ["start"]
     assert any(c.surface == "slither" and c.reason == "static analysis failed: no answer in 0.05s"
                for c in report.coverage)
+
+
+def test_stopping_static_analysis_closes_the_tool_server(vault, monkeypatch):
+    pid_file = vault.with_name("server-pid")
+    entered = Event()
+    cancel = AuditCancellation()
+    parameters = graph.StdioServerParameters
+    script = (
+        "import os, sys, time; from pathlib import Path; "
+        "Path(sys.argv[1]).write_text(str(os.getpid())); time.sleep(30)"
+    )
+
+    class Session:
+        def __init__(self, *streams):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            pass
+
+        async def initialize(self):
+            while not (pid_file.exists() and pid_file.stat().st_size):
+                await graph.anyio.sleep(0.02)
+            entered.set()
+            await graph.anyio.sleep_forever()
+
+    monkeypatch.setattr(graph, "ClientSession", Session)
+    monkeypatch.setattr(graph, "StdioServerParameters", lambda **kw: parameters(
+        command=sys.executable, args=["-c", script, str(pid_file)]))
+    monkeypatch.setattr(graph, "_slither_over_mcp", REAL_SLITHER)
+    steps = []
+    with ThreadPoolExecutor(1) as pool:
+        stopped = pool.submit(graph.audit, vault, on_step=steps.append, cancel=cancel)
+        handle = None
+        try:
+            assert entered.wait(5)
+            pid = int(pid_file.read_text())
+            if os.name == "nt":
+                import win32api
+                import win32event
+
+                handle = win32api.OpenProcess(0x00100000, False, pid)  # SYNCHRONIZE
+        finally:
+            cancel.stop()
+        try:
+            with pytest.raises(AuditStopped):
+                stopped.result(8)
+            if handle is not None:
+                assert win32event.WaitForSingleObject(handle, 1000) == win32event.WAIT_OBJECT_0
+            else:
+                with pytest.raises(ProcessLookupError):
+                    os.kill(pid, 0)
+        finally:
+            if handle is not None:
+                handle.Close()
+    assert steps == []
 
 
 def test_alerts_in_two_contracts_stay_apart(monkeypatch):

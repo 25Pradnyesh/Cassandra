@@ -76,6 +76,7 @@
 .waiting { padding: 28px clamp(16px, 3vw, 40px); border: 3px double var(--blue); }
 .waiting h2 { font-size: clamp(30px, 3.6vw, 54px); overflow-wrap: anywhere; }
 .waiting p { max-width: 60ch; margin-top: 14px; }
+.waiting-progress { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 16px; margin-top: 14px; overflow-wrap: anywhere; }
 .waiting .waiting-time { font: 400 22px/1.2 var(--mono); color: var(--blue); }
 
 @media (min-width: 761px) {

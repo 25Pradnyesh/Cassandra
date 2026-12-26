@@ -19,9 +19,9 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
-from cassandra_audit.agents.graph import audit
+from cassandra_audit.agents.graph import STEPS, audit
 from cassandra_audit.claims import check
-from cassandra_audit.llm import cli, models
+from cassandra_audit.llm import AuditCancellation, cli, models
 from cassandra_audit.schema import Report
 from cassandra_audit.solidity import function_spans
 
@@ -81,37 +81,36 @@ def _saved_reports() -> list[SavedReport]:
 
 
 def _save_report(key: str, result: dict) -> None:
-    with _lock:
-        REPORTS.mkdir(parents=True, exist_ok=True)
-        saved = {"id": key, "time": datetime.now(UTC).isoformat(), **result}
-        tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=REPORTS, suffix=".tmp", delete=False)
-        path = Path(tmp.name)
+    REPORTS.mkdir(parents=True, exist_ok=True)
+    saved = {"id": key, "time": datetime.now(UTC).isoformat(), **result}
+    tmp = tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=REPORTS, suffix=".tmp", delete=False)
+    path = Path(tmp.name)
+    try:
+        with tmp:
+            json.dump(saved, tmp, allow_nan=False)
+        path.replace(REPORTS / key)
+    finally:
+        path.unlink(missing_ok=True)
+    for old in _saved_reports()[REPORT_LIMIT:]:
         try:
-            with tmp:
-                json.dump(saved, tmp, allow_nan=False)
-            path.replace(REPORTS / key)
-        finally:
-            path.unlink(missing_ok=True)
-        for old in _saved_reports()[REPORT_LIMIT:]:
-            try:
-                (REPORTS / old.id).unlink()
-            except OSError:
-                continue
+            (REPORTS / old.id).unlink()
+        except OSError:
+            continue
 
 
-def _audit(filename: str, source: str) -> dict:
+def _audit(filename: str, source: str, *, on_step, cancel) -> dict:
     with tempfile.TemporaryDirectory(prefix="cassandra-web-", ignore_cleanup_errors=True) as tmp:
         path = Path(tmp, filename)
         path.write_text(source, encoding="utf-8", newline="")
-        report = audit(path, root=Path(tmp))
+        report = audit(path, root=Path(tmp), on_step=on_step, cancel=cancel)
     report.target = filename
     return {"filename": filename, "source": source, "report": report.model_dump(mode="json")}
 
 
-def _audit_file(path: str) -> dict:
+def _audit_file(path: str, *, on_step, cancel) -> dict:
     file = Path(path)
     source = file.read_bytes().removeprefix(b"\xef\xbb\xbf").decode("utf-8", "replace")
-    report = audit(file)
+    report = audit(file, on_step=on_step, cancel=cancel)
     report.target = file.name
     return {"filename": file.name, "source": source, "report": report.model_dump(mode="json")}
 
@@ -121,18 +120,27 @@ def _check(report: str, contract: str) -> dict:
 
 
 def _run(job: dict, work, args: tuple[str, ...]) -> None:
+    def finished(step: str) -> None:
+        with _lock:
+            if job["status"] == "running":
+                job["finished_steps"].append(step)
+
+    cancel = job.get("cancel")
     try:
-        update = {"status": "done", "result": work(*args)}
+        result = work(*args, on_step=finished, cancel=cancel) if cancel else work(*args)
+        update = {"status": "done", "result": result}
     except Exception as e:
         update = {"status": "error", "error": (str(e) or type(e).__name__)[:500]}
-    else:
-        if job["kind"] == "audit":
+    with _lock:
+        if job["status"] == "stopping":
+            update = {"status": "stopped"}
+        elif cancel and update["status"] == "done":
             try:
                 _save_report(job["id"], update["result"])
             except Exception:
                 # The finished result is still available in memory.
                 pass
-    job.update(update, seconds=round(time.monotonic() - job["started"], 1))
+        job.update(update, seconds=round(time.monotonic() - job["started"], 1))
 
 
 def _local_origin(request: Request) -> None:
@@ -159,9 +167,11 @@ async def _fields(request: Request, *names: str) -> tuple:
 def _start(kind: str, work, args: tuple[str, ...]) -> JSONResponse:
     global _job
     with _lock:
-        if _job.get("status") == "running":
+        if _job.get("status") in ("running", "stopping"):
             raise Refused(f"{'an audit' if _job['kind'] == 'audit' else 'a claim check'} is already running", 409)
         _job = job = {"id": uuid4().hex, "kind": kind, "status": "running", "started": time.monotonic()}
+        if kind == "audit":
+            job.update(cancel=AuditCancellation(), finished_steps=[])
     threading.Thread(target=_run, args=(job, work, args), daemon=True).start()
     return JSONResponse({"id": job["id"]}, 202)
 
@@ -199,12 +209,33 @@ async def start_check(request: Request) -> JSONResponse:
 
 
 async def status(request: Request) -> JSONResponse:
-    job, kind = _job, "audit" if request.url.path.startswith("/api/audits/") else "check"
-    if job.get("id") != request.path_params["id"] or job["kind"] != kind:
-        raise Refused(f"no such {kind}", 404)
-    return JSONResponse({"status": job["status"], "error": job.get("error", ""),
-                         "seconds": job.get("seconds", round(time.monotonic() - job["started"], 1)),
-                         "result": job.get("result")})
+    kind = "audit" if request.url.path.startswith("/api/audits/") else "check"
+    with _lock:
+        job = _job
+        if job.get("id") != request.path_params["id"] or job["kind"] != kind:
+            raise Refused(f"no such {kind}", 404)
+        answer = {"status": job["status"], "error": job.get("error", ""),
+                  "seconds": job.get("seconds", round(time.monotonic() - job["started"], 1)),
+                  "result": job.get("result")}
+        if kind == "audit":
+            answer.update(finished_steps=list(job["finished_steps"]), total_steps=len(STEPS))
+    return JSONResponse(answer)
+
+
+async def stop_audit(request: Request) -> JSONResponse:
+    _local_origin(request)
+    with _lock:
+        job = _job
+        if job.get("id") != request.path_params["id"]:
+            raise Refused("no such audit", 404)
+        if job["kind"] != "audit":
+            raise Refused("claim checks cannot be stopped", 409)
+        if job["status"] == "running":
+            job["cancel"].stop()
+            job["status"] = "stopping"
+        if job["status"] in ("stopping", "stopped"):
+            return JSONResponse({"status": job["status"]}, 202 if job["status"] == "stopping" else 200)
+        raise Refused("the audit has already ended", 409)
 
 
 def list_reports(request: Request) -> JSONResponse:
@@ -252,6 +283,7 @@ async def refused(request: Request, error: Refused) -> JSONResponse:
 
 routes = [Route("/api/config", config),
           Route("/api/audits", start_audit, methods=["POST"]), Route("/api/audits/{id}", status),
+          Route("/api/audits/{id}", stop_audit, methods=["DELETE"]),
           Route("/api/file-audits", start_file_audit, methods=["POST"]),
           Route("/api/claims", start_check, methods=["POST"]), Route("/api/claims/{id}", status),
           Route("/api/reports", list_reports), Route("/api/reports/{id}", saved_report, methods=["GET", "DELETE"])]

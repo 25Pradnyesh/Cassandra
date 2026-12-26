@@ -1,5 +1,8 @@
+import os
 import subprocess
 import sys
+import time
+from concurrent.futures import ThreadPoolExecutor
 
 import pytest
 from pydantic import BaseModel
@@ -16,6 +19,7 @@ def fake_codex(tmp_path, monkeypatch):
     script = tmp_path / "codex.py"
     script.write_text('''
 import json
+import subprocess
 import sys
 import time
 from pathlib import Path
@@ -24,6 +28,10 @@ args = sys.argv[1:]
 assert args[0] == "exec" and args[-1] == "-"
 prompt = sys.stdin.read()
 if prompt == "timeout":
+    time.sleep(60)
+elif prompt == "stop":
+    child = subprocess.Popen([sys.executable, "-c", "import time; time.sleep(60)"])
+    Path(args[args.index("-o") + 1]).with_name("child-pid").write_text(str(child.pid))
     time.sleep(60)
 elif prompt == "error":
     print(json.dumps({"type": "item.completed", "item": {"type": "error", "message": "harmless warning"}}))
@@ -77,6 +85,49 @@ def test_offline_timeout_stops_process(fake_codex):
         llm.complete("timeout", Answer, timeout=2)
     process, = fake_codex
     assert process.poll() is not None
+
+
+def test_offline_stop_ends_process_tree_and_blocks_more_calls(fake_codex, monkeypatch, tmp_path):
+    monkeypatch.setenv("CASSANDRA_MODEL", "gpt-first,gpt-next")
+    monkeypatch.setattr(llm.tempfile, "tempdir", str(tmp_path))
+    cancel = llm.AuditCancellation()
+
+    def run():
+        token = llm.audit_cancellation.set(cancel)
+        try:
+            for _ in range(2):
+                with pytest.raises(llm.AuditStopped):
+                    llm.complete("stop", Answer, timeout=8)
+        finally:
+            llm.audit_cancellation.reset(token)
+
+    child_handle = None
+    with ThreadPoolExecutor(1) as pool:
+        call = pool.submit(run)
+        try:
+            for _ in range(100):
+                if marker := next(tmp_path.glob("*/child-pid"), None):
+                    if pid := marker.read_text():
+                        break
+                time.sleep(0.04)
+            else:
+                raise AssertionError("fake CLI did not launch its child")
+            if os.name == "nt":
+                import win32api
+                import win32event
+
+                child_handle = win32api.OpenProcess(0x00100000, False, int(pid))  # SYNCHRONIZE
+        finally:
+            cancel.stop()
+        try:
+            call.result(4)
+            process, = fake_codex
+            assert process.poll() is not None
+            if child_handle is not None:
+                assert win32event.WaitForSingleObject(child_handle, 1000) == win32event.WAIT_OBJECT_0
+        finally:
+            if child_handle is not None:
+                child_handle.Close()
 
 
 def test_gemini_answer_is_dropped_if_a_tool_ran(monkeypatch):

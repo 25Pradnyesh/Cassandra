@@ -10,7 +10,9 @@ import subprocess
 import sys
 import tempfile
 import time
+from contextvars import ContextVar
 from pathlib import Path
+from threading import Event, Lock, Thread
 from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
@@ -32,6 +34,27 @@ SKIP_FOR = 900  # seconds before a model that ran out is tried again
 _spent: dict[str, float] = {}  # model -> when to try it again
 
 
+class AuditStopped(Exception):
+    pass
+
+
+class AuditCancellation:
+    def __init__(self):
+        self.stopped = Event()
+        self.launch = Lock()
+
+    def stop(self) -> None:
+        with self.launch:
+            self.stopped.set()
+
+    def check(self) -> None:
+        if self.stopped.is_set():
+            raise AuditStopped("Audit stopped")
+
+
+audit_cancellation: ContextVar[AuditCancellation | None] = ContextVar("audit_cancellation", default=None)
+
+
 class Usage(BaseModel):
     input_tokens: int = 0
     output_tokens: int = 0
@@ -45,21 +68,82 @@ def fence_untrusted(label: str, text: str) -> str:
 
 
 def _run(cmd: list[str], prompt: str, timeout: float, cwd: str) -> tuple[int, str, str]:
-    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
-                            stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=cwd,
-                            errors="replace", start_new_session=os.name != "nt")
+    cancel = audit_cancellation.get()
+    job = None
+    if cancel and os.name == "nt":
+        from cassandra_audit.mcp_server._process import resume_in_job, windows_job
+
+        job = windows_job()
     try:
-        out, err = proc.communicate(prompt, timeout=timeout)
-    except subprocess.TimeoutExpired:
+        with cancel.launch if cancel else contextlib.nullcontext():
+            if cancel:
+                cancel.check()
+            proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                    stderr=subprocess.PIPE, text=True, encoding="utf-8", cwd=cwd,
+                                    errors="replace", start_new_session=os.name != "nt",
+                                    creationflags=0x00000004 if job is not None else 0)  # CREATE_SUSPENDED
+            if job is not None:
+                try:
+                    resume_in_job(proc, job)
+                except Exception:
+                    proc.kill()
+                    proc.communicate()
+                    raise
+        return _communicate(proc, prompt, timeout, cancel, job)
+    finally:
+        if job is not None:
+            job.Close()
+
+
+def _communicate(proc, prompt: str, timeout: float, cancel: AuditCancellation | None, job) -> tuple[int, str, str]:
+    killed = False
+
+    def kill():
+        nonlocal killed
+        if killed:
+            return
+        killed = True
         # codex is a shim; killing only the shim leaves node running
-        if os.name == "nt":
+        if job is not None:
+            import win32job
+
+            win32job.TerminateJobObject(job, 1)
+        elif os.name == "nt":
             subprocess.run(["taskkill", "/T", "/F", "/PID", str(proc.pid)], capture_output=True)
         else:
-            os.killpg(proc.pid, signal.SIGKILL)
+            with contextlib.suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
         proc.kill()
+
+    finished = Event() if cancel else None
+
+    def watch():
+        while not finished.wait(0.05):
+            if cancel.stopped.is_set():
+                kill()
+                return
+
+    watcher = Thread(target=watch) if cancel else None
+    if watcher:
+        watcher.start()
+    try:
+        try:
+            out, err = proc.communicate(prompt, timeout=timeout)
+        finally:
+            if watcher:
+                finished.set()
+                watcher.join()
+    except subprocess.TimeoutExpired:
+        kill()
         with contextlib.suppress(subprocess.TimeoutExpired):  # a surviving child may hold the pipes
             proc.communicate(timeout=10)
+        if cancel:
+            cancel.check()
         raise TimeoutError(f"LLM call exceeded {timeout}s") from None
+    if cancel:
+        if cancel.stopped.is_set():
+            kill()
+        cancel.check()
     return proc.returncode, out, err
 
 
@@ -159,9 +243,12 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
     for node in [schema, *schema.get("$defs", {}).values()]:
         if node.get("type") == "object":
             node["additionalProperties"] = False
+    cancel = audit_cancellation.get()
     chain = models()
     left = [m for m in chain if _spent.get(m, 0) <= time.monotonic()] or chain
     for i, model in enumerate(left):
+        if cancel:
+            cancel.check()
         call = {"agy": _gemini, "claude": _claude, "codex": _codex}[cli(model)]
         try:
             # Contract source is untrusted: empty working dir, no tools, no saved session.

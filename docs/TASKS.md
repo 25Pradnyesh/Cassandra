@@ -48,7 +48,6 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 | 37 | Accept an API key as well as a signed-in command line tool | Today a user needs a Codex, Gemini or Claude login on their computer |
 | 38 | Install with one command, page included | Today it takes uv, Node, a clone and several commands |
 | 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
-| 40 | Show progress, and allow cancelling | A page audit takes minutes and shows only a clock |
 | 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
 | 44 | Run on pull requests with a GitHub Action. The SARIF file is done (`--sarif`), not yet tried in a real GitHub upload. The Action needs 37 first | Teams want findings where they review code |

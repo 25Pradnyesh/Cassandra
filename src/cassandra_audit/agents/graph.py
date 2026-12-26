@@ -3,15 +3,20 @@
 A worker that keeps failing never disappears: its bug classes end up in the report as NOT checked.
 """
 
+import asyncio
 import json
 import operator
 import sys
 import time
+from collections.abc import Callable
+from contextlib import suppress
+from functools import wraps
 from pathlib import Path
+from threading import Lock
 from typing import Annotated, Literal, TypedDict
 
 import anyio
-from langgraph.errors import NodeError
+from langgraph.errors import GraphBubbleUp, NodeError
 from langgraph.graph import END, START, StateGraph
 from langgraph.types import Command, RetryPolicy, Send
 from mcp.client.session import ClientSession
@@ -19,7 +24,7 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from pydantic import BaseModel
 
 from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
-from cassandra_audit.llm import Usage, complete, fence_untrusted
+from cassandra_audit.llm import AuditCancellation, Usage, audit_cancellation, complete, fence_untrusted
 from cassandra_audit.project import background, load
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
 from cassandra_audit.solidity import contract_level, function_spans, numbered, split_source_lines, strip_comments
@@ -33,6 +38,7 @@ WORKERS: dict[str, list[BugClass]] = {
     "manipulation": [B.PRICE_ORACLE, B.FRONT_RUNNING, B.BAD_RANDOMNESS, B.TIME_MANIPULATION],
     "accounting": [B.ACCOUNTING],
 }
+STEPS = ("static", "planner", *WORKERS, "judge", "cite")
 # The other class names explain themselves.
 METHOD = {"accounting": (
     "`accounting` means the contract's own money rules are wrong, with every call succeeding and every caller "
@@ -168,11 +174,27 @@ class _SlitherFailed(RuntimeError):
 async def _slither_over_mcp(path: Path, root: Path) -> dict:
     server = StdioServerParameters(command=sys.executable,
                                    args=["-m", "cassandra_audit.mcp_server", str(root)])
+    cancel = audit_cancellation.get()
+
+    async def watch(scope):
+        while not cancel.stopped.is_set():
+            await anyio.sleep(0.05)
+        scope.cancel()
+
     with anyio.move_on_after(SLITHER_TIMEOUT):
-        async with stdio_client(server) as (read, write), ClientSession(read, write) as session:
-            await session.initialize()
-            result = await session.call_tool("slither", {"path": path.relative_to(root).as_posix()})
-            return json.loads(result.content[0].text)
+        async with stdio_client(server) as (read, write):
+            with anyio.CancelScope() as scope:
+                watcher = asyncio.create_task(watch(scope)) if cancel else None
+                try:
+                    async with ClientSession(read, write) as session:
+                        await session.initialize()
+                        result = await session.call_tool("slither", {"path": path.relative_to(root).as_posix()})
+                        return json.loads(result.content[0].text)
+                finally:
+                    if watcher:
+                        watcher.cancel()
+        if cancel:
+            cancel.check()
     raise _SlitherFailed(f"no answer in {SLITHER_TIMEOUT}s")
 
 
@@ -362,8 +384,11 @@ def cite(state: State) -> dict:
     findings = [f.model_copy() for f in state["findings"]]
     kept = [f for f in findings if f.status != "rejected"]
     if kept:
+        cancel = audit_cancellation.get()
         from cassandra_audit.rag import search  # loads the embedding model
         for f in kept:
+            if cancel:
+                cancel.check()
             f.references = [h.id for h in search(f"{f.bug_class}: {f.title}", k=3, rerank=False)]
     return {"findings": findings}
 
@@ -373,16 +398,43 @@ def cite_failed(state: State, error: NodeError) -> dict:
         surface="references", checked=False, reason=f"no citations: {error.error}"[:300])]}
 
 
-def build():
+def build(on_step: Callable[[str], None] | None = None, cancel: AuditCancellation | None = None):
+    notify = Lock()
+
+    def track(name, run):
+        if on_step is None and cancel is None:
+            return run
+
+        @wraps(run)
+        def tracked(state, *args, **kwargs):
+            try:
+                if cancel:
+                    cancel.check()
+                result = run(state, *args, **kwargs)
+                if cancel:
+                    cancel.check()
+            except Exception:
+                # Stop the graph without retries or failure handlers.
+                if cancel and cancel.stopped.is_set():
+                    raise GraphBubbleUp from None
+                raise
+            if on_step is not None:
+                step = state["assignment"].worker if name == "worker" else name
+                with notify, suppress(Exception):
+                    on_step(step)
+            return result
+
+        return tracked
+
     retry = RetryPolicy(max_attempts=2, initial_interval=1, retry_on=Exception)
     static_retry = retry._replace(retry_on=lambda exc: not isinstance(exc, _SlitherFailed))
     g = StateGraph(State)
-    g.add_node("static", static_analysis, retry_policy=static_retry, error_handler=static_failed)
-    g.add_node("planner", planner, retry_policy=retry, error_handler=plan_everything)
-    g.add_node("worker", worker, retry_policy=retry, error_handler=worker_failed)
+    g.add_node("static", track("static", static_analysis), retry_policy=static_retry, error_handler=track("static", static_failed))
+    g.add_node("planner", track("planner", planner), retry_policy=retry, error_handler=track("planner", plan_everything))
+    g.add_node("worker", track("worker", worker), retry_policy=retry, error_handler=track("worker", worker_failed))
     # defer: wait for late failure handlers, so the judge runs once and after every worker
-    g.add_node("judge", judge, defer=True, retry_policy=retry, error_handler=judge_failed)
-    g.add_node("cite", cite, retry_policy=retry, error_handler=cite_failed)
+    g.add_node("judge", track("judge", judge), defer=True, retry_policy=retry, error_handler=track("judge", judge_failed))
+    g.add_node("cite", track("cite", cite), retry_policy=retry, error_handler=track("cite", cite_failed))
     g.add_edge(START, "static")
     g.add_edge("static", "planner")
     g.add_conditional_edges("planner", dispatch, ["worker"])
@@ -392,8 +444,11 @@ def build():
     return g.compile()
 
 
-def audit(path: Path, chaos: dict[str, int] | None = None, root: Path | None = None) -> Report:
+def audit(path: Path, chaos: dict[str, int] | None = None, root: Path | None = None, *,
+          on_step: Callable[[str], None] | None = None, cancel: AuditCancellation | None = None) -> Report:
     """Audit one contract. Imports are read from its project: `root`, or the folder that looks like one."""
+    if cancel:
+        cancel.check()
     file = Path(path).resolve()
     project = load(file, root)
     source = project.files[file].decode("utf-8", "replace")
@@ -413,9 +468,15 @@ def audit(path: Path, chaos: dict[str, int] | None = None, root: Path | None = N
             Coverage(surface=c, checked=False, reason="no functions found") for c in BugClass
             if c != BugClass.OTHER])
     start = time.perf_counter()
-    out = build().invoke({"path": str(file), "root": str(project.root), "source": source,
-                          "imported": imported, "functions": functions, "chaos": dict(chaos or {}), "raw": [], "alerts": [],
-                          "coverage": gaps, "usage": [], "errors": []})
+    token = audit_cancellation.set(cancel)
+    try:
+        out = build(on_step, cancel).invoke({"path": str(file), "root": str(project.root), "source": source,
+                                           "imported": imported, "functions": functions, "chaos": dict(chaos or {}),
+                                           "raw": [], "alerts": [], "coverage": gaps, "usage": [], "errors": []})
+    finally:
+        audit_cancellation.reset(token)
+        if cancel:
+            cancel.check()
     return Report(target=str(path), findings=out["findings"], coverage=out["coverage"],
                   error="; ".join(out["errors"]),
                   models=list(dict.fromkeys(u.model for u in out["usage"] if u.model)),

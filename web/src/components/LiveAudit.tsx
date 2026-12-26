@@ -1,10 +1,27 @@
 import { type FormEvent, useEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
-import { followJob, liveProvider, MAX_UPLOAD, startJob, toBundle } from '../lib/load.ts'
+import { followJob, liveProvider, MAX_UPLOAD, startJob, stopAudit, toBundle } from '../lib/load.ts'
 import type { Bundle } from '../lib/types.ts'
 
 const JOB = 'cassandra-audit' // "id filename"; survives a reload or a visit to another page
 type SavedReport = { id: string; filename: string; time: string }
+const workers = {
+  reentrancy: 'reentrancy', access_control: 'permissions', arithmetic: 'arithmetic',
+  calls_and_dos: 'external calls and outages', manipulation: 'manipulation', accounting: 'accounting',
+}
+
+function stepText(finished: string[], total: number) {
+  let task = 'Finishing the audit'
+  if (!finished.includes('static')) task = 'Running static analysis'
+  else if (!finished.includes('planner')) task = 'Planning the review'
+  else {
+    const remaining = Object.entries(workers).filter(([name]) => !finished.includes(name)).map(([, label]) => label)
+    if (remaining.length) task = `Checking ${remaining.join(', ')}`
+    else if (!finished.includes('judge')) task = 'Reviewing findings'
+    else if (!finished.includes('cite')) task = 'Finding references'
+  }
+  return total ? `Step ${Math.min(finished.length + 1, total)} of ${total}: ${task}` : 'Starting the audit'
+}
 
 /** Only shown when the local API says it can run audits. */
 export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void; onReady: () => void }) {
@@ -15,6 +32,8 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const [path, setPath] = useState('')
   const [job, setJob] = useState<string | null>(null)
   const [seconds, setSeconds] = useState(0)
+  const [progress, setProgress] = useState('')
+  const [stopping, setStopping] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
@@ -25,6 +44,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const ready = useRef(onReady)
   const waiting = useRef<HTMLHeadingElement>(null)
   const summary = useRef<HTMLElement>(null)
+  const stopButton = useRef<HTMLButtonElement>(null)
   const sent = useRef(false) // a run picked up after a reload must not take the focus
   const [id, target] = job?.split(' ') ?? []
 
@@ -54,8 +74,10 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   useEffect(() => {
     if (!id) return
     const finish = () => {
+      if (document.activeElement === stopButton.current) summary.current?.focus({ preventScroll: true })
       sessionStorage.removeItem(JOB)
       setJob(null)
+      setStopping(false)
       setHistoryVersion((version) => version + 1)
     }
     const failed = (why: string) => {
@@ -64,6 +86,13 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     }
     return followJob(`/api/audits/${encodeURIComponent(id)}`, {
       seconds: setSeconds,
+      progress: (finished, total) => setProgress(stepText(finished, total)),
+      stopping: () => setStopping(true),
+      stopped: () => {
+        finish()
+        setError('')
+        setNote('Audit stopped.')
+      },
       failed,
       done: (result) => {
         try {
@@ -95,12 +124,26 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       const started = `${await (file ? startJob('/api/file-audits', { path: file }) : startJob('/api/audits', { filename: name, source }))} ${name}`
       sessionStorage.setItem(JOB, started)
       setSeconds(0)
+      setProgress('')
       sent.current = true
       setJob(started)
     } catch (e) {
       setError((e as Error).message)
     }
     setSending(false)
+  }
+
+  const stop = async () => {
+    if (!id || stopping) return
+    setStopping(true)
+    setError('')
+    try {
+      await stopAudit(id)
+    } catch (e) {
+      if (sessionStorage.getItem(JOB) !== job) return
+      setStopping(false)
+      setError((e as Error).message)
+    }
   }
 
   const choose = async (file: File | undefined) => {
@@ -152,8 +195,11 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
         {job ? (
           <div className="waiting">
             <h2 ref={waiting} tabIndex={-1}>Audit running for {target ?? 'your contract'}</h2>
-            <p>Small contracts have taken about two minutes. The report opens here when the run ends. There is no step by step progress to show.</p>
-            <p className="waiting-time" aria-hidden="true">{seconds} s</p>
+            <p>Small contracts have taken about two minutes. The report opens here when the run ends.</p>
+            <div className="waiting-progress">
+              <span className="waiting-time" aria-hidden="true">{seconds} s</span>
+              <span role="status">{stopping ? 'Stopping the audit…' : progress || 'Starting the audit'}</span>
+            </div>
           </div>
         ) : (
           <div className="live-fields">
@@ -168,8 +214,12 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
         )}
         <div className="live-go">
           {/* Not `disabled`: that would throw keyboard focus back to the top of the page. */}
-          <button type="submit" className="button" aria-disabled={!!job || sending}>{job ? 'Audit running' : 'Start the audit'}</button>
-          <p role="status">{job && <span className="visually-hidden">Audit running. Small contracts have taken about two minutes.</span>}{note}</p>
+          {job ? (
+            <button ref={stopButton} type="button" className="button" aria-disabled={stopping} onClick={() => void stop()}>
+              Stop
+            </button>
+          ) : <button type="submit" className="button" aria-disabled={sending}>Start the audit</button>}
+          <p role="status">{note}</p>
           <p role="alert" className="report-error">{error}</p>
         </div>
       </form>

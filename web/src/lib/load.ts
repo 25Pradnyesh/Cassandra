@@ -109,7 +109,10 @@ export async function loadClaimSample(): Promise<ClaimSample> {
 }
 
 /** The local API. The public site has none, so its forms stay hidden. */
-type Answer = { live?: unknown; error?: string; id?: string; status?: string; seconds?: number; result?: unknown }
+type Answer = {
+  live?: unknown; error?: string; id?: string; status?: string; seconds?: number; result?: unknown
+  finished_steps?: string[]; total_steps?: number
+}
 const read = async (res: Response): Promise<Answer> => (await res.json().catch(() => ({}))) as Answer
 export const MAX_UPLOAD = 200_000 // same as MAX_BYTES in server.py
 
@@ -135,8 +138,17 @@ export async function startJob(url: string, body: object): Promise<string> {
   throw new Error(`Could not start: ${a.error ?? `the server answered ${res.status}`}.`)
 }
 
+export async function stopAudit(id: string): Promise<void> {
+  const res = await fetch(`/api/audits/${encodeURIComponent(id)}`, { method: 'DELETE' })
+    .catch(() => { throw new Error('Could not reach the local server.') })
+  if (!res.ok) throw new Error((await read(res)).error ?? 'Could not stop the audit.')
+}
+
 /** Asks every two seconds until the job ends. Returns a function that stops asking. */
-export function followJob(url: string, on: { seconds: (n: number) => void; done: (result: unknown) => void; failed: (why: string) => void }) {
+export function followJob(url: string, on: {
+  seconds: (n: number) => void; done: (result: unknown) => void; failed: (why: string) => void
+  progress?: (finished: string[], total: number) => void; stopping?: () => void; stopped?: () => void
+}) {
   let timer = 0
   let stopped = false
   let misses = 0
@@ -149,6 +161,9 @@ export function followJob(url: string, on: { seconds: (n: number) => void; done:
       if (!res.ok) throw new Error(a.error)
       misses = 0
       on.seconds(Math.round(a.seconds ?? 0))
+      if (a.finished_steps && a.total_steps) on.progress?.(a.finished_steps, a.total_steps)
+      if (a.status === 'stopping') on.stopping?.()
+      if (a.status === 'stopped') return on.stopped?.()
       if (a.status === 'error') return on.failed(a.error ?? '')
       if (a.status === 'done') return on.done(a.result)
     } catch {
