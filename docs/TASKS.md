@@ -35,6 +35,8 @@ see what was not checked.
 
 | # | Task | Waits for | Done when |
 |---|---|---|---|
+| 42 | Follow linked library folders (pnpm). Codex wrote it, Gemini and Claude reviewed it | The end of 28, which runs on this code | The commit is in and its tests pass on Windows and Linux |
+| 50 | Engine fixes from the audit of 26 December: settings files saved by PowerShell, hostile settings files, exit code of a failed audit, no useless second Slither run, no Slither left running on Linux. Codex wrote them, Claude reviewed and shortened them | The end of 28 | The commits are in and their tests pass on Windows and Linux |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 49 | Blank the quoted contract code in older commits | Owner | No commit holds the quotes, and no commit is lost |
 | 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address. If GitHub refuses: push the same commits to a new repository and keep the old one private |
@@ -52,8 +54,6 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 | 38 | Install with one command, page included | Today it takes uv, Node, a clone and several commands |
 | 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
 | 40 | Show progress, and allow cancelling | A page audit takes minutes and shows only a clock |
-| 41 | Keep past reports on the local page | Only the latest one is kept, and a restart loses it |
-| 42 | Follow linked library folders (pnpm) | Their imports are reported as not found |
 | 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
 | 44 | Run on pull requests (GitHub Action, SARIF output) | Teams want findings where they review code |
@@ -66,6 +66,8 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 50 | Web fixes from the audit of 26 December | Plan | Gemini wrote them, Claude reviewed them | The page compares quotes by the engine's rule (both agree on 20,000 random pairs), big reports open faster, hidden characters and report files have tests. The unused exploit checker is gone |
+| 41 | Keep past reports on the local page | W2 | Codex wrote it, Gemini and Claude reviewed it | The latest 20, to open or delete |
 | 31 | Independent review of the import code and the server | Plan | Codex reviewed twice, Claude fixed | First round: ten faults, all fixed. Running the 28 real projects then showed four kinds of project that stopped Slither. Codex reviewed that fix too: five of six points fixed, the sixth does no harm |
 | 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
