@@ -1,4 +1,6 @@
+import codecs
 import os
+import sys
 
 import pytest
 
@@ -55,6 +57,32 @@ def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
     write(tmp_path, {"remappings.txt": "@x/=code/x\n@/=\n", "code/x/X.sol": "contract X {}", "Y.sol": "contract Y {}",
                      "A.sol": 'import "@x/X.sol"; import "@/Y.sol"; contract A is X, Y {}'})
     assert not project.load(tmp_path / "A.sol").missing
+
+
+@pytest.mark.parametrize("filename, settings", [
+    ("remappings.txt", "@x/=code/x/\r\n"),
+    ("foundry.toml", '[profile.default]\r\nremappings = ["@x/=code/x/"]\r\n'),
+])
+@pytest.mark.parametrize("encoding, bom", [
+    ("utf-8", b""),
+    ("utf-8", codecs.BOM_UTF8),
+    ("utf-16-le", codecs.BOM_UTF16_LE),
+    ("utf-16-be", codecs.BOM_UTF16_BE),
+])
+def test_foundry_settings_encodings(tmp_path, filename, settings, encoding, bom):
+    write(tmp_path, {"A.sol": 'import "@x/X.sol";', "code/x/X.sol": "contract X {}"})
+    (tmp_path / filename).write_bytes(bom + settings.encode(encoding))
+    found = project.load(tmp_path / "A.sol")
+    assert found.remaps == ["@x/X.sol=code/x/X.sol"] and not found.missing
+
+
+def test_deeply_nested_foundry_toml_is_ignored(tmp_path):
+    depth = sys.getrecursionlimit()
+    write(tmp_path, {"foundry.toml": "nested = " + "[" * depth + "0" + "]" * depth,
+                     "remappings.txt": "@x/=code/x/\n",
+                     "A.sol": 'import "@x/X.sol";', "code/x/X.sol": "contract X {}"})
+    found = project.load(tmp_path / "A.sol")
+    assert found.remaps == ["@x/X.sol=code/x/X.sol"] and not found.missing
 
 
 def test_two_versions_of_one_library_stay_apart(tmp_path):

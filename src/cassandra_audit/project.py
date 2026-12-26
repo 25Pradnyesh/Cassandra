@@ -3,6 +3,7 @@
 The project is untrusted: imports must resolve to `.sol` files under its root.
 """
 
+import codecs
 import contextlib
 import json
 import os
@@ -66,7 +67,10 @@ def _settings(path: Path) -> str:
     """A settings file, or nothing: a link could lead out of the project, and a pipe would never end."""
     if path.resolve() != path or not path.is_file() or path.stat().st_size > MAX_BYTES:
         return ""
-    return path.read_text(encoding="utf-8")
+    data = path.read_bytes()
+    # Windows PowerShell writes UTF-16 for `forge remappings > remappings.txt`.
+    encoding = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"
+    return data.decode(encoding)
 
 
 def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
@@ -74,7 +78,7 @@ def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
     lines, libs = [], ["lib", "node_modules", "dependencies"]
     with contextlib.suppress(OSError, UnicodeDecodeError):
         lines += _settings(folder / "remappings.txt").splitlines()
-    with contextlib.suppress(OSError, UnicodeDecodeError, tomllib.TOMLDecodeError):
+    with contextlib.suppress(OSError, UnicodeDecodeError, tomllib.TOMLDecodeError, RecursionError):
         config = tomllib.loads(_settings(folder / "foundry.toml"))
         profile = config.get("profile")
         profile = profile.get("default") if isinstance(profile, dict) else None
