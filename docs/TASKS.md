@@ -17,7 +17,6 @@ see what was not checked.
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 49 | Decide: older commits quote up to half of some small contracts that have no clear licence. Blank those quotes in the history (every commit stays, their IDs change), or accept them? | 12. Decide first, because it changes commit IDs again |
 | 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December | 12 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
 | 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
@@ -35,9 +34,8 @@ see what was not checked.
 | # | Task | Waits for | Done when |
 |---|---|---|---|
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
-| 49 | Blank the quoted contract code in older commits | Owner | No commit holds the quotes, and no commit is lost |
-| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address. If GitHub refuses: push the same commits to a new repository and keep the old one private |
-| 12 | Make the repository public | Owner, 47, 49 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
+| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address, and those from before 26 December, 20:00 also quote contracts without a clear licence. If GitHub refuses: push the same commits to a new repository and keep the old one private |
+| 12 | Make the repository public | Owner, 47 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
 | 36 | Release version 1.0 | 12 | Version number, tag and release notes are published |
 
 28 is about quality. If it is late, version 1 can still ship, with that limit written in the README.
@@ -72,6 +70,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 | 29 | Check the 78 other findings on the fixed contracts | Evals | Claude | A random 20 read: 6 real, 9 minor, 3 wrong, 2 cannot be decided. No second reader |
 | 30 | Look into the 10 missed bugs | Evals | Claude | [Causes](../src/cassandra_audit/evals/README.md#why-10-bugs-were-missed). Also found that the fixed files gave hints; the download script now removes them. No prompt change yet |
 | 33 | Check that the published result files may be shared | Plan | Claude | The real-contract file quotes no code. The `dev` and `holdout` files quoted up to half of some small contracts without a clear licence; now they give line numbers only. Older commits still hold the quotes, see 49 |
+| 49 | Blank the quoted contract code in older commits | Owner's decision | Claude | All 149 commits kept, with the same dates, authors and final files. Six old versions of three score files hold empty quotes now. Commit IDs changed from the first of them on |
 | 34 | Files that a public project needs | Plan | Claude | `SECURITY.md` and `CONTRIBUTING.md` |
 | 35 | Last check for secrets and personal details | Plan | Claude | Files, all commits, commit messages, image data and build runs are clean. One problem is outside the files, see 47 |
 | 50 | Even out the phone layout of "How it works" and "Limits" | W1 | Claude | Live. Viewed at 360 and 400 pixels wide in a browser, not yet on a phone, see 46 |

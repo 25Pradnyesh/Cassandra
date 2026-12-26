@@ -2,7 +2,7 @@
  "auditor": "cassandra",
  "split": "holdout",
  "model": "gpt-6.2-sol effort=medium",
- "git_commit": "1385d0b57df6f0284f94e35a46dcd79bed2c4ed5",
+ "git_commit": "6b644535a07eb1338833639b8bcf87c7d7c7179a",
  "uncommitted_changes": false,
  "dataset_commit": "230e649123477eff332742a59a1c7cc6dc286cab",
  "date": "2026-12-23T10:50:16+00:00",
