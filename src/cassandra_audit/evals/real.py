@@ -1,7 +1,7 @@
 """Real audited contracts: does the report name the bug human auditors confirmed, and stop naming it once fixed?
 
 uv run --with pyyaml python scripts/fetch_real.py
-uv run python -m cassandra_audit.evals.real [--limit N] [--jobs J] [--versions buggy fixed] [--projects]
+uv run python -m cassandra_audit.evals.real [--limit N] [--skip N] [--jobs J] [--versions buggy fixed] [--projects]
 
 Finished audits are kept, failed ones run again. A model matches each confirmed bug to the report, because
 these bugs have no class label. It is not told which version of the file was audited.
@@ -81,6 +81,7 @@ def summary(cases: list[dict], record: dict) -> dict:
 def main() -> None:
     p = argparse.ArgumentParser(prog="python -m cassandra_audit.evals.real")
     p.add_argument("--limit", type=int)
+    p.add_argument("--skip", type=int, default=0, help="leave out the N smallest, for a run shared by two models")
     p.add_argument("--jobs", type=int, default=3)
     p.add_argument("--versions", nargs="+", choices=["buggy", "fixed"], default=["buggy", "fixed"])
     p.add_argument("--projects", action="store_true", help="read the imports too")
@@ -90,7 +91,7 @@ def main() -> None:
 
     manifest = json.loads((ROOT / "data/real/manifest.json").read_text("utf-8"))
     # Smallest first, so a run that hits the plan's limit still covers as many contracts as possible.
-    cases = sorted(manifest["cases"], key=lambda c: c["lines"])[:args.limit]
+    cases = sorted(manifest["cases"], key=lambda c: c["lines"])[args.skip:args.limit]
     model = f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} effort={os.getenv('CASSANDRA_EFFORT', 'medium')}"
     out = ROOT / "results" / f"cassandra-real{args.name}.json"
     commit = git("rev-parse", "HEAD:src/cassandra_audit/agents")
