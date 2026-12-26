@@ -137,7 +137,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | E6 | Read imports as background when they are in the project; list what was read, left out or not found | M | Built |
 | E7 | Attach up to three similar past bugs | S | Built |
 | E8 | Write a Foundry exploit per kept finding, with the compiler the contract asks for. First trial, 2026-12-23: 8 attempts, 0 confirmed; the model provider's safety filter refused 4 | M | Postponed until after v1, see question 5 |
-| E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Built (`exploit.py`), not connected to audits |
+| E8a | Confirm only if the exploit passes on the original **and** fails on a control copy where the flaw is removed, and it asserts a concrete change in balance, owner or state. A test that passes on both proves nothing | M | Removed before v1, since nothing used it. Commit `cc831fe` still has it (`exploit.py`) |
 | E8b | If imports are missing or the contract cannot be compiled, leave the finding unconfirmed and say why | M | Built, not connected to audits |
 | E9 | Audit imported files too | C | Later |
 | E10 | Claim checker: take another tool's report and the contract, and say for each function whether the report quotes code that is really inside it. The model that reads the report never sees the contract | M | Built (`claims.py`) |

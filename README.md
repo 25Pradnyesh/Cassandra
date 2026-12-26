@@ -217,7 +217,7 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
 ## Not there yet
 - Imported code is background only: the report does not say its functions were checked. State variables and inheritance are listed as not proven.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
-- No finding is confirmed by an exploit yet, and version 1 will ship without that. The checker that would decide is built (`exploit.py`), but in a
+- No finding is confirmed by an exploit yet, and version 1 will ship without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
 - If one line of a function survives, the quote check can still be fooled.
 

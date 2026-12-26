@@ -30,7 +30,7 @@ agents read them as background. This changes the agents' input, so no published 
 2. The website was rebuilt on 24 December from the owner's two references: blue engravings, see [DESIGN.md](DESIGN.md).
    Its two sample audits were made again on 24 December with six agents, after the engine review. In the run where
    nothing is broken, the judge called the predictable lottery draw a note, not a bug.
-3. Exploit writing is postponed until after v1. `exploit.py` has the checker; nothing calls it yet. A review
+3. Exploit writing is postponed until after v1. Nothing called the checker (`exploit.py`), so it was removed; commit `cc831fe` still has it. A review
    showed that it can confirm a bug that is not there and that tests can reach the network. Fix both before connecting it.
    The Foundry tool (`_forge`) also needs: path checks after remapping, compiler choice from the needed files only, and a clear
    error for a malformed `foundry.toml`.
