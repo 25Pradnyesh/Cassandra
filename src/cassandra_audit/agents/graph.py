@@ -161,6 +161,10 @@ def listed_name(name: str, functions: list[str]) -> str:
 SLITHER_TIMEOUT = 150  # seconds for the whole tool server; Slither itself stops at 90
 
 
+class _SlitherFailed(RuntimeError):
+    """The same contract fails the same way again, so there is no second try."""
+
+
 async def _slither_over_mcp(path: Path, root: Path) -> dict:
     server = StdioServerParameters(command=sys.executable,
                                    args=["-m", "cassandra_audit.mcp_server", str(root)])
@@ -169,13 +173,13 @@ async def _slither_over_mcp(path: Path, root: Path) -> dict:
             await session.initialize()
             result = await session.call_tool("slither", {"path": path.relative_to(root).as_posix()})
             return json.loads(result.content[0].text)
-    raise TimeoutError(f"no answer in {SLITHER_TIMEOUT}s")
+    raise _SlitherFailed(f"no answer in {SLITHER_TIMEOUT}s")
 
 
 def static_analysis(state: State) -> dict:
     result = anyio.run(_slither_over_mcp, Path(state["path"]), Path(state["root"]))
     if not result["ok"]:
-        raise RuntimeError(result["message"])
+        raise _SlitherFailed(result["message"])
     alerts: dict[tuple, Finding] = {}
     spans = list(function_spans(state["source"]))
     for f in result["findings"]:
@@ -371,8 +375,9 @@ def cite_failed(state: State, error: NodeError) -> dict:
 
 def build():
     retry = RetryPolicy(max_attempts=2, initial_interval=1, retry_on=Exception)
+    static_retry = retry._replace(retry_on=lambda exc: not isinstance(exc, _SlitherFailed))
     g = StateGraph(State)
-    g.add_node("static", static_analysis, retry_policy=retry, error_handler=static_failed)
+    g.add_node("static", static_analysis, retry_policy=static_retry, error_handler=static_failed)
     g.add_node("planner", planner, retry_policy=retry, error_handler=plan_everything)
     g.add_node("worker", worker, retry_policy=retry, error_handler=worker_failed)
     # defer: wait for late failure handlers, so the judge runs once and after every worker

@@ -131,7 +131,10 @@ def test_every_worker_dead(vault):
 
 
 def test_slither_and_rag_down(vault, monkeypatch):
+    calls = []
+
     async def slither(path, root):
+        calls.append(path)
         return {"ok": False, "message": "no solc"}
 
     def search(*args, **kwargs):
@@ -140,7 +143,23 @@ def test_slither_and_rag_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     monkeypatch.setattr("cassandra_audit.rag.search", search)
     r = graph.audit(vault)
+    assert calls == [vault]
+    assert any(c.surface == "slither" and c.reason == "static analysis failed: no solc" for c in r.coverage)
     assert unchecked(r) == {"contract-level code", "slither", "references"} and len(r.findings) == 2
+
+
+def test_slither_startup_failure_is_retried(vault, monkeypatch):
+    calls = []
+
+    async def slither(path, root):
+        calls.append(path)
+        raise OSError("server did not start")
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    report = graph.audit(vault)
+    assert calls == [vault, vault]
+    assert any(c.surface == "slither" and c.reason == "static analysis failed: server did not start"
+               for c in report.coverage)
 
 
 def test_citations(vault):
@@ -485,8 +504,11 @@ def test_the_planner_cannot_give_the_agents_orders(monkeypatch):
 
 
 def test_a_stuck_slither_is_a_gap(vault, monkeypatch):
+    calls = []
+
     class Stuck:
         async def __aenter__(self):
+            calls.append("start")
             await graph.anyio.sleep(60)
 
         async def __aexit__(self, *args):
@@ -494,8 +516,11 @@ def test_a_stuck_slither_is_a_gap(vault, monkeypatch):
 
     monkeypatch.setattr(graph, "stdio_client", lambda server: Stuck())
     monkeypatch.setattr(graph, "SLITHER_TIMEOUT", 0.05)
-    with pytest.raises(TimeoutError, match="no answer"):
-        graph.anyio.run(REAL_SLITHER, vault, vault.parent)
+    monkeypatch.setattr(graph, "_slither_over_mcp", REAL_SLITHER)
+    report = graph.audit(vault)
+    assert calls == ["start"]
+    assert any(c.surface == "slither" and c.reason == "static analysis failed: no answer in 0.05s"
+               for c in report.coverage)
 
 
 def test_alerts_in_two_contracts_stay_apart(monkeypatch):
