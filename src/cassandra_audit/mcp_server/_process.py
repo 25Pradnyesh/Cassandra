@@ -2,6 +2,7 @@ import ctypes
 import os
 import signal
 import subprocess
+from contextlib import suppress
 from pathlib import Path
 from threading import Event, Thread
 from time import monotonic
@@ -9,6 +10,18 @@ from time import monotonic
 
 OUTPUT_LIMIT = 1024 * 1024
 TIMEOUT = 90
+_running: set[subprocess.Popen] = set()
+
+
+def stop_tools_on_sigterm() -> None:
+    """For Linux and macOS: tools run in their own session there, so they would outlive a stopped server."""
+    def stop(signum, _frame):
+        for proc in list(_running):
+            with suppress(ProcessLookupError):
+                os.killpg(proc.pid, signal.SIGKILL)
+        os._exit(128 + signum)  # a normal exit would wait for the tool's thread
+
+    signal.signal(signal.SIGTERM, stop)
 
 
 def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int = 0) -> dict:
@@ -44,6 +57,7 @@ def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int =
             creationflags=0x00000004 if windows else 0,  # CREATE_SUSPENDED
             start_new_session=not windows,
         )
+        _running.add(proc)
         if windows:
             # Enroll the suspended process before it can create any children.
             win32job.AssignProcessToJobObject(job, int(proc._handle))
@@ -65,14 +79,13 @@ def run(exe: Path, args: list[str], cwd: Path, env: dict[str, str], limit: int =
         if windows:
             job.Close()
         elif proc is not None:
-            try:
+            with suppress(ProcessLookupError):
                 os.killpg(proc.pid, signal.SIGKILL)
-            except ProcessLookupError:
-                pass
         if proc is not None:
             if proc.poll() is None:
                 proc.kill()
             proc.wait()
+            _running.discard(proc)
             for reader in readers:
                 reader.join()
             proc.stdout.close()

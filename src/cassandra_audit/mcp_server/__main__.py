@@ -1,10 +1,11 @@
 import argparse
+import os
 from functools import partial
 from pathlib import Path
 
 from anyio import to_thread
 
-from . import tools
+from . import _process, tools
 
 try:
     from mcp.server.mcpserver import MCPServer
@@ -58,6 +59,8 @@ def main() -> None:
         server = create_server(args.workspace)
     except (OSError, ValueError) as exc:
         parser.error(str(exc))
+    if os.name != "nt":
+        _process.stop_tools_on_sigterm()
     server.run(transport="stdio")
 
 

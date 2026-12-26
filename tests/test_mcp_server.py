@@ -1,10 +1,13 @@
 import os
 import shutil
+import signal
+import subprocess
 import sys
 import textwrap
 import time
 import tomllib
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import suppress
 from pathlib import Path
 
 import anyio
@@ -103,6 +106,55 @@ def test_process_timeout_kills_descendant(tmp_path, monkeypatch):
     assert started.exists()
     time.sleep(2.5)
     assert not survived.exists()
+
+
+@pytest.mark.skipif(os.name != "posix", reason="POSIX process groups")
+def test_stopping_the_server_kills_the_running_tool(tmp_path):
+    pid_file = tmp_path / "pid"
+    tool = textwrap.dedent("""
+        import os
+        import sys
+        import time
+        from pathlib import Path
+
+        pid_file = Path(sys.argv[1])
+        pending = pid_file.with_suffix(".tmp")
+        pending.write_text(str(os.getpid()))
+        pending.rename(pid_file)
+        time.sleep(30)
+    """)
+    server_code = textwrap.dedent("""
+        import os
+        import sys
+        from pathlib import Path
+        from threading import Thread
+        from cassandra_audit.mcp_server import _process
+
+        _process.stop_tools_on_sigterm()
+        worker = Thread(target=_process.run,
+                        args=(Path(sys.executable), ["-c", *sys.argv[1:]], Path.cwd(), dict(os.environ)))
+        worker.start()
+        worker.join()
+    """)
+    with subprocess.Popen([sys.executable, "-c", server_code, tool, str(pid_file)], cwd=REPO,
+                          env=dict(os.environ, PYTHONPATH=str(REPO / "src"))) as server:
+        pid = None
+        try:
+            deadline = time.monotonic() + 10
+            while not pid_file.exists() and server.poll() is None and time.monotonic() < deadline:
+                time.sleep(0.02)
+            assert pid_file.is_file()
+            pid = int(pid_file.read_text())
+            server.terminate()
+            server.wait(timeout=5)
+            with pytest.raises(ProcessLookupError):
+                os.kill(pid, 0)
+        finally:
+            if pid is not None:
+                with suppress(ProcessLookupError):
+                    os.killpg(pid, signal.SIGKILL)
+            if server.poll() is None:
+                server.kill()
 
 
 def test_process_output_cap(monkeypatch):
