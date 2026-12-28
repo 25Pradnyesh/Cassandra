@@ -1,7 +1,6 @@
 import * as m from 'motion/react-m'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { type Cell, className, isNote, type Matrix as Data, shortName } from '../lib/matrix.ts'
-import { reducedMotion } from '../lib/media.ts'
 
 export const STATE_LABEL = { checked: 'Checked, quote verified', unproven: 'Not proven', unchecked: 'Not checked' } as const
 export type Pick = { surface: string; fn: string }
@@ -14,12 +13,6 @@ export const describe = (c: Cell, name: string) => {
   const bugs = n ? `${n} ${n > 1 ? 'bugs' : 'bug'} reported. ` : ''
   const line = c.state === 'checked' ? `, line ${c.evidence[0]!.line}` : ''
   return `${className(c.surface)}, ${name}: ${bugs}${STATE_LABEL[c.state]}${line}`
-}
-
-/** Below 1024 px the answer is not beside the grid, so bring it on screen after a pick. */
-export const showAnswer = (el: Element | null) => {
-  if (!matchMedia('(max-width: 1023px)').matches) return
-  requestAnimationFrame(() => el?.scrollIntoView({ block: 'nearest', behavior: matchMedia(reducedMotion).matches ? 'auto' : 'smooth' }))
 }
 
 function Face({ cell, compact }: { cell: Cell; compact: boolean }) {

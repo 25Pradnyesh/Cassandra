@@ -2,6 +2,17 @@ import { useEffect, useRef, useSyncExternalStore } from 'react'
 
 export const reducedMotion = '(prefers-reduced-motion: reduce)'
 
+export function showAnswer(el: Element | null) {
+  if (!el) return
+  requestAnimationFrame(() => {
+    const { top, bottom } = el.getBoundingClientRect()
+    const view = window.visualViewport
+    const start = view?.offsetTop ?? 0
+    if (top >= start && bottom <= start + (view?.height ?? window.innerHeight)) return
+    el.scrollIntoView({ block: 'nearest', behavior: matchMedia(reducedMotion).matches ? 'auto' : 'smooth' })
+  })
+}
+
 export function useMedia(query: string): boolean {
   return useSyncExternalStore(
     (cb) => {

@@ -3,21 +3,25 @@ import { animate } from 'motion'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, type Sample } from '../lib/load.ts'
 import { buildMatrix, type Cell, isNote, isRejected, type Matrix as MatrixData, shortName, splitLines } from '../lib/matrix.ts'
-import { reducedMotion, useMedia } from '../lib/media.ts'
+import { reducedMotion, showAnswer, useMedia } from '../lib/media.ts'
 import type { Bundle } from '../lib/types.ts'
 import { Claim } from './Claim.tsx'
 import { Code } from './Code.tsx'
-import { describe, Legend, Matrix, type Pick, showAnswer } from './Matrix.tsx'
+import { describe, Legend, Matrix, type Pick } from './Matrix.tsx'
 
 type Point = { x: number; y: number }
 type Loaded = { bundle: Bundle; matrix: MatrixData }
 
 const BROKEN_CLASS = 'access_control'
 const START: Pick = { surface: BROKEN_CLASS, fn: 'Treasury.setOwner' }
+const THREAD_INSET = 7
 
 /** The thread leaves the quote, runs straight to `edge`, then drops to the line. */
 const threadPath = (a: Point, b: Point, edge: number, stacked: boolean, sag = 0) => {
-  if (stacked) return `M${a.x} ${a.y}H${edge - 10}Q${edge} ${a.y} ${edge} ${a.y + 10}V${b.y}`
+  if (stacked) {
+    const bend = Math.min(10, Math.max(0, edge - a.x))
+    return `M${a.x} ${a.y}H${edge - bend}Q${edge} ${a.y} ${edge} ${a.y + bend}V${b.y}`
+  }
   const mid = (edge + b.x) / 2
   return `M${a.x} ${a.y}H${edge}C${mid} ${a.y + sag} ${mid} ${b.y + sag} ${b.x} ${b.y}`
 }
@@ -53,15 +57,17 @@ export function Demo() {
   const line = now && cell ? focusLine(now.matrix, cell) : 1
   const checked = cell?.state === 'checked'
 
-  const rows = stacked ? 9 : 30
+  const rows = stacked ? 7 : 30
   const total = useMemo(() => (now ? splitLines(now.bundle.source).length : 0), [now])
   const from = Math.max(1, Math.min(line - Math.floor(rows / 2), total - rows + 1))
 
   const box = useRef<HTMLDivElement>(null)
+  const ledger = useRef<HTMLDivElement>(null)
   const claim = useRef<HTMLDivElement>(null)
   const quote = useRef<HTMLQuoteElement>(null)
   const code = useRef<HTMLDivElement>(null)
   const path = useRef<SVGPathElement>(null)
+  const cellPath = useRef<SVGPathElement>(null)
   const knot = useRef<SVGRectElement>(null)
   const last = useRef<{ a: Point; b: Point; edge: number } | null>(null)
 
@@ -77,10 +83,11 @@ export function Demo() {
       const target = code.current!.querySelector(`[data-line="${line}"]`)?.getBoundingClientRect()
       const q = quote.current?.querySelector('mark')?.getClientRects()[0]
       if (!target || !q) return null
+      const edge = c.right - o.left - (stacked ? THREAD_INSET : 0)
       return {
-        edge: c.right - o.left,
+        edge,
         a: { x: q.right - o.left, y: q.top + q.height / 2 - o.top },
-        b: { x: (stacked ? c.right : w.left) - o.left, y: target.top + target.height / 2 - o.top },
+        b: { x: stacked ? edge : w.left - o.left, y: target.top + target.height / 2 - o.top },
       }
     }
 
@@ -123,6 +130,7 @@ export function Demo() {
     const resize = new ResizeObserver(place)
     resize.observe(el)
     resize.observe(claim.current!)
+    if (stacked) resize.observe(code.current!)
     if (calm) {
       p.style.strokeDashoffset = '0'
       k.style.opacity = '1'
@@ -140,6 +148,44 @@ export function Demo() {
     }
   }, [cell, line, checked, stacked, calm])
 
+  useLayoutEffect(() => {
+    const link = cellPath.current
+    const el = box.current
+    const panel = claim.current
+    const scroll = ledger.current?.querySelector('.matrix-scroll')
+    const button = scroll?.querySelector('[aria-selected="true"] .cell')
+    const label = button?.closest('tr')?.querySelector('th')
+    if (!stacked || !checked || !link || !el || !panel || !scroll || !button || !label) return
+
+    const place = () => {
+      const frame = el.getBoundingClientRect()
+      const viewport = scroll.getBoundingClientRect()
+      const picked = button.getBoundingClientRect()
+      const q = quote.current?.querySelector('mark')?.getClientRects()[0]
+      const left = label.getBoundingClientRect().right
+      const right = viewport.left + scroll.clientWidth
+      if (!q || picked.right <= left + 1 || picked.left >= right - 1) {
+        link.removeAttribute('d')
+        return
+      }
+      const x = Math.min(picked.right, right - 1) - frame.left
+      const edge = panel.getBoundingClientRect().right - frame.left - THREAD_INSET
+      const join = q.top + q.height / 2 - frame.top
+      link.setAttribute('d', `M${x} ${picked.bottom - frame.top}V${viewport.bottom - frame.top + 2}H${edge}V${join}H${q.right - frame.left}`)
+    }
+    place()
+    const resize = new ResizeObserver(place)
+    resize.observe(scroll)
+    resize.observe(button)
+    resize.observe(panel)
+    scroll.addEventListener('scroll', place, { passive: true })
+    return () => {
+      scroll.removeEventListener('scroll', place)
+      resize.disconnect()
+      link.removeAttribute('d')
+    }
+  }, [cell, checked, stacked])
+
   const toggle = () => {
     setBroken(!broken)
     if (!broken) setPick({ surface: BROKEN_CLASS, fn: pick.fn })
@@ -148,7 +194,7 @@ export function Demo() {
   const select = (p: Pick) => {
     setPick(p)
     setSaid(describe(cellAt(now!.matrix, p)!, shortName(p.fn, now!.matrix.functions)))
-    showAnswer(claim.current)
+    if (stacked) showAnswer(claim.current)
   }
 
   const lost = data.broken?.matrix.rows.flat().filter((c) => c.state !== 'checked') ?? []
@@ -168,6 +214,27 @@ export function Demo() {
         </div>
 
         <div className="bench" ref={box}>
+          <div className="sheet sheet-matrix" ref={ledger}>
+            <div className="break">
+              <button type="button" role="switch" aria-checked={broken} aria-describedby="break-note" className="switch" onClick={toggle} disabled={!canBreak}>
+                <span className="switch-track" aria-hidden="true"><span /></span>
+                Break the access control agent
+              </button>
+              <p id="break-note" aria-live="polite">
+                {broken && now
+                  ? `${lost.length} of ${now.matrix.rows.flat().length} checks lost. ${missed.length ? `The bug in ${missed.map((f) => f.function).join(', ')} is no longer found, and the report marks that check as not done.` : ''}`
+                  : 'Shows a second real run, where we made that agent fail on purpose.'}
+              </p>
+            </div>
+            {now ? (
+              <>
+                <Matrix compact data={now.matrix} selected={cell ? { surface: cell.surface, fn: cell.fn } : null} onSelect={select} caption="Pick a claim: bug classes by function" />
+                <Legend compact />
+                <p className="visually-hidden" role="status">{said}</p>
+              </>
+            ) : null}
+          </div>
+
           <div className="sheet sheet-claim" ref={claim}>
             {now && cell ? (
               <Claim cell={cell} name={shortName(cell.fn, now.matrix.functions)} quoteRef={quote} />
@@ -191,28 +258,8 @@ export function Demo() {
             )}
           </div>
 
-          <div className="sheet sheet-matrix">
-            <div className="break">
-              <button type="button" role="switch" aria-checked={broken} aria-describedby="break-note" className="switch" onClick={toggle} disabled={!canBreak}>
-                <span className="switch-track" aria-hidden="true"><span /></span>
-                Break the access control agent
-              </button>
-              <p id="break-note" aria-live="polite">
-                {broken && now
-                  ? `${lost.length} of ${now.matrix.rows.flat().length} checks lost. ${missed.length ? `The bug in ${missed.map((f) => f.function).join(', ')} is no longer found, and the report marks that check as not done.` : ''}`
-                  : 'Shows a second real run, where we made that agent fail on purpose.'}
-              </p>
-            </div>
-            {now ? (
-              <>
-                <Matrix compact data={now.matrix} selected={cell ? { surface: cell.surface, fn: cell.fn } : null} onSelect={select} caption="Pick a claim: bug classes by function" />
-                <Legend compact />
-                <p className="visually-hidden" role="status">{said}</p>
-              </>
-            ) : null}
-          </div>
-
           <svg className="thread" aria-hidden="true">
+            <path ref={cellPath} className="thread-cell" />
             <path ref={path} pathLength={1} />
             <rect ref={knot} width="8" height="8" />
           </svg>
