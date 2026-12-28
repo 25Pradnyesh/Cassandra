@@ -66,8 +66,10 @@
   .scene { --u: min(1.9vw, 1.15svh); }
   .art-garland { width: calc(var(--u) * 52); margin-left: calc(var(--u) * -26); top: calc(var(--u) * -5.4); }
   .monogram { height: calc(var(--u) * 15.4); padding-top: calc(var(--u) * 5.3); }
-  .hero h1 { margin-top: calc(var(--u) * 2.4); font-size: min(calc(var(--u) * 7.6), 11vw); }
+  .hero h1 { margin-top: calc(var(--u) * 2.4 + 4px); font-size: min(calc(var(--u) * 7.6), 11vw); }
   .hero-date { margin-top: calc(var(--u) * 0.6); }
+  .hero-down { position: absolute; left: 50%; bottom: 8px; translate: -50% 0; display: grid; place-items: center; width: 44px; height: 44px; margin: 0; padding: 0; border: 1px solid var(--blue); border-radius: 50%; background: var(--paper); }
+  .hero-down svg { width: 16px; }
   .art-arch { width: calc(var(--u) * 25); }
   .art-lynx { width: calc(var(--u) * 37); }
   .art-seer { width: calc(var(--u) * 30); left: calc(var(--u) * -3); }
@@ -85,7 +87,7 @@
   .art-owl, .art-stag { display: none; }
 }
 @media (max-width: 360px) {
-  .nav-links { font-size: 12.5px; letter-spacing: -0.02em; }
+  .nav-links { column-gap: 6px; letter-spacing: -0.02em; }
 }
 @media (max-aspect-ratio: 1/1) and (max-height: 760px) {
   .art-owl, .art-stag { display: none; }
