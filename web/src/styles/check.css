@@ -46,6 +46,13 @@
 
 @media (max-width: 800px) {
   .check-form, .check-run > .wrap { grid-template-columns: minmax(0, 1fr); }
-  .check-steps ol { margin-top: 20px; }
+  .check-head { padding-block: 8px 16px; }
+  .check-head h1 { font-size: clamp(24px, 7.5vw, 38px); }
+  .check-head > .lead { margin-top: 8px; font-size: 16px; line-height: 1.45; }
+  .check-steps { padding-top: 20px; }
+  .check-steps h2 { font-size: 26px; }
+  .check-steps ol { margin-top: 10px; }
+  .check-steps li { grid-template-columns: 24px minmax(0, 1fr); align-items: baseline; padding-block: 8px; font-size: 16px; line-height: 1.4; }
+  .check-steps li::before { font-size: 24px; }
   .check-run > .wrap > div + div { padding-top: 0; border-top: 0; }
 }
