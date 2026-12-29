@@ -180,9 +180,11 @@ curl -fsSL https://chatgpt.com/codex/install.sh | sh
 codex login                                 # in a new terminal, so that it finds uv and codex
 ```
 
-Then, from the clone:
+Then:
 
 ```
+git clone https://github.com/25Pradnyesh/cassandra
+cd cassandra
 uv run cassandra setup
 uv run cassandra audit examples/Treasury.sol
 ```
@@ -267,3 +269,5 @@ Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](do
 [MIT](LICENSE), for the code and the files written for this project. Setup downloads audit texts, and the benchmark
 fetch script downloads benchmark contracts. Both keep their own licences. The saved scores give line numbers instead of their code; a few reports quote single lines.
 `results/pashov-auditor` was made with [pashov/skills](https://github.com/pashov/skills), see the notice there. The engravings on the website were made with Google Gemini.
+
+Built by [Pradnyesh](https://github.com/25Pradnyesh).

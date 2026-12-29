@@ -9,7 +9,7 @@ Updated 2026-12-29. Target: version 1 on 31 December.
 
 ## Left before anyone can use it
 
-Today a stranger cannot use Cassandra: the code is private, and the public site only shows saved reports. "Version 1" below
+The code is public since 29 December. "Version 1" below
 means that a stranger on Windows or Linux can install it from the README, audit their own contract with their own AI login, and
 see what was not checked.
 
@@ -17,11 +17,10 @@ see what was not checked.
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December. On 29 December there was no mail about it and an old commit still opened | 12 |
+| 47 | Pass on GitHub's answer about removing the old commits, sent on 25 December. Cassandra no longer waits for it (decided 29 December), but the request also covers other repositories | Closes 47 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
-| 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
 | 51 | Optional: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried |
-| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, clone with the GitHub CLI (`sudo apt install gh`, `gh auth login`) while the code is private, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
+| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
 
 ### Can move now
 
@@ -34,11 +33,9 @@ see what was not checked.
 | # | Task | Waits for | Done when |
 |---|---|---|---|
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
-| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address, and those from before 26 December, 20:00 also quote contracts without a clear licence. If GitHub refuses: push the same commits to a new repository and keep the old one private |
-| 12 | Make the repository public | Owner, 47 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
-| 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | 12 | Version number, tag and release notes are published |
+| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID |
+| 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | The owner's yes | Version number, tag and release notes are published |
 
-If GitHub has not answered by 31 December, version 1 waits for it.
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
 
 ## Left to reach its full potential, after version 1
@@ -57,6 +54,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 12 | Make the repository public | Plan | Owner decided, Claude checked and did it | Public since 29 December. The whole history was searched for passwords and keys first: none |
 | 37 | Accept an API as well as a signed-in command line tool | Plan | Codex wrote it, Gemini and Claude reviewed it | `CASSANDRA_API_URL` and `CASSANDRA_API_KEY`. Tests check that the key stays out of errors and out of Slither, Foundry and git. Tried with a stand-in for the API only |
 | 44 | Run on pull requests with a GitHub Action | Plan | Codex wrote it, Gemini and Claude reviewed it | [Guide](github-action.md). It ran on GitHub in two minutes with a stand-in for the API. A real API, a pull request and the SARIF upload are not tried |
 | 32 | Prepare the Linux try | Plan | Gemini checked the README, Claude fixed it | Install steps for a fresh Ubuntu. On Linux the search model now runs on the CPU, which saves about 3 GB of downloads |
@@ -101,6 +99,6 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 ## Rules
 - Two agents never edit the same files at once. Each Codex job gets its own clone.
-- Agents do not commit. Claude makes one commit per finished piece and pushes it to the private repository.
+- Agents do not commit. Claude makes one commit per finished piece and pushes it.
 - No commits while `cassandra_audit.evals` runs: its `--resume` needs the same commit.
 - Watch the quota: a full audit is about 90,000 input tokens.

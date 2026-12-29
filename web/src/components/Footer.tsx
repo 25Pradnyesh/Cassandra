@@ -1,6 +1,6 @@
 const COLUMNS: [string, [string, string][]][] = [
   ['Navigation', [['Proof', '#demo'], ['How it works', '#how'], ['Results', '#results'], ['Limits', '#limits']]],
-  ['Use it', [['Sample report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run']]],
+  ['Use it', [['Sample report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run'], ['Source code', 'https://github.com/25Pradnyesh/cassandra']]],
   ['Built with', [['Slither', 'https://github.com/crytic/slither'], ['LangGraph', 'https://github.com/langchain-ai/langgraph'], ['SmartBugs Curated', 'https://github.com/smartbugs/smartbugs-curated']]],
 ]
 
@@ -12,6 +12,7 @@ export function Footer() {
           <a href="#/">Cassandra</a>
           <p>An AI auditor for Solidity contracts that shows its proof. It does not replace a human audit.</p>
           <p>Not related to Apache Cassandra, the database.</p>
+          <p>Built by <a href="https://github.com/25Pradnyesh">Pradnyesh</a>.</p>
         </div>
         {COLUMNS.map(([title, links]) => (
           <nav key={title} aria-label={title}>

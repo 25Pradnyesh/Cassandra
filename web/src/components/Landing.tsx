@@ -92,9 +92,9 @@ export function Landing() {
         <section id="run" className="run wrap" aria-labelledby="run-title">
           <div>
             <h2 id="run-title">Run it</h2>
-            <p className="lead">You need Python 3.12 or 3.13, uv, and the Codex CLI with a login. It uses that login, so there is no API key to set.</p>
-            <p className="lead">The code is not public yet. These commands run inside its folder.</p>
-            <p className="fine">A small contract takes about 90,000 input tokens of that plan's quota. Tested on Windows 11 only.</p>
+            <p className="lead">You need Python 3.12 or 3.13, uv, and the Codex CLI with a login. It uses that login, so there is no API key to set. An OpenAI-style API works too.</p>
+            <p className="lead">Get the <a href="https://github.com/25Pradnyesh/cassandra">code from GitHub</a>. These commands run inside its folder.</p>
+            <p className="fine">A small contract takes about 90,000 input tokens of that plan's quota. Full audits were tried on Windows 11 only.</p>
           </div>
           <div>{COMMANDS.map(([l, t]) => <Command key={t} label={l} text={t} />)}</div>
         </section>

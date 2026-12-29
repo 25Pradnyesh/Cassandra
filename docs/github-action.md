@@ -49,6 +49,5 @@ A small contract uses about 90,000 input tokens.
 The job summary shows findings by severity and what Cassandra did not check.
 Omit `fail-on` to report findings without failing the job because of their severity.
 
-Other repositories can use this action once the Cassandra repository is public.
 On 29 December 2026 the action ran on GitHub with a stand-in for the API, on a push. Not tried yet:
 a real API, a pull request, and the SARIF upload.
