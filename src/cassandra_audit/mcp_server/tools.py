@@ -2,7 +2,6 @@
 
 import argparse
 import contextlib
-import fnmatch
 import json
 import ntpath
 import os
@@ -41,13 +40,13 @@ def _root(workspace: str | Path) -> Path:
     return root
 
 
-def _relative(value: str, *, pattern: bool = False) -> Path:
+def _relative(value: str) -> Path:
     parts = value.replace("\\", "/").split("/")
     if (
         not value or value.startswith(("/", "\\")) or ":" in value
         or any(ord(char) < 32 for char in value)
         or any(part == ".." or (part != "." and part.endswith((".", " "))) for part in parts)
-        or (not pattern and any(_reserved(part) for part in parts if part and part != "."))
+        or any(_reserved(part) for part in parts if part and part != ".")
     ):
         raise ValueError("Expected a workspace-relative path without parent traversal")
     return Path(*parts)
@@ -74,72 +73,6 @@ def _files(root: Path, *, skip_hidden: bool = False):
             path = directory / name
             if (not skip_hidden or not name.startswith(".")) and not _linked(path) and path.is_file():
                 yield path
-
-
-def _glob(parts: tuple[str, ...], pattern: tuple[str, ...]) -> bool:
-    positions = {0}
-    for component in pattern:
-        if not positions:
-            return False
-        if component == "**":
-            positions = set(range(min(positions), len(parts) + 1))
-        else:
-            positions = {
-                i + 1 for i in positions if i < len(parts) and fnmatch.fnmatchcase(parts[i], component)
-            }
-    return len(parts) in positions
-
-
-def list_files(pattern: str = "**/*", *, workspace: str | Path) -> dict:
-    """List files matching a workspace-relative glob."""
-    try:
-        root = _root(workspace)
-        glob = _relative(pattern, pattern=True).parts
-        literal = []
-        for part in glob:
-            if any(char in part for char in "*?["):
-                break
-            literal.append(part)
-        _path(root, "/".join(literal) or ".")
-        paths, size = [], 0
-        for path in _files(root, skip_hidden=True):
-            relative = path.relative_to(root)
-            if _glob(relative.parts, glob):
-                name = relative.as_posix()
-                size += len(json.dumps(name)) + 2
-                if size > _process.OUTPUT_LIMIT:
-                    return _error("output_limit", "File listing exceeds the output cap")
-                paths.append(name)
-        return {"ok": True, "files": sorted(paths)}
-    except (OSError, ValueError, RuntimeError) as exc:
-        return _error("invalid_path", str(exc))
-
-
-def read_file(path: str, start: int = 1, end: int | None = None, *, workspace: str | Path) -> dict:
-    """Read an inclusive, one-based range from a workspace text file."""
-    if start < 1 or (end is not None and end < start):
-        return _error("invalid_range", "Expected 1 <= start <= end")
-    try:
-        file = _path(_root(workspace), path)
-        if not file.is_file():
-            return _error("invalid_path", "Expected a regular workspace file")
-        output = bytearray()
-        with file.open("rb") as stream:
-            number = 1
-            while end is None or number <= end:
-                line = stream.readline(_process.OUTPUT_LIMIT + 1)
-                if not line:
-                    break
-                if len(line) > _process.OUTPUT_LIMIT:
-                    return _error("output_limit", "A file line exceeds the output cap")
-                if number >= start:
-                    output.extend(line)
-                    if len(output) > _process.OUTPUT_LIMIT:
-                        return _error("output_limit", "File excerpt exceeds the output cap")
-                number += 1
-        return {"ok": True, "content": output.decode("utf-8", errors="replace")}
-    except (OSError, ValueError, RuntimeError) as exc:
-        return _error("invalid_path", str(exc))
 
 
 def _executable(name: str, root: Path) -> Path | None:
@@ -174,95 +107,7 @@ def _environment(scratch: Path) -> dict[str, str]:
     return env
 
 
-_REVISION = re.compile(r"[A-Za-z0-9][A-Za-z0-9._/-]*(?:[~^][0-9]*)*")
 _TEST_NAME = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
-
-
-def _git(root: Path, args: list[str]) -> dict:
-    exe = _executable("git", root)
-    if exe is None:
-        return _error("tool_missing", "git is not installed or on PATH")
-    metadata = root / ".git"
-    if _linked(metadata) or not metadata.is_dir():
-        return _error("invalid_workspace", "Workspace must contain its own .git directory")
-    objects = metadata / "objects"
-    if _linked(objects) or not objects.is_dir():
-        return _error("invalid_workspace", "Git objects must be inside the workspace")
-    for directory, dirs, files in objects.walk(follow_symlinks=False):
-        if any(_linked(directory / name) for name in (*dirs, *files)):
-            return _error("invalid_workspace", "Git object links are unsupported")
-    for name in ("alternates", "http-alternates"):
-        if (objects / "info" / name).exists():
-            return _error("invalid_workspace", "Git object alternates are unsupported")
-
-    with TemporaryDirectory(prefix="cassandra-git-") as tmp:
-        scratch = Path(tmp)
-        clean_git = scratch / "repository"
-        worktree = scratch / "worktree"
-        worktree.mkdir()
-        for name in ("objects", "refs"):
-            (clean_git / name).mkdir(parents=True, exist_ok=True)
-        # Isolate execution from local Git config, filters, hooks, and replace refs.
-        for name in ("HEAD", "packed-refs", "shallow", "index", "refs"):
-            source = metadata / name
-            if _linked(source):
-                return _error("invalid_workspace", "Git metadata links are unsupported")
-            if source.is_file():
-                shutil.copyfile(source, clean_git / name)
-            elif source.is_dir():
-                for file in _files(source):
-                    target = clean_git / file.relative_to(metadata)
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copyfile(file, target)
-        for index in metadata.glob("sharedindex.*"):
-            if _linked(index):
-                return _error("invalid_workspace", "Git index links are unsupported")
-            shutil.copyfile(index, clean_git / index.name)
-        env = _environment(scratch)
-        env.update(
-            GIT_OBJECT_DIRECTORY=str(objects), GIT_CONFIG_NOSYSTEM="1", GIT_ATTR_NOSYSTEM="1",
-            GIT_NO_REPLACE_OBJECTS="1", GIT_OPTIONAL_LOCKS="0", GIT_TERMINAL_PROMPT="0",
-        )
-        git_args = [
-            "--no-pager", "--literal-pathspecs", "--git-dir", str(clean_git),
-            "--work-tree", str(worktree),
-        ]
-        if args[0] == "diff":
-            tracked = _process.run(exe, [*git_args, "ls-files", "--cached", "-z"], worktree, env)
-            if not tracked["ok"]:
-                return tracked
-            for path in dict.fromkeys(tracked["stdout"].rstrip("\0").split("\0")):
-                if not path:
-                    continue
-                relative = _relative(path)
-                source = _path(root, path)
-                if _linked(root / relative):
-                    return _error("invalid_workspace", "Tracked file links are unsupported")
-                if source.is_file():
-                    target = worktree / relative
-                    target.parent.mkdir(parents=True, exist_ok=True)
-                    shutil.copy2(source, target)
-        return _process.run(exe, [*git_args, *args], worktree, env)
-
-
-def git_log(path: str = ".", *, workspace: str | Path) -> dict:
-    """Show recent Git commits touching a workspace path."""
-    try:
-        root = _root(workspace)
-        relative = _path(root, path).relative_to(root).as_posix()
-        return _git(root, ["log", "-n", "50", "--format=%h %s", "--", relative])
-    except (OSError, ValueError, RuntimeError) as exc:
-        return _error("git_error", str(exc))
-
-
-def git_diff(rev: str, *, workspace: str | Path) -> dict:
-    """Compare the workspace with the given Git revision."""
-    if not _REVISION.fullmatch(rev) or ".." in rev or "//" in rev:
-        return _error("invalid_revision", "Expected a commit hash or a ref with optional ancestry")
-    try:
-        return _git(_root(workspace), ["diff", "--no-ext-diff", "--no-textconv", "--ignore-submodules", rev, "--"])
-    except (OSError, ValueError, RuntimeError) as exc:
-        return _error("git_error", str(exc))
 
 
 _CONSTRAINT = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?")

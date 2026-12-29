@@ -32,22 +32,6 @@ def create_server(workspace: str | Path):
     async def forge_test(match_test: str) -> dict:
         return await call(tools.forge_test, match_test)
 
-    @server.tool(description=tools.git_log.__doc__, structured_output=True)
-    async def git_log(path: str = ".") -> dict:
-        return await call(tools.git_log, path)
-
-    @server.tool(description=tools.git_diff.__doc__, structured_output=True)
-    async def git_diff(rev: str) -> dict:
-        return await call(tools.git_diff, rev)
-
-    @server.tool(description=tools.list_files.__doc__, structured_output=True)
-    async def list_files(pattern: str = "**/*") -> dict:
-        return await call(tools.list_files, pattern)
-
-    @server.tool(description=tools.read_file.__doc__, structured_output=True)
-    async def read_file(path: str, start: int = 1, end: int | None = None) -> dict:
-        return await call(tools.read_file, path, start, end)
-
     return server
 
 

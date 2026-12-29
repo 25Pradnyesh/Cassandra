@@ -30,10 +30,9 @@ UV = shutil.which("uv.exe" if os.name == "nt" else "uv")
     "nested\\..\\Vault.sol", ".. /Vault.sol", "Vault.sol:stream",
 ])
 def test_reject_path_escapes(tmp_path, path):
-    assert not tools.read_file(path, workspace=tmp_path)["ok"]
-    assert not tools.list_files(path, workspace=tmp_path)["ok"]
-    assert not tools.slither(path, workspace=tmp_path)["ok"]
-    assert not tools.git_log(path, workspace=tmp_path)["ok"]
+    result = tools.slither(path, workspace=tmp_path)
+    assert result["error"] == "slither_error"
+    assert "workspace-relative path without parent traversal" in result["message"]
 
 
 def test_reject_resolved_link_escape(tmp_path):
@@ -50,11 +49,10 @@ def test_reject_resolved_link_escape(tmp_path):
     else:
         link.symlink_to(elsewhere, target_is_directory=True)
 
-    assert not tools.read_file("link/Secret.sol", workspace=root)["ok"]
-    assert not tools.slither("link/Secret.sol", workspace=root)["ok"]
-    assert not tools.git_log("link/Secret.sol", workspace=root)["ok"]
-    assert not tools.list_files("link/*.sol", workspace=root)["ok"]
-    assert tools.list_files("**/*.sol", workspace=root) == {"ok": True, "files": []}
+    result = tools.slither("link/Secret.sol", workspace=root)
+    assert result["error"] == "slither_error"
+    assert "outside the workspace" in result["message"]
+    assert list(tools._files(root, skip_hidden=True)) == []
 
 
 @pytest.mark.parametrize("value", ["--help", "-n", "HEAD --help", "HEAD:foo", "HEAD..main", "test.*"])
@@ -63,19 +61,7 @@ def test_reject_flag_injection(tmp_path, monkeypatch, value):
         pytest.fail("Rejected inputs must never launch a tool")
 
     monkeypatch.setattr(_process, "run", unexpected)
-    assert not tools.git_diff(value, workspace=tmp_path)["ok"]
     assert not tools.forge_test(value, workspace=tmp_path)["ok"]
-
-
-def test_read_and_glob(tmp_path):
-    (tmp_path / "nested").mkdir()
-    (tmp_path / "nested" / "Other.sol").touch()
-    (tmp_path / "Vault.sol").write_bytes(b"first\r\nsecond\r\nthird\r\n")
-    assert tools.list_files("**/*.sol", workspace=tmp_path) == {
-        "ok": True, "files": ["Vault.sol", "nested/Other.sol"],
-    }
-    assert tools.read_file("Vault.sol", 2, 2, workspace=tmp_path)["content"] == "second\r\n"
-    assert tools.read_file("Vault.sol", 3, 2, workspace=tmp_path)["error"] == "invalid_range"
 
 
 def test_process_timeout_kills_descendant(tmp_path, monkeypatch):
@@ -218,7 +204,6 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
 
 
 def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
-    (tmp_path / ".git" / "objects").mkdir(parents=True)
     (tmp_path / "Example.sol").write_text("pragma solidity ^0.8.0;", encoding="utf-8")
     monkeypatch.setenv("CASSANDRA_API_KEY", "parent-only")
     monkeypatch.setattr(tools, "_executable", lambda name, *_: Path(name))
@@ -233,8 +218,7 @@ def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
     monkeypatch.setattr(_process, "run", verify)
     assert tools.slither("Example.sol", workspace=tmp_path)["ok"]
     assert tools.forge_build(workspace=tmp_path)["ok"]
-    assert tools.git_log(workspace=tmp_path)["ok"]
-    assert seen == ["slither", "forge", "git"]
+    assert seen == ["slither", "forge"]
 
 
 def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):
@@ -265,25 +249,42 @@ def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):
 
 
 def test_real_stdio_mcp_round_trip():
+    server_code = textwrap.dedent("""
+        from pathlib import Path
+        from cassandra_audit.mcp_server import _process, tools
+        from cassandra_audit.mcp_server.__main__ import main
+
+        def run(exe, args, cwd, env, **kwargs):
+            assert exe.name == "slither" and args[0] == "Vault.sol"
+            assert (cwd / args[0]).read_bytes().startswith(b"pragma solidity 0.4.25;")
+            return {"ok": True, "returncode": 0,
+                    "stdout": '{"success": true, "results": {"detectors": []}}'}
+
+        tools._executable = lambda name, root: Path(name)
+        tools._compiler = lambda specs, scratch: scratch / "solc"
+        _process.run = run
+        main()
+    """)
+
     async def round_trip():
         params = StdioServerParameters(
-            command=UV,
-            args=["--no-cache", "run", "--no-sync", "python", "-B", "-m", "cassandra_audit.mcp_server", str(VAULT)],
+            command=sys.executable,
+            args=["-B", "-c", server_code, str(VAULT)],
             cwd=REPO,
+            env={"PYTHONPATH": str(REPO / "src")},
         )
         with anyio.fail_after(30):
             async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
                 await session.initialize()
                 listed = await session.list_tools()
-                assert {tool.name for tool in listed.tools} == {
-                    "slither", "forge_build", "forge_test", "git_log", "git_diff", "list_files", "read_file",
-                }
+                assert {tool.name for tool in listed.tools} == {"slither", "forge_build", "forge_test"}
                 assert all("workspace" not in tool.input_schema.get("properties", {}) for tool in listed.tools)
-                response = await session.call_tool("read_file", {"path": "Vault.sol", "start": 1, "end": 1})
+                response = await session.call_tool("slither", {"path": "Vault.sol"})
                 assert not response.is_error
-                assert response.structured_content["content"].strip() == "pragma solidity 0.4.25;"
-                rejection = await session.call_tool("read_file", {"path": "../Vault.sol"})
-                assert rejection.structured_content["error"] == "invalid_path"
+                assert response.structured_content == {"ok": True, "findings": []}
+                rejection = await session.call_tool("slither", {"path": "../Vault.sol"})
+                assert rejection.structured_content["error"] == "slither_error"
+                assert "workspace-relative path without parent traversal" in rejection.structured_content["message"]
 
     anyio.run(round_trip)
 

@@ -42,7 +42,7 @@ flowchart LR
 | Folder | What it does |
 |---|---|
 | `src/cassandra_audit/agents` | LangGraph pipeline, retries, failure routes, quote check |
-| `src/cassandra_audit/mcp_server` | MCP tools that work on a copy, without shell access: Slither, Foundry, git, files. Not cut off from the network ([details](src/cassandra_audit/mcp_server/README.md)) |
+| `src/cassandra_audit/mcp_server` | Slither and Foundry MCP tools that work on a copy without shell access. Not cut off from the network ([details](src/cassandra_audit/mcp_server/README.md)) |
 | `src/cassandra_audit/rag` | Hybrid search over past audit findings ([details](src/cassandra_audit/rag/README.md)) |
 | `src/cassandra_audit/evals` | Benchmark, baseline and scoring ([details](src/cassandra_audit/evals/README.md)) |
 | `src/cassandra_audit/server.py`, `web/` | Local API and web page |
