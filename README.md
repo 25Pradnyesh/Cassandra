@@ -201,6 +201,8 @@ provider. Full audits were tried on Windows 11 only. The tests also pass on Ubun
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
 repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
 
+See [Run Cassandra on pull requests](docs/github-action.md) for GitHub Actions setup.
+
 `CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
 
 ```

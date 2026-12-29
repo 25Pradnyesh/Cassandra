@@ -1,0 +1,56 @@
+name: Cassandra audit
+description: Audit one Solidity contract and write a SARIF report.
+inputs:
+  contract:
+    description: Path to a Solidity file in the caller's checkout.
+    required: true
+  api-url:
+    description: Base URL of the OpenAI-style API.
+    required: true
+  api-key:
+    description: API key for the model provider.
+    required: true
+  model:
+    description: Model name at the provider.
+    required: true
+  fail-on:
+    description: Set to high to fail on a high-severity finding.
+    required: false
+    default: none
+outputs:
+  sarif:
+    description: Path to the SARIF report.
+    value: ${{ steps.audit.outputs.sarif }}
+runs:
+  using: composite
+  steps:
+    - uses: astral-sh/setup-uv@v6
+      with:
+        working-directory: ${{ github.action_path }}
+        python-version: "3.12"
+        enable-cache: "false"
+    - name: Set up Cassandra
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        CASSANDRA_API_URL: ${{ inputs.api-url }}
+        CASSANDRA_MODEL: ${{ inputs.model }}
+        UV_NO_ENV_FILE: "1"
+        UV_LOCKED: "1"
+        PYTHONSAFEPATH: "1"
+        PYTHONPATH: ""
+      run: uv run --project "$GITHUB_ACTION_PATH" cassandra setup
+    - name: Audit and report
+      id: audit
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      env:
+        CASSANDRA_CONTRACT: ${{ inputs.contract }}
+        CASSANDRA_API_URL: ${{ inputs.api-url }}
+        CASSANDRA_API_KEY: ${{ inputs.api-key }}
+        CASSANDRA_MODEL: ${{ inputs.model }}
+        CASSANDRA_FAIL_ON: ${{ inputs.fail-on }}
+        UV_NO_ENV_FILE: "1"
+        PYTHONSAFEPATH: "1"
+        PYTHONPATH: ""
+      run: uv run --project "$GITHUB_ACTION_PATH" --no-sync python -I "$GITHUB_ACTION_PATH/scripts/github_action.py"
