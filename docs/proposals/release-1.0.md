@@ -1,4 +1,3 @@
-<!-- Draft. Publish after the code is public. -->
 # Cassandra 1.0
 
 ## What it does
@@ -10,11 +9,12 @@ Cassandra is an open-source AI auditor for Solidity smart contracts (unrelated t
 - Audit a Solidity contract from the command line or local web page, showing what was found, checked, and not checked.
 - Resolve imports via `foundry.toml`, `remappings.txt`, `lib/`, and `node_modules/` so Slither compiles them and agents read them as background.
 - Check another AI tool's report against a contract to see which functions quote real code.
-- Switch between signed-in CLI providers (`gpt`, `gemini`, or `claude`).
+- Use a signed-in AI tool (Codex, Antigravity for Gemini, or Claude Code), or any OpenAI-style API with your own key.
+- Write findings as SARIF, and audit a contract on pull requests with the [GitHub Action](https://github.com/25Pradnyesh/Cassandra/blob/v1.0.0/docs/github-action.md).
 
 ## How to start
 
-See the [README](https://github.com/25Pradnyesh/Cassandra#run-it) for setup and commands. You need `uv`, a signed-in AI CLI (Codex CLI by default), `solc-select`, and Node 22.12 or newer for the web UI.
+See the [README](https://github.com/25Pradnyesh/Cassandra#run-it) for setup and commands. You need git, uv, and a signed-in AI tool (Codex CLI by default) or an API key. The local web page also needs Node 22.12 or newer.
 
 ## Measured results
 
@@ -31,6 +31,8 @@ One run each. Except for the last line, the scores were measured before the 24 D
 - Exploits are not confirmed. A clean report does not prove that a contract has no bugs: for 9 of the 10 real bugs that finished audits of the first run missed, the agents had proven that they read the function.
 - Only the contract you name is audited. Imported files are read as background, linked folders (pnpm) only when they stay inside the project, and state variables and inheritance are listed as not proven.
 - Full audits were run on Windows 11. On Linux only the tests run, and macOS was not tried.
+- The API support and the GitHub Action were only tried with a stand-in for the API. A real API, a pull request and the SARIF upload were not tried.
+- An audit costs quota or money: about 90,000 input tokens for a small contract.
 - Source code is sent to your model provider, and Gemini's web search cannot be switched off, so avoid it for contracts you do not trust.
 
 ## Licence

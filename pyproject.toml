@@ -1,6 +1,6 @@
 [project]
 name = "cassandra-audit"
-version = "0.1.0"
+version = "1.0.0"
 description = "Multi-agent smart contract auditor that proves what it found and reports what it did not check"
 readme = "README.md"
 license = "MIT"

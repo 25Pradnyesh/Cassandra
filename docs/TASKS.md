@@ -1,17 +1,16 @@
 # Who does what
 
-Updated 2026-12-29. Target: version 1 on 31 December.
+Updated 2026-12-29. Version 1.0.0 was released on 29 December.
 
 - **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
 - **Gemini** (`gemini-4-hydrogen-medium`, read-only) reviews that code, and drafts screens and words. Claude builds and tests them.
 - **Owner** decides what is in the "Owner" list below.
 
-## Left before anyone can use it
+## Still open
 
-The code is public since 29 December. "Version 1" below
-means that a stranger on Windows or Linux can install it from the README, audit their own contract with their own AI login, and
-see what was not checked.
+The code is public and version 1.0.0 is released. A stranger on Windows can install it from the README, audit their own contract
+with their own AI login, and see what was not checked. On Linux one real audit is still missing.
 
 ### Owner
 
@@ -34,7 +33,6 @@ see what was not checked.
 |---|---|---|---|
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
-| 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | The owner's yes | Version number, tag and release notes are published |
 
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
 
@@ -54,6 +52,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 36 | Release version 1.0 | Plan | Gemini drafted the notes, Claude corrected and published them | [v1.0.0](https://github.com/25Pradnyesh/Cassandra/releases/tag/v1.0.0) |
 | 12 | Make the repository public | Plan | Owner decided, Claude checked and did it | Public since 29 December. The whole history was searched for passwords and keys first: none |
 | 37 | Accept an API as well as a signed-in command line tool | Plan | Codex wrote it, Gemini and Claude reviewed it | `CASSANDRA_API_URL` and `CASSANDRA_API_KEY`. Tests check that the key stays out of errors and out of Slither, Foundry and git. Tried with a stand-in for the API only |
 | 44 | Run on pull requests with a GitHub Action | Plan | Codex wrote it, Gemini and Claude reviewed it | [Guide](github-action.md). It ran on GitHub in two minutes with a stand-in for the API. A real API, a pull request and the SARIF upload are not tried |
