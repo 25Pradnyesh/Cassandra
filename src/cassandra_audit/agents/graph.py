@@ -226,6 +226,20 @@ def static_failed(state: State, error: NodeError) -> Command:
         surface="slither", checked=False, reason=f"static analysis failed: {error.error}"[:300])]})
 
 
+def slither_only(state: State) -> dict:
+    """Without functions the agents have nothing to quote, but Slither can still find a shadowed variable."""
+    reason = "no functions found"
+    gaps = [Coverage(surface=c, checked=False, reason=reason) for c in BugClass if c != BugClass.OTHER]
+    try:
+        findings = unreviewed({**state, **static_analysis(state)})
+    except Exception as error:
+        findings = []
+        gaps.append(Coverage(surface="slither", checked=False, reason=f"static analysis failed: {error}"[:300]))
+    if findings:
+        gaps.append(Coverage(surface="judge", checked=False, reason=f"{reason}, so Slither's findings were not reviewed"))
+    return {**state, "findings": findings, "coverage": state["coverage"] + gaps, "errors": [reason]}
+
+
 def planner(state: State) -> dict:
     surfaces = "\n".join(f"- {name}: {', '.join(c)}" for name, c in WORKERS.items())
     prompt = (
@@ -465,16 +479,13 @@ def audit(path: Path, chaos: dict[str, int] | None = None, root: Path | None = N
         gaps.append(Coverage(surface="contract-level code", checked=False, reason=(
             f"{count} state {'variable' if count == 1 else 'variables'} in {', '.join(contracts)}. "
             "No agent had to prove it checked this code.")))
-    if not functions:
-        return Report(target=str(path), error="no functions found", coverage=gaps + [
-            Coverage(surface=c, checked=False, reason="no functions found") for c in BugClass
-            if c != BugClass.OTHER])
     start = time.perf_counter()
     token = audit_cancellation.set(cancel)
     try:
-        out = build(on_step, cancel).invoke({"path": str(file), "root": str(project.root), "source": source,
-                                           "imported": imported, "functions": functions, "chaos": dict(chaos or {}),
-                                           "raw": [], "alerts": [], "coverage": gaps, "usage": [], "errors": []})
+        state = {"path": str(file), "root": str(project.root), "source": source,
+                 "imported": imported, "functions": functions, "chaos": dict(chaos or {}),
+                 "raw": [], "alerts": [], "coverage": gaps, "usage": [], "errors": []}
+        out = build(on_step, cancel).invoke(state) if functions else slither_only(state)
     finally:
         audit_cancellation.reset(token)
         if cancel:

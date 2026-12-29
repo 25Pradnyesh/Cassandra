@@ -367,11 +367,24 @@ def test_contract_level_coverage(vault, tmp_path, monkeypatch, declarations, cou
         assert rows == []
 
 
-def test_contract_level_coverage_without_function_bodies(tmp_path):
+def test_a_file_without_function_bodies_still_gets_slither(tmp_path, monkeypatch):
     path = tmp_path / "A.sol"
-    path.write_text("contract A { uint constant LIMIT = 1; }")
-    row, = [c for c in graph.audit(path).coverage if c.surface == "contract-level code"]
+    path.write_text("contract A is Base { address owner; }")
+    alert = {"check": "shadowing-state", "impact": "High", "confidence": "High", "function": "", "lines": [1]}
+    answers = iter([{"ok": True, "findings": [alert]}, {"ok": False, "message": "no compiler"}])
+
+    async def slither(path, root):
+        return next(answers)
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    monkeypatch.setattr(graph, "complete", lambda *a, **k: pytest.fail("called a model"))
+    report = graph.audit(path)
+    assert [(f.title, f.lines, f.status) for f in report.findings] == [("Slither: shadowing-state", [1], "unreviewed")]
+    assert report.error == "no functions found" and {"judge", "reentrancy"} <= set(unchecked(report))
+    row, = [c for c in report.coverage if c.surface == "contract-level code"]
     assert not row.checked and "1 state variable in A" in row.reason and "No agent had to prove" in row.reason
+    report = graph.audit(path)
+    assert not report.findings and "slither" in unchecked(report) and "judge" not in unchecked(report)
 
 
 def test_file_with_only_imports_still_names_them(tmp_path):
