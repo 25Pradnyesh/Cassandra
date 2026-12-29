@@ -195,7 +195,7 @@ search model, indexes past bugs, and builds the web page if Node 22.12 or newer 
 minutes. Run setup again after an update, or to finish missing steps.
 A contract that needs another compiler gets it from the official Solidity site during the audit.
 
-Audits use your Codex plan's quota, about 90,000 input tokens for a small contract. Contract source is sent to the model
+Audits use the quota of your plan, about 90,000 input tokens for a small contract. Contract source is sent to the model
 provider. Full audits were tried on Windows 11 only. The tests also pass on Ubuntu.
 
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
@@ -208,7 +208,8 @@ export CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
 export CASSANDRA_TIMEOUT=600
 ```
 
-Every model you name needs its tool installed and signed in. That is for Linux and macOS. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
+That is for Linux and macOS. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
+Every model you name needs its tool installed and signed in.
 
 | Model name starts with | Runs through, signed in | Good to know |
 |---|---|---|

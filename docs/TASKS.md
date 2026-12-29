@@ -20,7 +20,7 @@ see what was not checked.
 | 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December. On 29 December there was no mail about it and an old commit still opened | 12 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
 | 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
-| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, sign in to GitHub and to one AI tool, and follow the steps to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
+| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, clone with the GitHub CLI (`sudo apt install gh`, `gh auth login`) while the code is private, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
 
 ### Can move now
 
