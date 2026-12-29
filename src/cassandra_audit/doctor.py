@@ -68,7 +68,9 @@ def _slither() -> tuple[bool, str]:
 def _past_bugs() -> tuple[bool, str]:
     from cassandra_audit.rag.corpus import CACHE
     from cassandra_audit.rag.retrieval import index_path
-    found = (index_path(CACHE) / "chunks.json").is_file()
+    index = index_path(CACHE)
+    found = all((index / name).is_file() for name in (
+        "chunks.json", "qdrant/meta.json", "qdrant/collection/chunks/storage.sqlite"))
     return found, "library of past bugs" if found else "run `uv run cassandra setup`"
 
 

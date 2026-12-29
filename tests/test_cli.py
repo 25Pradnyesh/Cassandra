@@ -111,6 +111,12 @@ def test_setup_skips_finished_work_and_returns_doctor_status(checkout, monkeypat
     index = retrieval.index_path(checkout.cache)
     index.mkdir(parents=True)
     (index / "chunks.json").touch()
+    assert not doctor._past_bugs()[0]  # the database is missing
+    database = index / "qdrant/collection/chunks/storage.sqlite"
+    database.parent.mkdir(parents=True)
+    database.touch()
+    assert not doctor._past_bugs()[0]  # and so is its description
+    (index / "qdrant/meta.json").touch()
     dist = checkout.web / "dist"
     dist.mkdir()
     (dist / "index.html").touch()
