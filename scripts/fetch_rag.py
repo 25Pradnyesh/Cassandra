@@ -19,6 +19,9 @@ def download(url: str, path: Path) -> None:
     try:
         with urlopen(url, timeout=60) as response, pending.open("wb") as output:
             copyfileobj(response, output)
+        size = response.headers["Content-Length"]
+        if size and pending.stat().st_size != int(size):  # urllib does not report a cut-off download
+            raise OSError(f"the download of {path.name} was cut off")
         pending.replace(path)
     finally:
         pending.unlink(missing_ok=True)

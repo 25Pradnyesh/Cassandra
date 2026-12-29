@@ -35,6 +35,9 @@ def _search() -> None:
 
 
 def _page() -> None:
+    if os.getenv("CASSANDRA_NO_PAGE"):  # the GitHub Action shows no page
+        print("The web page is switched off.", flush=True)
+        return
     web = REPO / "web"
     built = web / "dist" / "index.html"
     sources = [web / "index.html", web / "package-lock.json", *(web / "src").rglob("*"), *(web / "public").rglob("*")]

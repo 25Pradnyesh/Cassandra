@@ -41,9 +41,13 @@ runs:
         CASSANDRA_MODEL: ${{ inputs.model }}
         UV_NO_ENV_FILE: "1"
         UV_LOCKED: "1"
+        CASSANDRA_NO_PAGE: "1"
         PYTHONSAFEPATH: "1"
         PYTHONPATH: ""
-      run: uv run --project "$GITHUB_ACTION_PATH" cassandra setup
+      # An audit can run without the search index, and fetches a missing compiler itself.
+      run: |
+        uv sync --project "$GITHUB_ACTION_PATH"
+        uv run --project "$GITHUB_ACTION_PATH" cassandra setup || echo "::warning::Cassandra setup was incomplete. The report names what was not checked."
     - name: Audit and report
       id: audit
       shell: bash

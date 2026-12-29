@@ -1,6 +1,7 @@
 import os
 import subprocess
 import sys
+from io import BytesIO
 from types import SimpleNamespace
 
 import pytest
@@ -9,6 +10,7 @@ from cassandra_audit import cli, doctor, setup
 from cassandra_audit.agents import __main__ as agents
 from cassandra_audit.mcp_server import tools
 from cassandra_audit.rag import corpus, retrieval
+from scripts import fetch_rag
 
 
 @pytest.mark.parametrize("command, module, args", [
@@ -143,3 +145,19 @@ def test_setup_with_missing_or_old_node(checkout, monkeypatch, capsys, version):
     assert setup.main() == 0
     assert checkout.calls[-1] == "doctor"
     assert "Optional web page skipped." in capsys.readouterr().out
+
+
+def test_a_cut_off_download_is_not_kept(tmp_path, monkeypatch):
+    class Response(BytesIO):
+        headers = {"Content-Length": "1000"}
+
+    monkeypatch.setattr(fetch_rag, "urlopen", lambda *a, **k: Response(b"short"))
+    with pytest.raises(OSError, match="cut off"):
+        fetch_rag.download("https://example.test/a.pdf", tmp_path / "a.pdf")
+    assert list(tmp_path.iterdir()) == []
+
+
+def test_setup_without_the_web_page(checkout, monkeypatch):
+    monkeypatch.setenv("CASSANDRA_NO_PAGE", "1")
+    monkeypatch.setattr(setup.subprocess, "run", lambda *a, **k: pytest.fail("built the page"))
+    setup._page()
