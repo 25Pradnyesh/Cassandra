@@ -1,0 +1,179 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520"
+     role="img" aria-labelledby="pipeline-title pipeline-description">
+  <title id="pipeline-title">How Cassandra checks a contract</title>
+  <desc id="pipeline-description">
+    A contract goes through Slither and the planner to six agents working in parallel.
+    The quote check compares the line each agent quotes with the source code. In this example,
+    the quote of the access control agent fails, so the report marks that claim as Not proven.
+    The others are marked as Checked.
+  </desc>
+  <style>
+    .paper { fill: #F9F9FB; }
+    .panel, .routes, .mark {
+      stroke: #2626C6;
+      stroke-width: 1.5;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+    .routes, .mark { fill: none; }
+    .name, .detail { fill: #15154F; }
+    .name { font: 22px Georgia, "Times New Roman", serif; }
+    .detail { font: 15px system-ui, sans-serif; }
+    .quote { fill: #2626C6; font-size: 26px; }
+    .dot { fill: #2626C6; }
+    .failed-dot { fill: #D2341A; }
+    .failed-mark { stroke: #D2341A; }
+    .still { display: none; }
+    @media (prefers-reduced-motion: reduce) {
+      .moving { display: none; }
+      .still { display: inline; }
+    }
+  </style>
+
+  <rect class="paper" width="1200" height="520" rx="20"/>
+
+  <!-- The panels cover the lines and dots that run beneath them. -->
+  <g class="routes">
+    <path d="M71 266H442 M691 266H1066"/>
+    <path d="M442 266C456 266 444 61 463 61H670C689 61 677 266 691 266"/>
+    <path d="M442 266C456 266 444 139 463 139H670C689 139 677 266 691 266"/>
+    <path d="M442 266C456 266 444 217 463 217H670C689 217 677 266 691 266"/>
+    <path d="M442 266C456 266 444 295 463 295H670C689 295 677 266 691 266"/>
+    <path d="M442 266C456 266 444 373 463 373H670C689 373 677 266 691 266"/>
+    <path d="M442 266C456 266 444 451 463 451H670C689 451 677 266 691 266"/>
+  </g>
+
+  <!-- One nine-second clock. The five passing dots enter the shared
+       route at staggered times and travel it at the same speed. -->
+  <g class="moving">
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M71 266H442" dur="9s" repeatCount="indefinite"
+                     calcMode="linear" keyPoints="0;0;1;1" keyTimes="0;.025;.3;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;0;1;1;0;0" keyTimes="0;.025;.05;.299;.3;1"/>
+    </circle>
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 61 463 61H670C689 61 677 266 691 266H1066"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;.604;1;1" keyTimes="0;.3;.509;.715;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;1;1;0;0" keyTimes="0;.3;.695;.715;1" calcMode="discrete"/>
+    </circle>
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 217 463 217H670C689 217 677 266 691 266H1066"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;.428;1;1" keyTimes="0;.3;.466;.672;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;1;0;0" keyTimes="0;.3;.672;1" calcMode="discrete"/>
+    </circle>
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 295 463 295H670C689 295 677 266 691 266H1066"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;.468;1;1" keyTimes="0;.3;.487;.693;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;1;0;0" keyTimes="0;.3;.693;1" calcMode="discrete"/>
+    </circle>
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 373 463 373H670C689 373 677 266 691 266H1066"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;.561;1;1" keyTimes="0;.3;.531;.737;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;1;0;0" keyTimes="0;.3;.737;1" calcMode="discrete"/>
+    </circle>
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 451 463 451H670C689 451 677 266 691 266H1066"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;.626;1;1" keyTimes="0;.3;.553;.759;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;1;0;0" keyTimes="0;.3;.759;1" calcMode="discrete"/>
+    </circle>
+
+    <!-- Access control goes into the quote check and does not come out. -->
+    <circle class="dot" r="5" opacity="0">
+      <animateMotion path="M442 266C456 266 444 139 463 139H670C689 139 677 266 691 266H740"
+                     dur="9s" repeatCount="indefinite" calcMode="linear"
+                     keyPoints="0;0;1;1" keyTimes="0;.3;.557;1"/>
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;0;1;1;0;0" keyTimes="0;.299;.3;.557;.558;1"/>
+    </circle>
+  </g>
+
+  <g class="paper panel">
+    <rect x="20" y="196" width="102" height="140" rx="8"/>
+    <rect x="143" y="196" width="134" height="140" rx="8"/>
+    <rect x="298" y="196" width="124" height="140" rx="8"/>
+    <rect x="463" y="27" width="207" height="69" rx="8"/>
+    <rect x="463" y="105" width="207" height="69" rx="8"/>
+    <rect x="463" y="183" width="207" height="69" rx="8"/>
+    <rect x="463" y="261" width="207" height="69" rx="8"/>
+    <rect x="463" y="339" width="207" height="69" rx="8"/>
+    <rect x="463" y="417" width="207" height="69" rx="8"/>
+    <rect x="710" y="170" width="177" height="192" rx="11"/>
+    <rect x="717" y="177" width="163" height="178" rx="6"/>
+    <rect x="908" y="196" width="123" height="140" rx="8"/>
+    <rect x="1052" y="196" width="128" height="140" rx="8"/>
+  </g>
+
+  <g text-anchor="middle">
+    <text class="name" x="71" y="238">Contract</text>
+    <g class="routes">
+      <path d="M53 282H76L89 295V322H53Z M76 282V295H89"/>
+      <path d="M60 298H69 M60 305H79 M60 312H73"/>
+    </g>
+
+    <text class="name" x="210" y="238">Slither</text>
+    <text class="detail" x="210" y="300">hints, not facts</text>
+
+    <text class="name" x="360" y="238">Planner</text>
+    <text class="detail" x="360" y="295">what to look</text>
+    <text class="detail" x="360" y="315">at first</text>
+
+    <g class="name">
+      <text x="566.5" y="69">Reentrancy</text>
+      <text x="566.5" y="147">Access control</text>
+      <text x="566.5" y="225">Arithmetic</text>
+      <text x="566.5" y="290">Calls and</text>
+      <text x="566.5" y="313">denial of service</text>
+      <text x="566.5" y="368">Prices, order,</text>
+      <text x="566.5" y="391">randomness, time</text>
+      <text x="566.5" y="459">Money logic</text>
+    </g>
+
+    <text class="name quote" x="798.5" y="233">Quote check</text>
+    <text class="detail" x="798.5" y="309">plain code,</text>
+    <text class="detail" x="798.5" y="329">not a model</text>
+
+    <text class="name" x="969.5" y="238">Judge</text>
+    <text class="detail" x="969.5" y="295">tries to refute</text>
+    <text class="detail" x="969.5" y="315">each finding</text>
+
+    <text class="name" x="1116" y="222">Report</text>
+  </g>
+
+  <g class="detail">
+    <text x="1068" y="253">Found</text>
+    <text x="1068" y="283">Checked</text>
+    <text x="1068" y="313">Not proven</text>
+  </g>
+
+  <g class="moving">
+    <circle class="failed-dot" cx="798.5" cy="268" r="7" opacity="0">
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;0;1;1;0;0" keyTimes="0;.545;.57;.94;.985;1"/>
+    </circle>
+    <path class="mark" d="M1151 277l4 4 8-9" opacity="0">
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;0;1;1;0;0" keyTimes="0;.672;.72;.94;.985;1"/>
+    </path>
+    <path class="mark failed-mark" d="M1152 303l10 10m0-10-10 10" opacity="0">
+      <animate attributeName="opacity" dur="9s" repeatCount="indefinite"
+               values="0;0;1;1;0;0" keyTimes="0;.672;.72;.94;.985;1"/>
+    </path>
+  </g>
+
+  <g class="still">
+    <circle class="failed-dot" cx="798.5" cy="268" r="7"/>
+    <path class="mark" d="M1151 277l4 4 8-9"/>
+    <path class="mark failed-mark" d="M1152 303l10 10m0-10-10 10"/>
+  </g>
+</svg>

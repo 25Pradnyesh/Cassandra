@@ -1,18 +1,28 @@
 # Cassandra
 
-**AI audits you can check.** Cassandra is an open-source AI auditor for Solidity smart contracts.
+**AI audits you can check.** An open-source AI auditor for Solidity smart contracts, on your computer or on your pull requests.
+
+[Website](https://cassandra-audit.vercel.app) · [Sample report](https://cassandra-audit.vercel.app/#/report) · [Run it](#run-it) · [GitHub Action](docs/github-action.md) · [Results](#measured-results) · [Limits](#not-there-yet)
+
+[![Tests](https://github.com/25Pradnyesh/Cassandra/actions/workflows/test.yml/badge.svg)](https://github.com/25Pradnyesh/Cassandra/actions/workflows/test.yml)
+
+![Home page: the headline "AI audits you can check line by line" inside a scene of blue engravings](docs/images/home-desktop.jpg)
+
 Six specialist agents look for bugs in parallel, a judge tries to refute them, and the report states
 what was found, what was checked, and what was **not** checked.
 
 An agent cannot just say "I checked this function". It must quote a real line from inside it, and
 ordinary code compares that quote with the file.
 
-> In the myth, Cassandra told the truth and nobody believed her. This one shows its evidence.
+![Recording of the website: picking a cell draws a line from the agent's quote to that line in the contract. When the access control agent is broken on purpose, its whole row turns to "not checked".](docs/images/proof-demo.gif)
 
-![Home page: blue engravings of bug hunters and insects around the headline](docs/images/home-desktop.jpg)
+*Recorded on the website, with two saved audits of a practice contract. In the second one, the access control agent was made to fail.
+[Try it yourself](https://cassandra-audit.vercel.app/#demo), no login needed.*
 
 It helps a human reviewer. It does not replace an audit, and "checked" never means "safe".
 Not related to the Apache Cassandra database.
+
+> In the myth, Cassandra told the truth and nobody believed her. This one shows its evidence.
 
 ## Example
 
@@ -33,11 +43,7 @@ The two runs are separate, and a model does not repeat itself exactly: that is w
 
 ## How it works
 
-```mermaid
-flowchart LR
-  A[Contract] --> B[Slither over MCP] --> C[Planner] --> D[6 agents in parallel]
-  D --> E[Quote check in plain code] --> F[Judge] --> G[Similar past bugs] --> H[Report]
-```
+![The steps: contract, Slither, planner, six agents at the same time, quote check in plain code, judge, report. One agent's quote fails the check, and the report lists that claim as not proven.](docs/images/how-it-works.svg)
 
 | Folder | What it does |
 |---|---|
@@ -46,6 +52,111 @@ flowchart LR
 | `src/cassandra_audit/rag` | Hybrid search over past audit findings ([details](src/cassandra_audit/rag/README.md)) |
 | `src/cassandra_audit/evals` | Benchmark, baseline and scoring ([details](src/cassandra_audit/evals/README.md)) |
 | `src/cassandra_audit/server.py`, `web/` | Local API and web page |
+
+## Run it
+
+You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
+[Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
+To use another model or an API, set its variables from further down before you run setup.
+Full audits were tried on Windows 11 only. The tests also pass on Ubuntu, and macOS was not tried.
+On a fresh Ubuntu:
+
+```
+sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+codex login                                 # in a new terminal, so that it finds uv and codex
+```
+
+Then:
+
+```
+git clone https://github.com/25Pradnyesh/Cassandra
+cd Cassandra
+uv run cassandra setup
+uv run cassandra audit examples/Treasury.sol
+```
+
+`uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. Setup needs Node to build that page, see below.
+`uv run cassandra doctor` checks what's missing without calling a model.
+
+uv's default dependency groups install the audit and web dependencies. Setup downloads Solidity 0.8.28 and a small
+search model, indexes past bugs, and builds the web page if Node 22.12 or newer is installed. The first run can take a few
+minutes. Run setup again after an update, or to finish missing steps.
+A contract that needs another compiler gets it from the official Solidity site during the audit.
+
+Audits use the quota of your plan, about 90,000 input tokens for a small contract. Contract source is sent to the model
+provider.
+
+`--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
+repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
+
+**On pull requests.** The GitHub Action audits one contract with your own API key. Its summary shows the findings by severity
+and what was not checked:
+
+```yaml
+- uses: 25Pradnyesh/Cassandra@v1.0.0
+  id: audit
+  with:
+    contract: contracts/Treasury.sol
+    api-url: ${{ vars.CASSANDRA_API_URL }}      # an OpenAI-style API
+    api-key: ${{ secrets.CASSANDRA_API_KEY }}
+    model: ${{ vars.CASSANDRA_MODEL }}
+    fail-on: high                               # optional: fail the job on a high finding
+```
+
+The output `sarif` is the path of the report. If the contract imports libraries, install them in an earlier
+step. The action ran on a real pull request, but only with a stand-in for the API: no real API was tried yet. The
+[guide](docs/github-action.md) has the whole workflow and the costs.
+
+`CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
+
+```
+export CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
+export CASSANDRA_TIMEOUT=600
+```
+
+That is for Linux and macOS. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
+Every model you name needs its tool installed and signed in.
+
+| Model name starts with | Runs through, signed in | Good to know |
+|---|---|---|
+| `gpt` | Codex CLI | the default. The planted-bug tests below used it, and the 7 longest real contracts |
+| `gemini` | Antigravity CLI (`agy`) | audited the 21 shorter real contracts. Its web search cannot be switched off, so avoid it for contracts you do not trust |
+| `claude` | Claude Code | tried on two contracts, not measured |
+
+A contract is sent to every provider that takes part, and a switch mixes models inside one report.
+
+To use an OpenAI-compatible API for every model in `CASSANDRA_MODEL`, set `CASSANDRA_API_URL`.
+On Linux or macOS, run these before starting Cassandra:
+
+```sh
+export CASSANDRA_API_URL=https://api.openai.com/v1
+export CASSANDRA_API_KEY='your-key'
+export CASSANDRA_MODEL='your-model'
+```
+
+In PowerShell, run `$env:CASSANDRA_API_URL = "https://api.openai.com/v1"; $env:CASSANDRA_API_KEY = "your-key"; $env:CASSANDRA_MODEL = "your-model"`.
+Leave the key unset for a local service that needs none, such as `http://localhost:11434/v1`.
+HTTPS uses the system proxy settings. Plain HTTP goes directly to `localhost`, `127.0.0.1` or `::1`.
+The endpoint must support JSON-schema responses. If you set `CASSANDRA_EFFORT`, the endpoint must also support `reasoning_effort`.
+Temporary limits and service outages can trigger up to four retries within the model call's `CASSANDRA_TIMEOUT`.
+The doctor checks the URL locally. To check your key and model, run a small audit.
+Cassandra sends contracts to that service. API providers bill per token, and a small contract uses about 90,000 input tokens.
+This mode has only been tested with a local test server. No real API service has been tried yet.
+
+**Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
+`remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
+(`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
+Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
+40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
+Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
+
+The local web page shows saved reports and can start live audits. It keeps the latest 20 audit reports and their contract
+source in `data/cache/reports/`.
+
+Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
+and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
 
 ## Measured results
 
@@ -165,110 +276,7 @@ What we concentrate on is the claim "no bug here":
 | [Plamen](https://github.com/PlamenTSV/plamen) | unfinished work, and the guard behind a "safe" verdict |
 | **Cassandra** | every function x bug class: a quote that code compared with the file, or "not checked". Can also check other tools' reports |
 
-We also publish how often that check fails (6 of 44 above). From public pages and code; we did not run the other tools.
-
-## Run it
-
-You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
-[Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
-To use another model or an API, set its variables from below before you run setup.
-On a fresh Ubuntu:
-
-```
-sudo apt install git curl
-curl -LsSf https://astral.sh/uv/install.sh | sh
-curl -fsSL https://chatgpt.com/codex/install.sh | sh
-codex login                                 # in a new terminal, so that it finds uv and codex
-```
-
-Then:
-
-```
-git clone https://github.com/25Pradnyesh/Cassandra
-cd Cassandra
-uv run cassandra setup
-uv run cassandra audit examples/Treasury.sol
-```
-
-`uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. It needs Node, see below.
-`uv run cassandra doctor` checks what's missing without calling a model.
-
-uv's default dependency groups install the audit and web dependencies. Setup downloads Solidity 0.8.28 and a small
-search model, indexes past bugs, and builds the web page if Node 22.12 or newer is installed. The first run can take a few
-minutes. Run setup again after an update, or to finish missing steps.
-A contract that needs another compiler gets it from the official Solidity site during the audit.
-
-Audits use the quota of your plan, about 90,000 input tokens for a small contract. Contract source is sent to the model
-provider. Full audits were tried on Windows 11 only. The tests also pass on Ubuntu.
-
-`--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
-repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
-
-**On pull requests.** The GitHub Action audits one contract with your own API key. Its summary shows the findings by severity
-and what was not checked:
-
-```yaml
-- uses: 25Pradnyesh/Cassandra@v1.0.0
-  id: audit
-  with:
-    contract: contracts/Treasury.sol
-    api-url: ${{ vars.CASSANDRA_API_URL }}      # an OpenAI-style API
-    api-key: ${{ secrets.CASSANDRA_API_KEY }}
-    model: ${{ vars.CASSANDRA_MODEL }}
-    fail-on: high                               # optional: fail the job on a high finding
-```
-
-The output `sarif` is the path of the report. The [guide](docs/github-action.md) has the whole workflow, the costs, and what was
-not tried yet.
-
-`CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
-
-```
-export CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
-export CASSANDRA_TIMEOUT=600
-```
-
-That is for Linux and macOS. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
-Every model you name needs its tool installed and signed in.
-
-| Model name starts with | Runs through, signed in | Good to know |
-|---|---|---|
-| `gpt` | Codex CLI | the default. The planted-bug tests above used it, and the 7 longest real contracts |
-| `gemini` | Antigravity CLI (`agy`) | audited the 21 shorter real contracts. Its web search cannot be switched off, so avoid it for contracts you do not trust |
-| `claude` | Claude Code | tried on two contracts, not measured |
-
-A contract is sent to every provider that takes part, and a switch mixes models inside one report.
-
-To use an OpenAI-compatible API for every model in `CASSANDRA_MODEL`, set `CASSANDRA_API_URL`.
-On Linux or macOS, run these before starting Cassandra:
-
-```sh
-export CASSANDRA_API_URL=https://api.openai.com/v1
-export CASSANDRA_API_KEY='your-key'
-export CASSANDRA_MODEL='your-model'
-```
-
-In PowerShell, run `$env:CASSANDRA_API_URL = "https://api.openai.com/v1"; $env:CASSANDRA_API_KEY = "your-key"; $env:CASSANDRA_MODEL = "your-model"`.
-Leave the key unset for a local service that needs none, such as `http://localhost:11434/v1`.
-HTTPS uses the system proxy settings. Plain HTTP goes directly to `localhost`, `127.0.0.1` or `::1`.
-The endpoint must support JSON-schema responses. If you set `CASSANDRA_EFFORT`, the endpoint must also support `reasoning_effort`.
-Temporary limits and service outages can trigger up to four retries within the model call's `CASSANDRA_TIMEOUT`.
-The doctor checks the URL locally. To check your key and model, run a small audit.
-Cassandra sends contracts to that service. API providers bill per token, and a small contract uses about 90,000 input tokens.
-This mode has only been tested with a local test server. No real API service has been tried yet.
-
-**Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
-`remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
-(`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
-Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
-40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
-Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
-
-The local web page shows saved reports and can start live audits. It keeps the latest 20 audit reports and their contract
-source in `data/cache/reports/`.
-
-Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
-and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
+We also publish how often that check fails (6 of 44 above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
 - Imported code is background only: the report does not say its functions were checked. State variables and inheritance are listed as not proven.

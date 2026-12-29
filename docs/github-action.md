@@ -34,6 +34,10 @@ jobs:
           sarif_file: ${{ steps.audit.outputs.sarif }}
 ```
 
+If the contract imports libraries, add them before the audit: `submodules: recursive` under the checkout step's `with` for
+Foundry submodules, or a step that runs `npm ci --ignore-scripts` for npm packages. Imports that are missing are listed in the
+report, and Slither cannot compile without them.
+
 Use `pull_request` because `pull_request_target` can expose secrets and a write
 token when a workflow checks out untrusted pull request code. Pull requests
 from forks get no secrets, so this workflow skips them. Pull requests from Dependabot get none either and fail,
