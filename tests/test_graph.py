@@ -55,7 +55,7 @@ def quotes(source):
             for name, lines in graph.function_bodies(source)]
 
 
-def fake_llm(verdicts=(), broken=(), calls=None):
+def fake_llm(verdicts=None, broken=(), calls=None):
     def complete(prompt, output, timeout=0):
         if calls is not None:
             calls.append(output)
@@ -64,7 +64,10 @@ def fake_llm(verdicts=(), broken=(), calls=None):
         if output is graph.Plan:
             return graph.Plan(assignments=[]), Usage(input_tokens=1, output_tokens=1)
         if output is graph.Judgement:
-            return graph.Judgement(verdicts=list(verdicts)), Usage(input_tokens=1, output_tokens=1)
+            replies = verdicts if verdicts is not None else [
+                graph.Verdict(index=int(i), ruling="bug", duplicate_of=None, reason="test")
+                for i in re.findall(r"^\[(\d+)\] \{", prompt, re.M)]
+            return graph.Judgement(verdicts=replies), Usage(input_tokens=1, output_tokens=1)
         bug = graph.RawFinding(function="Vault.withdraw", lines=[9, 999], bug_class="reentrancy",
                                severity="high", title="t", explanation="e", confidence=2)
         return graph.WorkerResult(findings=[bug, bug], checks=quotes(VAULT)), Usage(input_tokens=1, output_tokens=1)
@@ -171,7 +174,9 @@ def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
     assert [f.status for f in found] == ["unconfirmed", "rejected"]
     assert 'Same root cause as "t"' in found[1].explanation
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, None)]))  # judge skipped one
-    assert [f.status for f in graph.audit(vault).findings] == ["unconfirmed", "unreviewed"]
+    report = graph.audit(vault)
+    assert [f.status for f in report.findings] == ["unconfirmed", "unreviewed"] and not report.error
+    assert "no verdict on 1 of 2 findings" in [c.reason for c in report.coverage if c.surface == "judge"]
     monkeypatch.setattr(graph, "complete", fake_llm([v(0, 1), v(1, 0)]))  # circular
     assert "rejected" not in [f.status for f in graph.audit(vault).findings]
 

@@ -370,7 +370,9 @@ def judge(state: State) -> dict:
             v.reason = f"Same root cause as \"{findings[original.index].title}\". {v.reason}"
         if findings[i].status != "unconfirmed" or findings[i].source == "slither":
             findings[i].explanation += f"\nJudge: {v.reason}"
-    return {"findings": findings, "usage": [usage]}
+    skipped = len(findings) - len(verdicts)
+    return {"findings": findings, "usage": [usage], "coverage": [Coverage(
+        surface="judge", checked=False, reason=f"no verdict on {skipped} of {len(findings)} findings")] if skipped else []}
 
 
 def judge_failed(state: State, error: NodeError) -> Command:
