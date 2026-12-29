@@ -98,7 +98,7 @@ export function CheckPage() {
             <div>
               <h2 id="run-title">{live ? 'Get a report that can be checked' : 'Check your own files'}</h2>
               {live === '' && (
-                <p>This public page only shows an example. To check your own files, run it on your computer. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login. Codex reads the report. The code is not public yet, and these commands run inside its folder.</p>
+                <p>This public page only shows an example. To check your own files, run it on your computer. You need Python 3.12 or 3.13, uv, Node, and the Codex CLI with a login. Codex reads the report. Get the <a href="https://github.com/25Pradnyesh/cassandra">code from GitHub</a>. These commands run inside its folder.</p>
               )}
             </div>
             <div>
