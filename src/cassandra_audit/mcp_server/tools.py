@@ -402,8 +402,8 @@ def _stage_slither(root: Path, file: Path, project: Path) -> tuple[list[str], li
     specs = []
     for source, data in found.files.items():
         name = source.relative_to(root)
-        if any(c in name.as_posix() for c in " ,") and len(found.files) > 1:
-            raise ValueError(f"a space or comma in a path stops the compiler: {name.as_posix()}")
+        if "," in name.as_posix() and len(found.files) > 1:
+            raise ValueError(f"a comma in a path stops the compiler: {name.as_posix()}")
         target = project / name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(_no_switches(data))

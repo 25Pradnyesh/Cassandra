@@ -63,14 +63,17 @@ def find_root(file: Path) -> Path:
     return next((folder for folder in file.parents if any((folder / mark).exists() for mark in ROOT_MARKS)), file.parent)
 
 
+def decode(data: bytes, errors: str = "strict") -> str:
+    """Windows PowerShell writes UTF-16 for `command > file`."""
+    encoding = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"
+    return data.decode(encoding, errors)
+
+
 def _settings(path: Path) -> str:
     """A settings file, or nothing: a link could lead out of the project, and a pipe would never end."""
     if path.resolve() != path or not path.is_file() or path.stat().st_size > MAX_BYTES:
         return ""
-    data = path.read_bytes()
-    # Windows PowerShell writes UTF-16 for `forge remappings > remappings.txt`.
-    encoding = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"
-    return data.decode(encoding)
+    return decode(path.read_bytes())
 
 
 def _config(folder: Path) -> tuple[list[tuple[str, str]], list[str]]:
@@ -148,7 +151,21 @@ class _Resolver:
 def load(file: Path, root: Path | None = None) -> Project:
     """Read a contract and everything it imports, directly or not."""
     file = Path(file).resolve()
-    root = Path(root).resolve() if root else find_root(file)
+    if root:
+        return _load(file, Path(root).resolve())
+    project = _load(file, find_root(file))
+    # A repository with several packages may keep their libraries in an outer folder. Never look outside the repository.
+    outer = [project.root, *project.root.parents]
+    repository = next((i for i, folder in enumerate(outer) if (folder / ".git").exists()), 0)
+    for folder in outer[1:repository + 1]:
+        if project.missing and find_root(folder / file.name) == folder:
+            wider = _load(file, folder)
+            if len(wider.missing) < len(project.missing):
+                project = wider
+    return project
+
+
+def _load(file: Path, root: Path) -> Project:
     if not file.is_relative_to(root):
         raise ValueError("Contract is outside the project root")
     resolver, project = _Resolver(root), Project(root)

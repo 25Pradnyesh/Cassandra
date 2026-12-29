@@ -53,6 +53,18 @@ def test_a_foundry_project_is_followed_and_compiles(tmp_path):
     assert not any(f["check"] == "tx-origin" for f in result["findings"])
 
 
+def test_slither_compiles_relative_imports_with_spaces(tmp_path):
+    if tools._compiler(["0.8.28"], tmp_path) is None:
+        pytest.skip("needs solc 0.8.28")
+    write(tmp_path, {
+        "my contracts/A.sol": 'pragma solidity 0.8.28;\nimport "./Base Contract.sol";\n'
+                              'contract A is Base { function f() public view { require(tx.origin == address(1)); } }',
+        "my contracts/Base Contract.sol": "pragma solidity 0.8.28; contract Base {}",
+    })
+    result = tools.slither("my contracts/A.sol", workspace=tmp_path)
+    assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
+
+
 def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
     write(tmp_path, {"remappings.txt": "@x/=code/x\n@/=\n", "code/x/X.sol": "contract X {}", "Y.sol": "contract Y {}",
                      "A.sol": 'import "@x/X.sol"; import "@/Y.sol"; contract A is X, Y {}'})
@@ -194,3 +206,22 @@ def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monk
     assert {f for c in report.coverage for f in c.functions} == {"A.f"}
     row, = [c for c in report.coverage if c.surface == "imported files"]
     assert not row.checked and row.reason.startswith("read as background, not audited: src/B.sol, ")
+
+
+def test_libraries_of_a_repository_with_several_packages(tmp_path):
+    write(tmp_path, {"outside/node_modules/@x/Z.sol": "contract Z {}",
+                     "outside/repo/node_modules/@x/X.sol": "contract X {}",
+                     "outside/repo/node_modules/@x/Y.sol": "contract OldY {}",
+                     "outside/repo/packages/core/package.json": "{}", "outside/repo/packages/own/package.json": "{}",
+                     "outside/repo/packages/own/node_modules/@x/Y.sol": "contract Y {}",
+                     "outside/repo/packages/core/A.sol": 'import "@x/X.sol"; import "@x/Z.sol"; contract A {}',
+                     "outside/repo/packages/own/B.sol": 'import "@x/Y.sol"; contract B {}'})
+    repo = tmp_path / "outside/repo"
+    (tmp_path / "outside/package.json").touch()
+    core = project.load(repo / "packages/core/A.sol")
+    assert core.root == repo / "packages/core" and core.missing == ["@x/X.sol", "@x/Z.sol"]  # no repository, no search
+    (repo / ".git").mkdir()
+    core = project.load(repo / "packages/core/A.sol")
+    assert core.root == repo and core.missing == ["@x/Z.sol"]
+    own = project.load(repo / "packages/own/B.sol")
+    assert names(own) == ["B.sol", "node_modules/@x/Y.sol"]
