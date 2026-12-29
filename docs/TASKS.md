@@ -20,15 +20,13 @@ see what was not checked.
 | 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December. On 29 December there was no mail about it and an old commit still opened | 12 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
 | 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
+| 51 | Optional: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried |
 | 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, clone with the GitHub CLI (`sudo apt install gh`, `gh auth login`) while the code is private, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
 
 ### Can move now
 
 | # | Task | Who | Done when |
 |---|---|---|---|
-| 37 | Accept an API as well as a signed-in command line tool. Moved forward, because the other tasks wait for people | Codex writes, Gemini reviews, Claude tests | An audit runs against any service that speaks the OpenAI format, and the key never shows up in a log, an error or a report |
-| 44 | Run on pull requests with a GitHub Action. Starts after 37 | Codex writes, Gemini reviews, Claude tests | The Action is in the repository. One real run and one real SARIF upload are tried, or the README says they were not |
-| 32 | Prepare the Linux try: read the README as a newcomer on a fresh Xubuntu and write the steps | Gemini drafts, Claude checks | The owner can follow the steps without help |
 | 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report. Load time on a phone is measured |
 
 ### Waiting for something
@@ -40,7 +38,7 @@ see what was not checked.
 | 12 | Make the repository public | Owner, 47 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
 | 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | 12 | Version number, tag and release notes are published |
 
-37 and 44 do not hold up the release. If GitHub has not answered by 31 December, version 1 waits for it.
+If GitHub has not answered by 31 December, version 1 waits for it.
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
 
 ## Left to reach its full potential, after version 1
@@ -59,6 +57,9 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 37 | Accept an API as well as a signed-in command line tool | Plan | Codex wrote it, Gemini and Claude reviewed it | `CASSANDRA_API_URL` and `CASSANDRA_API_KEY`. Tests check that the key stays out of errors and out of Slither, Foundry and git. Tried with a stand-in for the API only |
+| 44 | Run on pull requests with a GitHub Action | Plan | Codex wrote it, Gemini and Claude reviewed it | [Guide](github-action.md). It ran on GitHub in two minutes with a stand-in for the API. A real API, a pull request and the SARIF upload are not tried |
+| 32 | Prepare the Linux try | Plan | Gemini checked the README, Claude fixed it | Install steps for a fresh Ubuntu. On Linux the search model now runs on the CPU, which saves about 3 GB of downloads |
 | 28 | Measure the version that reads imports | Evals | Gemini and Codex audited, Claude did one audit and checked the matches | 28 of 35 found before the fix, 2 of 35 reported after it, both still in the code |
 | 42 | Follow linked library folders (pnpm) | PRD | Codex wrote it, Gemini and Claude reviewed it | Links are followed when they stay inside the project |
 | 50 | Engine fixes from the audit of 26 December | Plan | Codex wrote them, Claude reviewed and shortened them | Settings files saved by PowerShell, hostile settings files, exit code of a failed audit, no second Slither run that must fail again, no Slither left running on Linux, the real cause when a Codex call fails |
