@@ -241,8 +241,8 @@ def _stage_slither(root: Path, file: Path, project: Path) -> tuple[list[str], li
     if found.missing:
         raise ValueError(f"import not found: {', '.join(found.missing)[:200]}. Install the project's libraries, "
                          "or flatten the contract into one file, for example with `forge flatten`")
-    for remap in found.remaps:  # each becomes one word of the compiler's command line
-        if remap.startswith("-") or re.search(r"\s", remap):
+    for remap in found.remaps:  # each becomes one argument of the compiler
+        if remap.startswith("-"):
             raise ValueError(f"an import path the compiler could read as an option: {remap[:200]!r}")
     specs = []
     for source, data in found.files.items():
@@ -305,10 +305,12 @@ def slither(path: str, *, workspace: str | Path) -> dict:
             env = _environment(scratch)
             # 0.8.24 knows the instructions of the Cancun upgrade but refuses them unless asked; later ones do not.
             options = ["--evm-version", "cancun"] if solc.name.startswith("solc-0.8.24") else []
+            config = scratch / "slither.json"  # on the command line Slither would split remappings at their spaces
+            config.write_text(json.dumps({"solc_remaps": remaps}), encoding="utf-8")
             def run() -> dict:
                 return _process.run(exe, [
                     target, "--compile-force-framework", "solc", "--solc", str(solc),
-                    *(["--solc-remaps", " ".join(remaps)] if remaps else []),
+                    "--config-file", str(config),
                     *([f"--solc-args={' '.join(options)}"] if options else []),
                     "--json", "-", "--json-types", "detectors", "--fail-none",
                     "--include-paths", re.escape(target),  # leave the libraries out

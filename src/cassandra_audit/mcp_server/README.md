@@ -36,7 +36,7 @@ The Vault fixture is original to this module. It uses no downloaded dataset.
 Compiler versions are installed separately with
 [solc-select](https://github.com/crytic/solc-select).
 
-- shortcut: Slither accepts a single entry point with workspace-local Solidity imports. Add support for verified project remappings when those projects need Slither coverage.
+- shortcut: Slither checks one file at a time. It follows the imports and remappings of its project, but only to files inside that project.
 - shortcut: Forge stages Solidity sources and a limited default profile, with a single compatible compiler. Expand the configuration allowlist when mixed-compiler projects or additional Foundry settings are needed.
 - shortcut: Forge disables FFI and filesystem cheatcode permissions and omits dotenv files and inherited secrets. Forge's offline flag governs compiler acquisition. Add an OS-level network restriction before running projects that require untrusted fork or RPC isolation.
 - shortcut: The workspace is assumed to remain stable during each call. Use filesystem snapshots or OS isolation for workspaces that can change adversarially during audits.

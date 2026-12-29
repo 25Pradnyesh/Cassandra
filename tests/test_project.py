@@ -65,6 +65,19 @@ def test_slither_compiles_relative_imports_with_spaces(tmp_path):
     assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
 
 
+def test_slither_compiles_remappings_with_spaces(tmp_path):
+    if tools._compiler(["0.8.28"], tmp_path) is None:
+        pytest.skip("needs solc 0.8.28")
+    write(tmp_path, {
+        "remappings.txt": "@x y/=my libs/x y/\n",
+        "my libs/x y/X.sol": "pragma solidity 0.8.28; contract X {}",
+        "A.sol": 'pragma solidity 0.8.28;\nimport "@x y/X.sol";\n'
+                 'contract A is X { function f() public view { require(tx.origin == address(1)); } }',
+    })
+    result = tools.slither("A.sol", workspace=tmp_path)
+    assert result["ok"] and any(f["check"] == "tx-origin" for f in result["findings"]), result
+
+
 def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
     write(tmp_path, {"remappings.txt": "@x/=code/x\n@/=\n", "code/x/X.sol": "contract X {}", "Y.sol": "contract Y {}",
                      "A.sol": 'import "@x/X.sol"; import "@/Y.sol"; contract A is X, Y {}'})

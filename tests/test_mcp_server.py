@@ -364,13 +364,17 @@ def test_a_finding_that_starts_in_an_imported_file_is_kept():
     assert tools._detectors({"results": {"detectors": [found]}}, "Other.sol") == []
 
 
-@pytest.mark.parametrize("folder", ["a --allow-paths b", "--output-dir"])
-def test_an_import_cannot_add_a_compiler_option(tmp_path, folder):
-    (tmp_path / "lib" / folder).mkdir(parents=True)
-    (tmp_path / "lib" / folder / "X.sol").write_text("contract X {}")
-    (tmp_path / "A.sol").write_text(f'import "{folder}/X.sol"; contract A is X {{}}')
-    with pytest.raises(ValueError, match="read as an option"):
-        tools._stage_slither(tmp_path, tmp_path / "A.sol", tmp_path / "staged")
+def test_an_import_cannot_add_a_compiler_option(tmp_path):
+    def project(folder):
+        (tmp_path / "lib" / folder).mkdir(parents=True)
+        (tmp_path / "lib" / folder / "X.sol").write_text("pragma solidity ^0.8.0; contract X {}")
+        (tmp_path / "A.sol").write_text(f'pragma solidity ^0.8.0; import "{folder}/X.sol"; contract A is X {{}}')
+        return tools.slither("A.sol", workspace=tmp_path)
+
+    assert "read as an option" in project("--output-dir")["message"]
+    # Split at its spaces, this one would stop the compiler with an unknown option.
+    result = project("a --no-such-option b")
+    assert result["ok"], result
 
 
 def test_a_silent_download_server_is_not_waited_for(tmp_path, monkeypatch):
