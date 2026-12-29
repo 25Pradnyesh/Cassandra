@@ -19,8 +19,8 @@ def contract_path(workspace: Path, value: str) -> Path:
     if not Path(os.path.abspath(candidate)).is_relative_to(workspace):
         raise ValueError("contract must stay inside GITHUB_WORKSPACE.")
     path = candidate.resolve()
-    if not path.is_relative_to(workspace) or not path.is_file():
-        raise ValueError("contract must resolve to a file inside GITHUB_WORKSPACE.")
+    if not path.is_relative_to(workspace) or path.suffix != ".sol" or not path.is_file():
+        raise ValueError("contract must resolve to a .sol file inside GITHUB_WORKSPACE.")
     return path
 
 
@@ -72,7 +72,7 @@ def main() -> int:
     try:
         path = contract_path(workspace, os.environ["CASSANDRA_CONTRACT"])
     except (OSError, RuntimeError, ValueError):
-        print("contract must resolve to a file inside GITHUB_WORKSPACE and cannot start with '-'.")
+        print("contract must resolve to a .sol file inside GITHUB_WORKSPACE and cannot start with '-'.")
         return 1
 
     # Keep the raw report in temporary storage until it is ready to publish.

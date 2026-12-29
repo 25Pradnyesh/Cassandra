@@ -10,11 +10,12 @@ from cassandra_audit.schema import Coverage, Finding, Report
 from scripts import github_action
 
 
-@pytest.mark.parametrize("value", ["", "-C.sol", "../outside/C.sol", "missing.sol", "."])
+@pytest.mark.parametrize("value", ["", "-C.sol", "../outside/C.sol", "missing.sol", ".", "notes.txt"])
 def test_invalid_contract_paths(tmp_path, value):
     workspace = tmp_path / "checkout"
     workspace.mkdir()
     (workspace / "-C.sol").touch()
+    (workspace / "notes.txt").touch()
     outside = tmp_path / "outside"
     outside.mkdir()
     (outside / "C.sol").touch()
