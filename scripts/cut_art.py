@@ -65,4 +65,7 @@ for name, (file, box, vignette) in DETAILS.items():
         cut(Image.open(SRC / f"{file}.jpg").crop(box), name, lone=file == "flyers", vignette=vignette)
 for name in ("demo", "check"):
     cut(Image.open(SRC / f"{name}.jpg"), name)
-Image.open(SRC / "coast.jpg").save(OUT / "coast.webp", quality=80, method=6)
+Image.open(SRC / "coast.jpg").save(OUT / "coast.avif", quality=55, speed=4)
+for name, width in {"garland": 800, "arch": 400, "lynx": 580, "seer": 680}.items():  # smaller copies for phones
+    big = Image.open(OUT / f"{name}.avif")
+    big.resize((width, round(big.height * width / big.width)), Image.LANCZOS).save(OUT / f"{name}-small.avif", quality=62, speed=4)

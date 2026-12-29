@@ -9,6 +9,7 @@ const ART: [string, number][] = [
   ['owl', -120], ['stag', -150], ['planet', -90], ['moth', -110], ['scarab', -170],
 ]
 
+const BIG = ['garland', 'arch', 'lynx', 'seer'] // these have a smaller file for phones
 const HIDDEN_ON_PHONES = ['lantern', 'moth', 'scarab'] // lazy, so phones never download them
 
 export function Hero() {
@@ -30,7 +31,12 @@ export function Hero() {
       <div className="hero-card">
         <SiteNav />
         <div className="scene" ref={scene}>
-          {ART.map(([name]) => <img key={name} className={`art art-${name}`} src={`art/${name}.avif`} alt="" fetchPriority={name === 'arch' || name === 'lynx' ? 'high' : undefined} loading={HIDDEN_ON_PHONES.includes(name) ? 'lazy' : undefined} />)}
+          {ART.map(([name]) => (
+            <picture key={name}>
+              {BIG.includes(name) && <source media="(max-width: 760px)" srcSet={`art/${name}-small.avif`} />}
+              <img className={`art art-${name}`} src={`art/${name}.avif`} alt="" fetchPriority={name === 'arch' || name === 'lynx' ? 'high' : undefined} loading={HIDDEN_ON_PHONES.includes(name) ? 'lazy' : undefined} />
+            </picture>
+          ))}
           <div className="hero-text">
             <p className="monogram" aria-hidden="true"><span>C</span><span>A</span></p>
             <p className="hero-date">XXIV · XII · MMXXVI</p>

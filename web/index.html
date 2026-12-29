@@ -22,7 +22,8 @@
     <link rel="preload" href="/node_modules/@fontsource-variable/schibsted-grotesk/files/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin />
     <script>
       // Only what the page in the address needs, before the main script has loaded.
-      for (const [href, as, on] of [['/art/arch.avif', 'image', /^(?!#\/)/], ['/art/lynx.avif', 'image', /^(?!#\/)/], ['/samples/healthy.json', 'fetch', /^(?!#\/check|#\/report\/broken)/]])
+      const small = matchMedia('(max-width: 760px)').matches ? '-small' : ''
+      for (const [href, as, on] of [[`/art/arch${small}.avif`, 'image', /^(?!#\/)/], [`/art/lynx${small}.avif`, 'image', /^(?!#\/)/], ['/samples/healthy.json', 'fetch', /^(?!#\/check|#\/report\/broken)/]])
         if (on.test(location.hash)) document.head.append(Object.assign(document.createElement('link'), { rel: 'preload', href, as, ...(as === 'fetch' && { crossOrigin: '' }) }))
     </script>
   </head>

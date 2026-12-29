@@ -21,7 +21,7 @@ export function Footer() {
           </nav>
         ))}
       </div>
-      <img className="footer-art" src="art/coast.webp" alt="" width="1344" height="756" loading="lazy" />
+      <img className="footer-art" src="art/coast.avif" alt="" width="1344" height="756" loading="lazy" />
     </footer>
   )
 }
