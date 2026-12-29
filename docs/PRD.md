@@ -105,7 +105,7 @@ Retrieval adds context to the report. It does not feed the agents today, so it c
 | Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Runner built, writer planned |
 | Evals | SmartBugs Curated + clean controls, W&B offline | Labelled lines, one compile per case | Built |
 | Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch, done: no, see [the result](../finetune/README.md#result) |
-| Web | React, Lenis, GSAP, Motion + small local API | Report reader and demo | Built |
+| Web | React, Lenis, GSAP + small local API | Report reader and demo | Built |
 
 ### Result states
 

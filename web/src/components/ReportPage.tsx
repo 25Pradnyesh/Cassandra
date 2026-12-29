@@ -1,4 +1,3 @@
-import * as m from 'motion/react-m'
 import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, parseBundle, type Sample } from '../lib/load.ts'
 import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName } from '../lib/matrix.ts'
@@ -219,9 +218,9 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   ] as const).filter(([, found]) => found.length)
   const detail = cell && (
     <div className="detail" ref={answer}>
-      <m.div key={`${cell.surface}/${cell.fn}`} initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}>
+      <div key={`${cell.surface}/${cell.fn}`} className="fade rise">
         <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
-      </m.div>
+      </div>
     </div>
   )
 

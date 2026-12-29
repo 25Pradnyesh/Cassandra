@@ -1,5 +1,4 @@
 import gsap from 'gsap'
-import { animate } from 'motion'
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, type Sample } from '../lib/load.ts'
 import { buildMatrix, type Cell, isNote, isRejected, type Matrix as MatrixData, shortName, splitLines } from '../lib/matrix.ts'
@@ -100,10 +99,13 @@ export function Demo() {
         return
       }
       p.style.strokeDashoffset = '0'
-      const fall = animate(0, 1, {
+      const state = { t: 0 }
+      const fall = gsap.to(state, {
+        t: 1,
         duration: 0.35,
-        ease: 'easeIn',
-        onUpdate: (t) => {
+        ease: 'power1.in',
+        onUpdate: () => {
+          const { t } = state
           const end = stacked
             ? { x: old.b.x, y: old.b.y + (old.a.y + 30 - old.b.y) * t }
             : { x: old.b.x + (old.edge + 26 - old.b.x) * t, y: old.b.y + (old.a.y + 150 - old.b.y) * t }
@@ -112,7 +114,7 @@ export function Demo() {
         },
       })
       return () => {
-        fall.stop()
+        fall.kill()
         p.style.opacity = '0'
       }
     }

@@ -1,4 +1,3 @@
-import * as m from 'motion/react-m'
 import { type KeyboardEvent, useRef, useState } from 'react'
 import { type Cell, className, isNote, type Matrix as Data, shortName } from '../lib/matrix.ts'
 
@@ -81,9 +80,9 @@ export function Matrix({ data, selected, onSelect, compact = false, caption }: P
                       aria-label={describe(cell, shortName(cell.fn, data.functions))}
                       onClick={() => onSelect({ surface: cell.surface, fn: cell.fn })}
                     >
-                      <m.span key={kind} className={`face ${kind}${kind === 'bug' && cell.state !== 'checked' ? ' gap' : ''}`} initial={{ opacity: 0 }} animate={{ opacity: 1 }} aria-hidden="true">
+                      <span key={kind} className={`face fade ${kind}${kind === 'bug' && cell.state !== 'checked' ? ' gap' : ''}`} aria-hidden="true">
                         <Face cell={cell} compact={compact} />
-                      </m.span>
+                      </span>
                     </button>
                   </td>
                 )

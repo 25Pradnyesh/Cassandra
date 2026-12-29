@@ -49,6 +49,11 @@ section[id] { scroll-margin-top: 24px; }
 .button:active { transform: scale(0.97); }
 .button:disabled, .button[aria-disabled='true'] { background: var(--mist); border-color: var(--mist); color: var(--ink); }
 
+/* A new cell state or answer fades in. */
+.fade { animation: fade 0.18s ease-out; }
+.rise { --rise: 4px; }
+@keyframes fade { from { opacity: 0; transform: translateY(var(--rise, 0)); } }
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

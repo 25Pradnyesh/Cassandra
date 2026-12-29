@@ -1,7 +1,6 @@
 import gsap from 'gsap'
 import { ScrollTrigger } from 'gsap/ScrollTrigger'
 import Lenis from 'lenis'
-import { domAnimation, LazyMotion, MotionConfig } from 'motion/react'
 import { useEffect, useRef, useSyncExternalStore } from 'react'
 import { CheckPage } from './components/CheckPage.tsx'
 import { Landing } from './components/Landing.tsx'
@@ -52,11 +51,5 @@ export function App() {
     heading.focus({ preventScroll: true })
   }, [hash, page])
 
-  return (
-    <LazyMotion features={domAnimation} strict>
-      <MotionConfig reducedMotion="user" transition={{ duration: 0.18, ease: 'easeOut' }}>
-        {page === 'report' ? <ReportPage sample={hash === '#/report/broken' ? 'broken' : 'healthy'} /> : page === 'check' ? <CheckPage /> : <Landing />}
-      </MotionConfig>
-    </LazyMotion>
-  )
+  return page === 'report' ? <ReportPage sample={hash === '#/report/broken' ? 'broken' : 'healthy'} /> : page === 'check' ? <CheckPage /> : <Landing />
 }

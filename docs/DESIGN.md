@@ -45,7 +45,7 @@ No shadows, glass, gradients, glow, or rows of icon cards.
 ## Motion
 1. Lenis: smooth page scroll, off on touch and for reduced motion.
 2. GSAP ScrollTrigger: the hero thread draws from claim to line, 700 ms, `power2.out`.
-3. Motion: cell and panel changes, 180 ms ease-out; "break an agent" releases threads over 350 ms.
+3. CSS: cell and panel changes, 180 ms ease-out. GSAP: "break an agent" releases threads over 350 ms.
 
 Reduced motion shows every end state at once.
 
