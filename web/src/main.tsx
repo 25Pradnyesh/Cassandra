@@ -8,7 +8,9 @@ import './styles/sections.css'
 import './styles/report.css'
 import './styles/check.css'
 import './styles/footer.css'
-import { createRoot } from 'react-dom/client'
+import { createRoot, hydrateRoot } from 'react-dom/client'
 import { App } from './App.tsx'
 
-createRoot(document.getElementById('root')!).render(<App />)
+const root = document.getElementById('root')!
+if (root.hasChildNodes()) hydrateRoot(root, <App />) // the home page, built ahead by prerender.mjs
+else createRoot(root).render(<App />)

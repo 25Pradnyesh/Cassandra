@@ -17,7 +17,7 @@ const NAME = 'Cassandra, the smart contract auditor'
 const TITLE = { home: NAME, report: `Report · ${NAME}`, check: `Check another audit · ${NAME}` }
 
 export function App() {
-  const hash = useSyncExternalStore(onHash, () => location.hash)
+  const hash = useSyncExternalStore(onHash, () => location.hash, () => location.hash)
   const page = hash.startsWith('#/report') ? 'report' : hash.startsWith('#/check') ? 'check' : 'home'
   const calm = useMedia(reducedMotion)
   const touch = useMedia('(pointer: coarse)')
@@ -42,7 +42,7 @@ export function App() {
     const section = page === 'home' && !hash.startsWith('#/') ? document.getElementById(hash.slice(1)) : null
     if (section && before === page) return // the browser or Lenis is already on its way
     if (section) section.scrollIntoView()
-    else scrollTo(0, 0)
+    else if (before !== null) scrollTo(0, 0) // on the first page the visitor may have scrolled already
     if (before === null) return
     // The link that was used is gone, so tell keyboard and screen reader users where they are now.
     const heading = (section ?? document).querySelector<HTMLElement>('h1, h2')

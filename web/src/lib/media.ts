@@ -21,6 +21,7 @@ export function useMedia(query: string): boolean {
       return () => m.removeEventListener('change', cb)
     },
     () => matchMedia(query).matches,
+    () => false, // built ahead for a desktop; other screens update right after
   )
 }
 
