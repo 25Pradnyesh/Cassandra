@@ -31,7 +31,7 @@ One run each. Except for the last line, the scores were measured before the 24 D
 - Exploits are not confirmed. A clean report does not prove that a contract has no bugs: for 9 of the 10 real bugs that finished audits of the first run missed, the agents had proven that they read the function.
 - Only the contract you name is audited. Imported files are read as background, linked folders (pnpm) only when they stay inside the project, and state variables and inheritance are listed as not proven.
 - Full audits were run on Windows 11. On Linux only the tests run, and macOS was not tried.
-- The API support and the GitHub Action were only tried with a stand-in for the API. A real API, a pull request and the SARIF upload were not tried.
+- The API support and the GitHub Action were only tried with a stand-in for the API, not with a real one.
 - An audit costs quota or money: about 90,000 input tokens for a small contract.
 - Source code is sent to your model provider, and Gemini's web search cannot be switched off, so avoid it for contracts you do not trust.
 

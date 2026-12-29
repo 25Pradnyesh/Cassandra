@@ -49,5 +49,5 @@ A small contract uses about 90,000 input tokens.
 The job summary shows findings by severity and what Cassandra did not check.
 Omit `fail-on` to report findings without failing the job because of their severity.
 
-On 29 December 2026 the action ran on GitHub with a stand-in for the API, on a push. Not tried yet:
-a real API, a pull request, and the SARIF upload.
+On 29 December 2026 the action ran on a pull request with a stand-in for the API, and GitHub accepted the SARIF upload.
+Not tried yet: a real API.
