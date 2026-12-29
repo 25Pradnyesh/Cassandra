@@ -16,6 +16,7 @@ from typing import Literal
 from pydantic import BaseModel
 
 from cassandra_audit.llm import Usage, complete, fence_untrusted
+from cassandra_audit.project import decode
 from cassandra_audit.schema import BugClass
 from cassandra_audit.solidity import function_spans, split_source_lines, strip_comments
 
@@ -258,7 +259,10 @@ def main(argv: list[str] | None = None, *, prog: str = "python -m cassandra_audi
     p.add_argument("contract", type=Path, help="the Solidity file it audited")
     p.add_argument("--json", action="store_true")
     args = p.parse_args(argv)
-    report, source = (f.read_text(encoding="utf-8-sig") for f in (args.report, args.contract))
+    try:
+        report, source = (decode(f.read_bytes(), "replace") for f in (args.report, args.contract))
+    except OSError as e:
+        p.error(f"cannot read {e.filename}: {e.strerror}")
     if not any(function_spans(source)):
         p.error(f"no functions found in {args.contract}")
     result = check(report, source)

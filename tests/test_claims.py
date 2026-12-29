@@ -4,6 +4,7 @@ import pytest
 
 from cassandra_audit import claims
 from cassandra_audit.claims import Claim, Verdict, verify
+from cassandra_audit.llm import Usage
 
 V = Verdict
 SOURCE = (Path(__file__).parents[1] / "examples/Treasury.sol").read_text(encoding="utf-8")
@@ -183,3 +184,16 @@ def test_command_line(tmp_path, monkeypatch, capsys):
     assert "Treasury.constructor: quote is not in the file" in out and "no claim was found" in out
     assert claims.ASK in out
     assert "keccak256" not in prompts[0]  # the model never sees the contract
+
+
+def test_report_files_from_powershell_and_missing_files(tmp_path, monkeypatch, capsys):
+    report, contract = tmp_path / "audit.md", tmp_path / "A.sol"
+    report.write_text("f is fine", encoding="utf-16")
+    contract.write_text("contract A { function f() public {} }", encoding="utf-8")
+    seen = []
+    monkeypatch.setattr(claims, "extract", lambda text: seen.append(text) or ([], Usage()))
+    claims.main([str(report), str(contract)])
+    assert seen == ["f is fine"]
+    with pytest.raises(SystemExit):
+        claims.main([str(tmp_path / "nope.md"), str(contract)])
+    assert "cannot read" in capsys.readouterr().err
