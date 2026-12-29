@@ -16,8 +16,7 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 52 | List the action on GitHub Marketplace: open the [release](https://github.com/25Pradnyesh/Cassandra/releases), tick "Publish this Action to the GitHub Marketplace", accept the agreement, choose a category. It needs two-factor login | People can find the action there |
-| 51 | Better before 52: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
+| 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
 | 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
 | 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
@@ -54,6 +53,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 52 | List the action on GitHub Marketplace | Plan | Owner | [Live](https://github.com/marketplace/actions/cassandra-smart-contract-audit) since 30 December, under Security and Code quality |
 | 55 | README for people who have never seen the project | Plan | Codex drew the steps, Claude recorded the demo and reordered the page, Gemini reviewed it | A recording of the real demo, an animated drawing of the steps, new screenshots, and how to run it before the long results |
 | 54 | Make the website faster | W1 | Claude | On a simulated slow phone the first view shows after 1.1 to 1.4 s, before 4.3 s. Not measured on a real phone |
 | 50 | Fixes from the audit of 29 December | Plan | Claude and Codex wrote them, Gemini and Claude reviewed them | Seven points, all in version 1.0.0 |
@@ -105,4 +105,5 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 - Two agents never edit the same files at once. Each Codex job gets its own clone.
 - Agents do not commit. Claude makes one commit per finished piece and pushes it.
 - No commits while `cassandra_audit.evals` runs: its `--resume` needs the same commit.
+- The action is on the Marketplace, so a published version never changes again. Every fix gets a new version number.
 - Watch the quota: a full audit is about 90,000 input tokens.

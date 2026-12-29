@@ -2,7 +2,7 @@
 
 **AI audits you can check.** An open-source AI auditor for Solidity smart contracts, on your computer or on your pull requests.
 
-[Website](https://cassandra-audit.vercel.app) · [Sample report](https://cassandra-audit.vercel.app/#/report) · [Run it](#run-it) · [GitHub Action](docs/github-action.md) · [Results](#measured-results) · [Limits](#not-there-yet)
+[Website](https://cassandra-audit.vercel.app) · [Sample report](https://cassandra-audit.vercel.app/#/report) · [Run it](#run-it) · [GitHub Action](docs/github-action.md) · [Marketplace](https://github.com/marketplace/actions/cassandra-smart-contract-audit) · [Results](#measured-results) · [Limits](#not-there-yet)
 
 [![Tests](https://github.com/25Pradnyesh/Cassandra/actions/workflows/test.yml/badge.svg)](https://github.com/25Pradnyesh/Cassandra/actions/workflows/test.yml)
 
