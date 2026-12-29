@@ -169,22 +169,34 @@ We also publish how often that check fails (6 of 44 above). From public pages an
 
 ## Run it
 
-From the clone, with [uv](https://docs.astral.sh/uv/) installed:
+You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
+[Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
+On a fresh Ubuntu:
+
+```
+sudo apt install git curl
+curl -LsSf https://astral.sh/uv/install.sh | sh
+curl -fsSL https://chatgpt.com/codex/install.sh | sh
+codex login                                 # in a new terminal, so that it finds uv and codex
+```
+
+Then, from the clone:
 
 ```
 uv run cassandra setup
 uv run cassandra audit examples/Treasury.sol
-uv run cassandra serve                      # http://127.0.0.1:8765
-uv run cassandra doctor
 ```
+
+`uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. It needs Node, see below.
+`uv run cassandra doctor` checks what's missing without calling a model.
 
 uv's default dependency groups install the audit and web dependencies. Setup downloads Solidity 0.8.28 and a small
 search model, indexes past bugs, and builds the web page if Node 22.12 or newer is installed. The first run can take a few
-minutes. Run setup again after an update, or to finish missing steps. The doctor checks what's missing without calling a model.
+minutes. Run setup again after an update, or to finish missing steps.
 A contract that needs another compiler gets it from the official Solidity site during the audit.
 
-For the default model, install the [Codex CLI](https://github.com/openai/codex) and sign in yourself. Audits use that plan's
-quota, about 90,000 input tokens for a small contract. Contract source is sent to the model provider. Tested on Windows 11 only.
+Audits use your Codex plan's quota, about 90,000 input tokens for a small contract. Contract source is sent to the model
+provider. Full audits were tried on Windows 11 only. The tests also pass on Ubuntu.
 
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
 repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
@@ -192,11 +204,11 @@ repository, so that the file paths match. The parts that were not checked are in
 `CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
 
 ```
-CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
-CASSANDRA_TIMEOUT=600
+export CASSANDRA_MODEL=gemini-4-hydrogen-medium,gpt-6.2-sol,claude-sonnet-5-6
+export CASSANDRA_TIMEOUT=600
 ```
 
-That is for Linux and macOS, after `export`. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
+Every model you name needs its tool installed and signed in. That is for Linux and macOS. In PowerShell: `$env:CASSANDRA_MODEL = "gemini-4-hydrogen-medium,gpt-6.2-sol"`.
 
 | Model name starts with | Runs through, signed in | Good to know |
 |---|---|---|
