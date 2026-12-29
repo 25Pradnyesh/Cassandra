@@ -14,7 +14,7 @@ cassandra = "cassandra_audit.cli:main"
 [project.optional-dependencies]
 evals = ["slither-analyzer", "solc-select", "wandb"]
 mcp = ["mcp", "slither-analyzer", "solc-select"]
-rag = ["qdrant-client", "sentence-transformers", "rank-bm25", "pypdf"]
+rag = ["qdrant-client", "sentence-transformers", "torch", "rank-bm25", "pypdf"]
 web = ["cassandra-audit[agents]", "starlette", "uvicorn"]
 agents = ["langgraph", "cassandra-audit[mcp,rag]"]
 
@@ -24,6 +24,15 @@ runtime = ["cassandra-audit[web]"]
 
 [tool.uv]
 default-groups = ["dev", "runtime"]
+
+# On Linux the usual torch package also downloads gigabytes of NVIDIA libraries. The small search model runs on the CPU.
+[tool.uv.sources]
+torch = { index = "pytorch-cpu", marker = "sys_platform == 'linux'" }
+
+[[tool.uv.index]]
+name = "pytorch-cpu"
+url = "https://download.pytorch.org/whl/cpu"
+explicit = true
 
 [build-system]
 requires = ["hatchling"]
