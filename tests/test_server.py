@@ -171,8 +171,13 @@ def test_other_sites_cannot_start_an_audit(client, headers):
 
 
 def test_page_is_told_who_receives_the_file(client, monkeypatch):
+    monkeypatch.delenv("CASSANDRA_API_URL", raising=False)
     monkeypatch.setenv("CASSANDRA_MODEL", "gemini-x,gpt-x,gpt-y,claude-x")
     assert client.get("/api/config").json() == {"live": True, "sent_to": ["Google", "OpenAI", "Anthropic"]}
+    monkeypatch.setenv("CASSANDRA_API_URL", "https://api.example.test/v1")
+    assert client.get("/api/config").json() == {"live": True, "sent_to": ["api.example.test"]}
+    monkeypatch.setenv("CASSANDRA_API_URL", "http://api.example.test/v1")
+    assert client.get("/api/config").json() == {"live": False, "sent_to": []}
 
 
 def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):

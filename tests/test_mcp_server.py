@@ -217,6 +217,26 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
     assert tools.forge_test("testWithdraw", workspace=tmp_path)["ok"]
 
 
+def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
+    (tmp_path / ".git" / "objects").mkdir(parents=True)
+    (tmp_path / "Example.sol").write_text("pragma solidity ^0.8.0;", encoding="utf-8")
+    monkeypatch.setenv("CASSANDRA_API_KEY", "parent-only")
+    monkeypatch.setattr(tools, "_executable", lambda name, *_: Path(name))
+    monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
+    seen = []
+
+    def verify(exe, args, cwd, env, **kwargs):
+        assert "CASSANDRA_API_KEY" not in env
+        seen.append(exe.name)
+        return {"ok": True, "stdout": '{"success": true, "results": {"detectors": []}}'}
+
+    monkeypatch.setattr(_process, "run", verify)
+    assert tools.slither("Example.sol", workspace=tmp_path)["ok"]
+    assert tools.forge_build(workspace=tmp_path)["ok"]
+    assert tools.git_log(workspace=tmp_path)["ok"]
+    assert seen == ["slither", "forge", "git"]
+
+
 def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):
     (tmp_path / "solc").mkdir()
     if tools._compiler(["0.4.25"], tmp_path / "solc") is None:

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 from pathlib import Path
 
+from cassandra_audit._chat_api import api_base, api_host
 from cassandra_audit.llm import cli, models
 
 REPO = Path(__file__).resolve().parents[2]
@@ -16,7 +17,14 @@ SIGN_IN = {"codex": (["login", "status"], "codex login"), "claude": (["auth", "s
 
 
 def _model() -> tuple[bool, str]:
-    """Every model named in CASSANDRA_MODEL must be usable, or the switch to it would fail mid-audit."""
+    """Check CLI sign-in or report the API configuration without contacting it."""
+    if base := api_base():
+        try:
+            host = api_host(base)
+        except ValueError as error:
+            return False, str(error)
+        key_status = "key not checked" if os.getenv("CASSANDRA_API_KEY") else "no key is set"
+        return True, "; ".join(f"{model} through {host} ({key_status})" for model in models())
     results = [_one_model(m) for m in models()]
     return all(ok for ok, _ in results), "; ".join(text for ok, text in results if ok == all(r[0] for r in results))
 

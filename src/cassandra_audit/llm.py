@@ -1,9 +1,8 @@
-"""Structured LLM calls through a locally logged-in CLI (Codex, Antigravity for Gemini, Claude Code), so no API key is needed."""
+"""Structured LLM calls through a signed-in CLI or a chat completions API."""
 
 import contextlib
 import json
 import os
-import re
 import shutil
 import signal
 import subprocess
@@ -17,6 +16,9 @@ from uuid import uuid4
 
 from pydantic import BaseModel, ValidationError
 
+from cassandra_audit import _chat_api
+from cassandra_audit._chat_api import SPENT
+
 # Tools the auditor never needs. Without a shell, text inside a contract cannot make the model
 # touch this machine; it also cuts the fixed prompt overhead.
 DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "browser_use_external",
@@ -28,10 +30,8 @@ DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "br
 DENIED = {"permissions": {"deny": [f"{tool}(*)" for tool in (
     "command", "read_file", "write_file", "read_url", "execute_url", "mcp")]}}
 
-# How the three CLIs word "this plan has no allowance left".
-SPENT = re.compile(r"quota|RESOURCE_EXHAUSTED|\b429\b|limit reached|(usage|session|weekly|hour|rate|your) limit", re.I)
 SKIP_FOR = 900  # seconds before a model that ran out is tried again
-_spent: dict[str, float] = {}  # model -> when to try it again
+_spent: dict[tuple[str, str], float] = {}  # (API base or empty for CLI, model) -> when to try it again
 
 
 class AuditStopped(Exception):
@@ -225,6 +225,28 @@ def _claude(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
     return json.dumps(result["structured_output"]), usage
 
 
+def _api(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> tuple[str, Usage]:
+    body = {
+        "model": model,
+        "messages": [{"role": "user", "content": prompt}],
+        "response_format": {
+            "type": "json_schema",
+            "json_schema": {"name": "answer", "strict": True, "schema": schema},
+        },
+    }
+    if effort := os.getenv("CASSANDRA_EFFORT"):
+        body["reasoning_effort"] = effort
+    code, out, _ = _run([sys.executable, "-I", str(Path(_chat_api.__file__).resolve())],
+                        json.dumps(body), timeout, tmp)
+    if code:
+        raise RuntimeError("The chat API worker failed.")
+    result = json.loads(out)
+    if "error" in result:
+        error = _chat_api.QuotaReached if result.get("quota") else RuntimeError
+        raise error(result["error"])
+    return result["answer"], Usage(input_tokens=result["prompt_tokens"], output_tokens=result["completion_tokens"])
+
+
 def models() -> list[str]:
     """CASSANDRA_MODEL: one model, or several separated by commas, the next used when a plan's limit is reached."""
     return [m.strip() for m in os.getenv("CASSANDRA_MODEL", "").split(",") if m.strip()] or ["gpt-6.2-sol"]
@@ -244,22 +266,29 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
         if node.get("type") == "object":
             node["additionalProperties"] = False
     cancel = audit_cancellation.get()
+    base = _chat_api.api_base()
     chain = models()
-    left = [m for m in chain if _spent.get(m, 0) <= time.monotonic()] or chain
+    left = [m for m in chain if _spent.get((base, m), 0) <= time.monotonic()] or chain
     for i, model in enumerate(left):
         if cancel:
             cancel.check()
-        call = {"agy": _gemini, "claude": _claude, "codex": _codex}[cli(model)]
+        call = _api if base else {"agy": _gemini, "claude": _claude, "codex": _codex}[cli(model)]
         try:
             # Contract source is untrusted: empty working dir, no tools, no saved session.
             with tempfile.TemporaryDirectory(ignore_cleanup_errors=True) as tmp:
                 answer, usage = call(prompt, schema, model, timeout, tmp)
         except RuntimeError as e:
-            if i + 1 == len(left) or not SPENT.search(str(e)):
+            quota = isinstance(e, _chat_api.QuotaReached) if base else SPENT.search(str(e))
+            if i + 1 == len(left) or not quota:
                 raise
-            _spent[model] = time.monotonic() + SKIP_FOR
+            _spent[base, model] = time.monotonic() + SKIP_FOR
             print(f"{model} has reached its limit, using {left[i + 1]}", file=sys.stderr)
         else:
             usage.model = model
-            return output.model_validate_json(answer), usage
+            try:
+                return output.model_validate_json(answer), usage
+            except ValidationError:
+                if base:
+                    raise RuntimeError("The chat API answer did not match the schema.") from None
+                raise
     raise AssertionError("unreachable")

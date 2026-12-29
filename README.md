@@ -219,6 +219,24 @@ Every model you name needs its tool installed and signed in.
 
 A contract is sent to every provider that takes part, and a switch mixes models inside one report.
 
+To use an OpenAI-compatible API for every model in `CASSANDRA_MODEL`, set `CASSANDRA_API_URL`.
+On Linux or macOS, run these before starting Cassandra:
+
+```sh
+export CASSANDRA_API_URL=https://api.openai.com/v1
+export CASSANDRA_API_KEY='your-key'
+export CASSANDRA_MODEL='your-model'
+```
+
+In PowerShell, run `$env:CASSANDRA_API_URL = "https://api.openai.com/v1"; $env:CASSANDRA_API_KEY = "your-key"; $env:CASSANDRA_MODEL = "your-model"`.
+Leave the key unset for a local service that needs none, such as `http://localhost:11434/v1`.
+HTTPS uses the system proxy settings. Plain HTTP goes directly to `localhost`, `127.0.0.1` or `::1`.
+The endpoint must support JSON-schema responses. If you set `CASSANDRA_EFFORT`, the endpoint must also support `reasoning_effort`.
+Temporary limits and service outages can trigger up to four retries within the model call's `CASSANDRA_TIMEOUT`.
+The doctor checks the URL locally. To check your key and model, run a small audit.
+Cassandra sends contracts to that service. API providers bill per token, and a small contract uses about 90,000 input tokens.
+This mode has only been tested with a local test server. No real API service has been tried yet.
+
 **Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
 `remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
 (`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).

@@ -19,6 +19,7 @@ from starlette.responses import JSONResponse
 from starlette.routing import Mount, Route
 from starlette.staticfiles import StaticFiles
 
+from cassandra_audit._chat_api import api_base, api_host
 from cassandra_audit.agents.graph import STEPS, audit
 from cassandra_audit.claims import check
 from cassandra_audit.llm import AuditCancellation, cli, models
@@ -274,6 +275,12 @@ def saved_report(request: Request) -> JSONResponse:
 
 async def config(request: Request) -> JSONResponse:
     # In order of use. The page tells the visitor who can receive the file before anything is sent.
+    if base := api_base():
+        try:
+            host = api_host(base)
+        except ValueError:
+            return JSONResponse({"live": False, "sent_to": []})
+        return JSONResponse({"live": True, "sent_to": [host]})
     return JSONResponse({"live": True, "sent_to": list(dict.fromkeys(COMPANY[cli(m)] for m in models()))})
 
 
