@@ -4,7 +4,7 @@ Bug reports and small pull requests are welcome. For a larger change, open an is
 
 ## Set up
 
-Needs [uv](https://docs.astral.sh/uv/), and Node 24 for the web page.
+Needs [uv](https://docs.astral.sh/uv/), and Node 22.12 or newer for the web page.
 
 ```
 uv sync --all-extras

@@ -16,8 +16,8 @@ Not related to the Apache Cassandra database.
 
 ## Example
 
-`examples/Treasury.sol` is vulnerable on purpose. These are two real runs of the current
-version from 24 December, saved in `web/public/samples/`:
+`examples/Treasury.sol` is vulnerable on purpose. These are two real runs from
+24 December, saved in `web/public/samples/`:
 
 | | All agents working | Access-control agent broken on purpose |
 |---|---|---|
@@ -49,7 +49,7 @@ flowchart LR
 
 ## Measured results
 
-Cassandra's scores were measured before the engine fixes of 24 December 2026 and have not been measured again since.
+Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
 
 | Test | Result |
 |---|---|
@@ -58,7 +58,7 @@ Cassandra's scores were measured before the engine fixes of 24 December 2026 and
 | Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
 
-**Current version, contracts it had never been run on (`holdout`)**
+**Contracts it had never been run on (`holdout`), with five agents**
 
 | Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
 |---|---|---|---|
@@ -78,7 +78,7 @@ drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/READM
 
 The scores above were made before the sixth agent, for money logic bugs, was added on 23 December.
 
-**Money logic bugs, current version with six agents (`logic`, sealed until the run)**
+**Money logic bugs, with six agents (`logic`, sealed until the run)**
 
 | Tool | Bugs found, right class and place | Same, after reading each hit | Clean twins flagged |
 |---|---|---|---|
@@ -171,6 +171,7 @@ We also publish how often that check fails (6 of 44 above). From public pages an
 
 You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
 [Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
+To use another model or an API, set its variables from below before you run setup.
 On a fresh Ubuntu:
 
 ```
@@ -203,7 +204,22 @@ provider. Full audits were tried on Windows 11 only. The tests also pass on Ubun
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
 repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
 
-See [Run Cassandra on pull requests](docs/github-action.md) for GitHub Actions setup.
+**On pull requests.** The GitHub Action audits one contract with your own API key. Its summary shows the findings by severity
+and what was not checked:
+
+```yaml
+- uses: 25Pradnyesh/Cassandra@v1.0.0
+  id: audit
+  with:
+    contract: contracts/Treasury.sol
+    api-url: ${{ vars.CASSANDRA_API_URL }}      # an OpenAI-style API
+    api-key: ${{ secrets.CASSANDRA_API_KEY }}
+    model: ${{ vars.CASSANDRA_MODEL }}
+    fail-on: high                               # optional: fail the job on a high finding
+```
+
+The output `sarif` is the path of the report. The [guide](docs/github-action.md) has the whole workflow, the costs, and what was
+not tried yet.
 
 `CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
 
