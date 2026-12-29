@@ -1,6 +1,6 @@
 # Who does what
 
-Updated 2026-12-29. Version 1.0.0 was released on 29 December.
+Updated 2026-12-30. Version 1.0.0 was released on 29 December.
 
 - **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
@@ -16,16 +16,18 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it: the repository was deleted and uploaded again on 29 December, without them | Closes 47 |
-| 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
-| 51 | Optional: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried |
-| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
+| 52 | List the action on GitHub Marketplace: open the [release](https://github.com/25Pradnyesh/Cassandra/releases), tick "Publish this Action to the GitHub Marketplace", accept the agreement, choose a category. It needs two-factor login | People can find the action there |
+| 51 | Better before 52: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
+| 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
+| 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
+| 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
 
 ### Can move now
 
 | # | Task | Who | Done when |
 |---|---|---|---|
-| 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report. Load time on a phone is measured |
+| 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report |
+| 53 | Three small gaps that Codex found in its review and nobody has fixed or confirmed: a file without function bodies skips Slither, import remappings with spaces in them fail, and setup may call the search index ready when its database is missing | Codex, reviewed by Claude | Each is confirmed with a test, then fixed or written down as a limit |
 
 ### Waiting for something
 
@@ -52,6 +54,9 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 55 | README for people who have never seen the project | Plan | Codex drew the steps, Claude recorded the demo and reordered the page, Gemini reviewed it | A recording of the real demo, an animated drawing of the steps, new screenshots, and how to run it before the long results |
+| 54 | Make the website faster | W1 | Claude | On a simulated slow phone the first view shows after 1.1 to 1.4 s, before 4.3 s. Not measured on a real phone |
+| 50 | Fixes from the audit of 29 December | Plan | Claude and Codex wrote them, Gemini and Claude reviewed them | Seven points, all in version 1.0.0 |
 | 36 | Release version 1.0 | Plan | Gemini drafted the notes, Claude corrected and published them | [v1.0.0](https://github.com/25Pradnyesh/Cassandra/releases/tag/v1.0.0) |
 | 12 | Make the repository public | Plan | Owner decided, Claude checked and did it | Public since 29 December. The whole history was searched for passwords and keys first: none |
 | 37 | Accept an API as well as a signed-in command line tool | Plan | Codex wrote it, Gemini and Claude reviewed it | `CASSANDRA_API_URL` and `CASSANDRA_API_KEY`. Tests check that the key stays out of errors and out of Slither, Foundry and git. Tried with a stand-in for the API only |
