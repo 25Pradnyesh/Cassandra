@@ -1,10 +1,10 @@
 # Who does what
 
-Updated 2026-12-26. Target: version 1 on 31 December.
+Updated 2026-12-29. Target: version 1 on 31 December.
 
-- **Claude** leads: it does the important tasks, writes the briefs, reviews every diff, runs every test and makes the commits.
-- **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) does well-defined engine tasks, each in its own clone.
-- **Gemini** (`gemini-4-hydrogen-medium`, read-only) designs screens and words. Claude builds and tests them.
+- **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
+- **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
+- **Gemini** (`gemini-4-hydrogen-medium`, read-only) reviews that code, and drafts screens and words. Claude builds and tests them.
 - **Owner** decides what is in the "Owner" list below.
 
 ## Left before anyone can use it
@@ -17,39 +17,39 @@ see what was not checked.
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December | 12 |
+| 47 | Pass on GitHub's answer. A support request to remove the old commits was sent on 25 December. On 29 December there was no mail about it and an old commit still opened | 12 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
 | 12 | Decided 26 December: the code goes public once GitHub confirms that the old commits are gone. Nothing to do until then | 12, then 36 |
-| 32 | Agree to install Linux inside Windows (WSL, free, takes disk space and a restart), then sign in to one AI tool there. Optional: find someone with a Mac to try one audit | Claude starts 32. Without it the README says which systems were not tried |
+| 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, sign in to GitHub and to one AI tool, and follow the steps to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
 
-### Claude, can start now
+### Can move now
 
-| # | Task | Done when |
-|---|---|---|
-| 46 | Try the site and the local page with a real screen reader. Gemini reviewed the code for this on 26 December and Claude fixed seven of its ten points; the other three were not worth a change | Both pages can be used from start to report. Load time on a phone is measured |
-| 36 | Release notes: [drafted](proposals/release-1.0.md) by Gemini, corrected by Claude | Published after 12 |
+| # | Task | Who | Done when |
+|---|---|---|---|
+| 37 | Accept an API as well as a signed-in command line tool. Moved forward, because the other tasks wait for people | Codex writes, Gemini reviews, Claude tests | An audit runs against any service that speaks the OpenAI format, and the key never shows up in a log, an error or a report |
+| 44 | Run on pull requests with a GitHub Action. Starts after 37 | Codex writes, Gemini reviews, Claude tests | The Action is in the repository. One real run and one real SARIF upload are tried, or the README says they were not |
+| 32 | Prepare the Linux try: read the README as a newcomer on a fresh Xubuntu and write the steps | Gemini drafts, Claude checks | The owner can follow the steps without help |
+| 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report. Load time on a phone is measured |
 
-### Claude, waiting for something
+### Waiting for something
 
 | # | Task | Waits for | Done when |
 |---|---|---|---|
-| 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner | One real audit from a fresh clone. A system that was not tried is named in the README |
+| 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID. They show a private email address, and those from before 26 December, 20:00 also quote contracts without a clear licence. If GitHub refuses: push the same commits to a new repository and keep the old one private |
 | 12 | Make the repository public | Owner, 47 | The site no longer says "The code is not public yet", a stranger's clone works, and private vulnerability reporting is switched on (`SECURITY.md` relies on it) |
-| 36 | Release version 1.0 | 12 | Version number, tag and release notes are published |
+| 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | 12 | Version number, tag and release notes are published |
 
-28 is about quality. If it is late, version 1 can still ship, with that limit written in the README.
+37 and 44 do not hold up the release. If GitHub has not answered by 31 December, version 1 waits for it.
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
 
 ## Left to reach its full potential, after version 1
 
 | # | Task | Why it matters |
 |---|---|---|
-| 37 | Accept an API key as well as a signed-in command line tool | Today a user needs a Codex, Gemini or Claude login on their computer |
 | 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
 | 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
 | 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
-| 44 | Run on pull requests with a GitHub Action. The SARIF file is done (`--sarif`), not yet tried in a real GitHub upload. The Action needs 37 first | Teams want findings where they review code |
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
 | 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
 
