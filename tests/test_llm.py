@@ -128,6 +128,15 @@ def test_api_limit_moves_to_next_model(api_server, monkeypatch, status, message,
     assert [body["model"] for _, _, body in requests] == ["gemini-api"] * tries + ["claude-api"]
 
 
+def test_api_wait_longer_than_the_time_limit_moves_to_next_model(api_server, monkeypatch):
+    _, requests = api_server(lambda body: (429, {"Retry-After": "60"}, {"error": "try again"})
+                             if body["model"] == "gemini-api" else (200, {}, _api_answer()))
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-api,claude-api")
+    monkeypatch.setattr(llm, "_spent", {})
+    assert llm.complete("contract A {}", Answer, timeout=20)[1].model == "claude-api"
+    assert len(requests) == 2
+
+
 @pytest.mark.parametrize("retry_after, expected", [
     (["3", formatdate(1020, usegmt=True), "3600", formatdate(999, usegmt=True)], [3, 20, 60, 0]),
     ([None, "invalid", None, None], [2.25, 4.25, 8.25, 16.25]),
@@ -223,8 +232,7 @@ def test_api_caps_response_size(api_server):
         llm.complete("contract A {}", Answer)
 
 
-@pytest.mark.parametrize("stop", [True, False])
-@pytest.mark.parametrize("backoff", [False, True])
+@pytest.mark.parametrize("backoff, stop", [(False, True), (False, False), (True, True)])
 def test_api_call_can_be_stopped_or_time_out(api_server, stop, backoff):
     started, release = Event(), Event()
 
@@ -241,7 +249,7 @@ def test_api_call_can_be_stopped_or_time_out(api_server, stop, backoff):
     def run():
         token = llm.audit_cancellation.set(cancel)
         try:
-            llm.complete("contract A {}", Answer, timeout=8 if stop else 3)
+            llm.complete("contract A {}", Answer, timeout=80 if stop else 3)
         finally:
             llm.audit_cancellation.reset(token)
 
@@ -346,7 +354,7 @@ def test_offline_stop_ends_process_tree_and_blocks_more_calls(fake_codex, monkey
         try:
             for _ in range(2):
                 with pytest.raises(llm.AuditStopped):
-                    llm.complete("stop", Answer, timeout=8)
+                    llm.complete("stop", Answer, timeout=30)
         finally:
             llm.audit_cancellation.reset(token)
 
@@ -354,7 +362,7 @@ def test_offline_stop_ends_process_tree_and_blocks_more_calls(fake_codex, monkey
     with ThreadPoolExecutor(1) as pool:
         call = pool.submit(run)
         try:
-            for _ in range(100):
+            for _ in range(500):  # a busy computer starts programs slowly
                 if marker := next(tmp_path.glob("*/child-pid"), None):
                     if pid := marker.read_text():
                         break

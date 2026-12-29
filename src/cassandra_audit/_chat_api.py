@@ -90,7 +90,9 @@ def _retry_delay(value: str, attempt: int) -> float:
         return 2 ** (attempt + 1) + random.uniform(0, 0.5)
 
 
-def _request(body: bytes) -> dict:
+def _request(body: bytes, timeout: float = 240) -> dict:
+    # The caller stops this process at `timeout`, so leave some of it for an answer.
+    last_wait = time.monotonic() + timeout * 0.9
     base = api_base()
     try:
         api_host(base)
@@ -119,9 +121,10 @@ def _request(body: bytes) -> dict:
                 error = e.read(ANSWER_LIMIT).decode("utf-8", errors="replace")
             exhausted = EXHAUSTED.search(error.replace(key, "") if key else error)
             if e.code in (429, 503):
-                if exhausted or attempt == 4:
+                delay = _retry_delay(e.headers.get("Retry-After", ""), attempt)
+                if exhausted or attempt == 4 or time.monotonic() + delay > last_wait:
                     raise QuotaReached("The chat API quota was reached.") from None
-                time.sleep(_retry_delay(e.headers.get("Retry-After", ""), attempt))
+                time.sleep(delay)
             else:
                 detail = _error_text(error, key)
                 status = f"The chat API returned HTTP {e.code}."
@@ -168,7 +171,7 @@ def _request(body: bytes) -> dict:
 
 if __name__ == "__main__":
     try:
-        result = _request(sys.stdin.buffer.read())
+        result = _request(sys.stdin.buffer.read(), float(sys.argv[1]))
     except RuntimeError as error:
         result = {"error": str(error), "quota": isinstance(error, QuotaReached)}
     except Exception:

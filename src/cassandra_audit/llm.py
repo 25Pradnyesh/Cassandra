@@ -236,7 +236,7 @@ def _api(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> tup
     }
     if effort := os.getenv("CASSANDRA_EFFORT"):
         body["reasoning_effort"] = effort
-    code, out, _ = _run([sys.executable, "-I", str(Path(_chat_api.__file__).resolve())],
+    code, out, _ = _run([sys.executable, "-I", str(Path(_chat_api.__file__).resolve()), str(timeout)],
                         json.dumps(body), timeout, tmp)
     if code:
         raise RuntimeError("The chat API worker failed.")
