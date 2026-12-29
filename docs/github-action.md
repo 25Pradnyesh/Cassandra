@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: 25Pradnyesh/cassandra@main
+      - uses: 25Pradnyesh/Cassandra@main
         id: audit
         with:
           contract: contracts/Treasury.sol

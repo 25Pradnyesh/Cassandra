@@ -14,7 +14,7 @@ Cassandra is an open-source AI auditor for Solidity smart contracts (unrelated t
 
 ## How to start
 
-See the [README](https://github.com/25Pradnyesh/cassandra#run-it) for setup and commands. You need `uv`, a signed-in AI CLI (Codex CLI by default), `solc-select`, and Node 22.12 or newer for the web UI.
+See the [README](https://github.com/25Pradnyesh/Cassandra#run-it) for setup and commands. You need `uv`, a signed-in AI CLI (Codex CLI by default), `solc-select`, and Node 22.12 or newer for the web UI.
 
 ## Measured results
 

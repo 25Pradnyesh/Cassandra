@@ -183,8 +183,8 @@ codex login                                 # in a new terminal, so that it find
 Then:
 
 ```
-git clone https://github.com/25Pradnyesh/cassandra
-cd cassandra
+git clone https://github.com/25Pradnyesh/Cassandra
+cd Cassandra
 uv run cassandra setup
 uv run cassandra audit examples/Treasury.sol
 ```

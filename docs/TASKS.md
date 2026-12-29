@@ -17,7 +17,7 @@ see what was not checked.
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 47 | Pass on GitHub's answer about removing the old commits, sent on 25 December. Cassandra no longer waits for it (decided 29 December), but the request also covers other repositories | Closes 47 |
+| 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it: the repository was deleted and uploaded again on 29 December, without them | Closes 47 |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong | Closes the phone half of 46 |
 | 51 | Optional: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried |
 | 32 | Linux now runs from a USB stick (28 December), so WSL is not needed. Start it, and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Without it the README says which systems were not tried |
@@ -33,7 +33,7 @@ see what was not checked.
 | # | Task | Waits for | Done when |
 |---|---|---|---|
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
-| 47 | Check that the old commits are gone | GitHub support | None of them opens by its ID |
+| 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
 | 36 | Release version 1.0. The [notes](proposals/release-1.0.md) are drafted | The owner's yes | Version number, tag and release notes are published |
 
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.

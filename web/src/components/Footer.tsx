@@ -1,6 +1,6 @@
 const COLUMNS: [string, [string, string][]][] = [
   ['Navigation', [['Proof', '#demo'], ['How it works', '#how'], ['Results', '#results'], ['Limits', '#limits']]],
-  ['Use it', [['Sample report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run'], ['Source code', 'https://github.com/25Pradnyesh/cassandra']]],
+  ['Use it', [['Sample report', '#/report'], ['Report with a failed agent', '#/report/broken'], ['Check another audit', '#/check'], ['Run it yourself', '#run'], ['Source code', 'https://github.com/25Pradnyesh/Cassandra']]],
   ['Built with', [['Slither', 'https://github.com/crytic/slither'], ['LangGraph', 'https://github.com/langchain-ai/langgraph'], ['SmartBugs Curated', 'https://github.com/smartbugs/smartbugs-curated']]],
 ]
 
