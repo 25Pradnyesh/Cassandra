@@ -1,0 +1,27 @@
+name: try the action
+on: pull_request
+permissions:
+  contents: read
+  security-events: write
+jobs:
+  audit:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - run: nohup python3 .github/fake_api.py > /dev/null 2>&1 &
+      - uses: ./
+        id: audit
+        with:
+          contract: examples/Treasury.sol
+          api-url: http://127.0.0.1:8901/v1
+          api-key: fake-key-123
+          model: fake-model
+          fail-on: high
+      - uses: github/codeql-action/upload-sarif@v4
+        if: ${{ !cancelled() && steps.audit.outputs.sarif != '' }}
+        with:
+          sarif_file: ${{ steps.audit.outputs.sarif }}
