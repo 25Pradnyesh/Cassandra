@@ -26,7 +26,6 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 | # | Task | Who | Done when |
 |---|---|---|---|
 | 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report |
-| 53 | Three small gaps that Codex found in its review and nobody has fixed or confirmed: a file without function bodies skips Slither, import remappings with spaces in them fail, and setup may call the search index ready when its database is missing | Codex, reviewed by Claude | Each is confirmed with a test, then fixed or written down as a limit |
 
 ### Waiting for something
 
@@ -53,6 +52,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 53 | Three small gaps from Codex's review | Plan | Claude fixed them, Codex reviewed them | All three were real. Slither now also checks files without function bodies, import paths with spaces compile, and setup rebuilds a search index whose database is missing. Not in version 1.0.0 |
 | 52 | List the action on GitHub Marketplace | Plan | Owner | [Live](https://github.com/marketplace/actions/cassandra-smart-contract-audit) since 30 December, under Security and Code quality |
 | 55 | README for people who have never seen the project | Plan | Codex drew the steps, Claude recorded the demo and reordered the page, Gemini reviewed it | A recording of the real demo, an animated drawing of the steps, new screenshots, and how to run it before the long results |
 | 54 | Make the website faster | W1 | Claude | On a simulated slow phone the first view shows after 1.1 to 1.4 s, before 4.3 s. Not measured on a real phone |
