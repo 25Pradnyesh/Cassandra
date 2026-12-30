@@ -32,7 +32,10 @@ export function useLineInView(line: number | undefined, pick: unknown) {
   useEffect(() => {
     const el = line && box.current?.querySelector<HTMLElement>(`[data-line="${line}"]`)
     if (!box.current || !el) return
-    const top = el.getBoundingClientRect().top - box.current.getBoundingClientRect().top + box.current.scrollTop
+    // The rects include CSS zoom, while scrollTop and clientHeight use local units.
+    const zoom = box.current.currentCSSZoom ?? (Number(getComputedStyle(document.body).zoom) || 1)
+    const offset = (el.getBoundingClientRect().top - box.current.getBoundingClientRect().top) / zoom
+    const top = offset + box.current.scrollTop
     box.current.scrollTo({ top: top - box.current.clientHeight / 2 + el.clientHeight / 2, behavior: calm ? 'auto' : 'smooth' })
   }, [line, pick, calm])
   return box

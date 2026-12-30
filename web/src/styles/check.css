@@ -1,4 +1,12 @@
 /* Check another audit */
+@media (min-width: 1024px) {
+  body:has(.check-head) { --check-zoom: 0.9; zoom: var(--check-zoom); }
+  body:has(.check-head) .wrap { max-width: calc(1440px / var(--check-zoom)); } /* so it still lines up with the title */
+  /* Keep viewport heights tied to the window while scaling the sticky insets. */
+  body:has(.check-head) .report-empty { min-height: calc(100vh / var(--check-zoom)); }
+  body:has(.check-head) .report-source .code { height: calc(100vh / var(--check-zoom) - 32px); }
+}
+
 .check-head .page-art { top: 0; width: clamp(220px, 23vw, 350px); }
 @media (min-width: 761px) {
   .page-head.check-head > :is(h1, .lead) { max-width: calc(100% - clamp(220px, 23vw, 350px) - 24px); }
