@@ -52,7 +52,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
-| 54 | Try the published action after the update | Plan | Codex wrote the trial, Claude reviewed and ran it | All three cases passed on GitHub with a stand-in for the API: a contract with a known bug, a file without functions, and an import path with a space. A real API was not tried |
+| 56 | Try the published action after the update | Plan | Codex wrote the trial, Claude reviewed and ran it | All three cases passed on GitHub with a stand-in for the API: a contract with a known bug, a file without functions, and an import path with a space. A real API was not tried |
 | 53 | Three small gaps from Codex's review | Plan | Claude fixed them, Codex reviewed them | All three were real. Slither now also checks files without function bodies, import paths with spaces compile, and setup rebuilds a search index whose database is missing. In version 1.0.0 since 30 December |
 | 52 | List the action on GitHub Marketplace | Plan | Owner | [Live](https://github.com/marketplace/actions/cassandra-smart-contract-audit) since 30 December, under Security and Code quality |
 | 55 | README for people who have never seen the project | Plan | Codex drew the steps, Claude recorded the demo and reordered the page, Gemini reviewed it | A recording of the real demo, an animated drawing of the steps, new screenshots, and how to run it before the long results |
