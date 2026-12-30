@@ -10,7 +10,7 @@
 .bench { position: relative; grid-template: "claim code" auto "matrix code" 1fr / minmax(0, 450px) minmax(0, 1fr); }
 .bench-code { grid-area: code; }
 .bench-code .code { height: 100%; min-height: 622px; }
-.sheet-claim { grid-area: claim; min-height: 286px; padding-block: 20px 20px; border-top: 4px double var(--blue); }
+.sheet-claim { grid-area: claim; min-height: 215px; /* fits most claims, so the table below rarely moves */ padding-block: 20px 20px; border-top: 4px double var(--blue); }
 .sheet-matrix { grid-area: matrix; min-height: 508px; padding-top: 14px; border-top: 1px solid var(--blue); }
 .bench-note { margin-top: 20px; max-width: 62ch; font-size: 15px; color: var(--ink-soft); }
 .bench-note + .button { margin-top: 16px; }
