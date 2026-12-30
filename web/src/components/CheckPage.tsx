@@ -1,7 +1,7 @@
-import { type FormEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
+import { type FormEvent, Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { followJob, liveProvider, loadClaimSample, MAX_UPLOAD, startJob, toClaimResult } from '../lib/load.ts'
 import { className, shortName, splitLines } from '../lib/matrix.ts'
-import { useLineInView } from '../lib/media.ts'
+import { useLineInView, useMedia } from '../lib/media.ts'
 import type { ClaimResult, ClaimRow, ClaimSample } from '../lib/types.ts'
 import { Code } from './Code.tsx'
 import { Footer } from './Footer.tsx'
@@ -264,6 +264,42 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
   const matched = open ? [...new Set(about(open).flatMap((r) => r.matched_lines))].sort((a, b) => a - b) : []
   const code = useLineInView(matched[0] ?? (open ? startOf(open, lines) : 0), open)
 
+  const grid = useRef<HTMLDivElement>(null)
+  const threads = useRef<SVGPathElement>(null)
+  const stacked = useMedia('(max-width: 1023px)')
+  // A thread runs from each quoted line to the same line in the code window, as in the demo.
+  useLayoutEffect(() => {
+    const [box, view, path] = [grid.current, code.current, threads.current]
+    if (!box || !view || !path) return
+    const place = () => {
+      const o = box.getBoundingClientRect()
+      const v = view.getBoundingClientRect()
+      const d = [...answer.current?.querySelectorAll<HTMLElement>('mark[data-for]') ?? []].map((mark) => {
+        const line = view.querySelector(`[data-line="${mark.dataset.for}"]`)!.getBoundingClientRect()
+        const q = mark.getClientRects()[0]!
+        const y = line.top + line.height / 2
+        const to = q.top + q.height / 2
+        if (y < v.top || y > v.bottom || (stacked && to < v.bottom)) return '' // scrolled out of the window, or under it
+        const x = v.right - o.left
+        const knot = (at: number) => `M${at - 3} ${y - o.top - 3}h6v6h-6zM${at - 1} ${y - o.top - 1}h2v2h-2z` // solid, though the path has no fill
+        if (stacked) return `M${q.right - o.left} ${to - o.top}H${x - 7}V${y - o.top}${knot(x - 7)}`
+        const end = q.left - o.left
+        const mid = (x + end) / 2
+        return `M${x} ${y - o.top}C${mid} ${y - o.top} ${mid} ${to - o.top} ${end} ${to - o.top}${knot(x)}`
+      })
+      path.setAttribute('d', d.join(''))
+    }
+    place()
+    const resize = new ResizeObserver(place)
+    for (const el of [box, view]) resize.observe(el)
+    // Capture also hears the code window, which scrolls on its own.
+    window.addEventListener('scroll', place, { passive: true, capture: true })
+    return () => {
+      resize.disconnect()
+      window.removeEventListener('scroll', place, { capture: true })
+    }
+  }, [open, stacked, source, code])
+
   const verified = names.filter((f) => functions[f] === VERIFIED).length
   const claimed = names.filter((f) => functions[f] && functions[f] !== VERIFIED).length
   const fits = new Set(rows.filter((r) => r.verdict === VERIFIED).map((r) => r.said)) // one claim may be about two functions
@@ -293,7 +329,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
           </div>
         )}
       </div>
-      <div className="wrap report-grid check-result">
+      <div className="wrap report-grid check-result" ref={grid}>
         <div className="report-source"><Code ref={code} source={source} filename={filename} marks={{ verified: matched, finding: [] }} /></div>
         <div className="report-body">
           <section aria-labelledby="functions-title">
@@ -312,7 +348,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
                     </button>
                     {open === fn && (
                       <div className="detail" ref={answer}>
-                        {about(fn).length ? about(fn).map((r, i) => <Said key={i} row={r} />) : <p>The report says nothing about this function that could be checked.</p>}
+                        {about(fn).length ? about(fn).map((r, i) => <Said key={i} row={r} lines={lines} />) : <p>The report says nothing about this function that could be checked.</p>}
                       </div>
                     )}
                   </li>
@@ -327,13 +363,18 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
             )) : <p>None. No quote was missing from the file or placed in the wrong function.</p>}
           </section>
         </div>
+        <svg className="check-threads" aria-hidden="true"><path key={open} ref={threads} /></svg>
       </div>
     </>
   )
 }
 
-function Said({ row }: { row: ClaimRow }) {
+const bare = (text: string) => text.replace(/\s+/g, '')
+
+/** With `lines`, each quoted line that was found is marked and carries its line number. */
+function Said({ row, lines }: { row: ClaimRow; lines?: string[] }) {
   const proven = row.verdict === VERIFIED
+  const found = (quote: string) => bare(quote).length > 3 ? lines && row.matched_lines.find((n) => bare(lines[n - 1] ?? '').includes(bare(quote))) : undefined
   return (
     <div className="said">
       <p className="claim-state">
@@ -341,7 +382,10 @@ function Said({ row }: { row: ClaimRow }) {
         <span className="finding-class">{row.kind === 'bug' ? 'Says there is a bug' : 'Says it is fine'}{row.bug_classes.length > 0 && `: ${classes(row.bug_classes)}`}</span>
       </p>
       <blockquote>{flat(row.said)}</blockquote>
-      {row.quotes.length > 0 && <pre tabIndex={0} role="region" aria-label="Code the report quotes">{row.quotes.map((q) => q.trim()).join('\n')}</pre>}
+      {row.quotes.length > 0 && <pre tabIndex={0} role="region" aria-label="Code the report quotes">{row.quotes.map((q) => q.trim()).join('\n').split('\n').map((q, i) => {
+        const line = found(q)
+        return <Fragment key={i}>{i > 0 && '\n'}{line ? <mark data-for={line}>{q}</mark> : q}</Fragment>
+      })}</pre>}
       {row.matched_lines.length > 0 && <p className="finding-extra">Found on {row.matched_lines.length > 1 ? 'lines' : 'line'} {row.matched_lines.join(', ')}</p>}
     </div>
   )
