@@ -16,9 +16,9 @@
 .check-form { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 40px; margin-top: 28px; padding-top: 20px; border-top: 3px double var(--blue); }
 .check-form .live-go, .check-form .fine { grid-column: 1 / -1; margin-top: 0; }
 .check-steps { padding-top: var(--section); }
-.check-steps ol { border-block: 3px double var(--blue); counter-reset: step; }
+.check-steps ol { counter-reset: step; }
 .check-steps li { display: grid; grid-template-columns: 64px minmax(0, 1fr); align-items: center; padding-block: 12px; counter-increment: step; }
-.check-steps li + li { border-top: 1px solid var(--edge); }
+.check-steps li:first-child { padding-top: 0; }
 .check-steps li::before { content: counter(step); font: 400 44px/1 var(--serif); color: var(--blue); }
 @media (min-width: 801px) { .check-steps { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.4fr); column-gap: 64px; } }
 .field-error:not(:empty) { margin-block: 6px 10px; font-size: 15px; font-weight: 600; }
