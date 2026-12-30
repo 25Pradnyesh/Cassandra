@@ -1,0 +1,62 @@
+name: Trial of the published Cassandra Action
+on: pull_request
+permissions:
+  contents: read
+  security-events: write
+env:
+  TRIAL_KEY: cassandra-marketplace-fake-key
+  TRIAL_MODEL: cassandra-marketplace-fake-model
+
+jobs:
+  trial:
+    if: github.event.pull_request.head.repo.full_name == github.repository
+    name: ${{ matrix.case }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - case: treasury
+            contract: examples/Treasury.sol
+            fail-on: high
+          - case: no-functions
+            contract: trial/Shadow.sol
+            fail-on: none
+          - case: spaces
+            contract: trial/spaces/Origin.sol
+            fail-on: none
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Start stand-in API
+        run: |
+          requests="$RUNNER_TEMP/trial-requests.json"
+          log="$RUNNER_TEMP/trial-api.log"
+          python3 trial/fake_api.py "${{ matrix.case }}" "$requests" </dev/null >"$log" 2>&1 &
+          for attempt in {1..50}; do
+            if [[ -s "$requests" ]]; then exit 0; fi
+            sleep 0.1
+          done
+          cat "$log"
+          echo "The stand-in API did not start."
+          exit 1
+      - uses: 25Pradnyesh/Cassandra@v1.0.0
+        id: audit
+        continue-on-error: true
+        with:
+          contract: ${{ matrix.contract }}
+          api-url: http://127.0.0.1:8901/v1
+          api-key: ${{ env.TRIAL_KEY }}
+          model: ${{ env.TRIAL_MODEL }}
+          fail-on: ${{ matrix.fail-on }}
+      - name: Check outcome and SARIF
+        env:
+          AUDIT_OUTCOME: ${{ steps.audit.outcome }}
+          AUDIT_SARIF: ${{ steps.audit.outputs.sarif }}
+        run: python3 trial/check.py "${{ matrix.case }}" "$AUDIT_OUTCOME" "$AUDIT_SARIF" "$RUNNER_TEMP/trial-requests.json"
+      - uses: github/codeql-action/upload-sarif@v4
+        if: matrix.case == 'treasury'
+        with:
+          sarif_file: ${{ steps.audit.outputs.sarif }}
