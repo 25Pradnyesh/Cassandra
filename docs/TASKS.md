@@ -52,7 +52,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
-| 53 | Three small gaps from Codex's review | Plan | Claude fixed them, Codex reviewed them | All three were real. Slither now also checks files without function bodies, import paths with spaces compile, and setup rebuilds a search index whose database is missing. Not in version 1.0.0 |
+| 53 | Three small gaps from Codex's review | Plan | Claude fixed them, Codex reviewed them | All three were real. Slither now also checks files without function bodies, import paths with spaces compile, and setup rebuilds a search index whose database is missing. In version 1.0.0 since 30 December |
 | 52 | List the action on GitHub Marketplace | Plan | Owner | [Live](https://github.com/marketplace/actions/cassandra-smart-contract-audit) since 30 December, under Security and Code quality |
 | 55 | README for people who have never seen the project | Plan | Codex drew the steps, Claude recorded the demo and reordered the page, Gemini reviewed it | A recording of the real demo, an animated drawing of the steps, new screenshots, and how to run it before the long results |
 | 54 | Make the website faster | W1 | Claude | On a simulated slow phone the first view shows after 1.1 to 1.4 s, before 4.3 s. Not measured on a real phone |
@@ -105,5 +105,5 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 - Two agents never edit the same files at once. Each Codex job gets its own clone.
 - Agents do not commit. Claude makes one commit per finished piece and pushes it.
 - No commits while `cassandra_audit.evals` runs: its `--resume` needs the same commit.
-- The action is on the Marketplace, so a published version never changes again. Every fix gets a new version number.
+- Version 1.0.0 was updated on 30 December, shortly after it was listed on the Marketplace, while nobody was known to use it. Once people use it, every fix should get a new version number.
 - Watch the quota: a full audit is about 90,000 input tokens.
