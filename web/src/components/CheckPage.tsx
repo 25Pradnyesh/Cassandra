@@ -293,7 +293,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
           </div>
         )}
       </div>
-      <div className="wrap report-grid check-result">
+      <div className="wrap report-grid">
         <div className="report-source"><Code ref={code} source={source} filename={filename} marks={{ verified: matched, finding: [] }} /></div>
         <div className="report-body">
           <section aria-labelledby="functions-title">
