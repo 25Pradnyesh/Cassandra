@@ -2,6 +2,7 @@
 
 import json
 import sys
+from functools import cache
 from pathlib import Path
 
 
@@ -39,29 +40,33 @@ def _effects(instances, target):
             return ir.function.name in ("selfdestruct(address)", "suicide(address)")
         return isinstance(ir, (HighLevelCall, LowLevelCall, Send, Transfer, NewContract)) and not isinstance(ir, LibraryCall)
 
+    # Slither keeps the short Windows form (RUNNER~1) of a temporary folder.
+    in_target = cache(lambda name: Path(name).resolve() == target)
+    contracts = [contract for slither in instances for contract in slither.contracts]
+    if not any(in_target(contract.source_mapping.filename.absolute) for contract in contracts):
+        raise ValueError("no contract of the target file")  # an empty list would mean nothing to quote
     effects = set()
-    for slither in instances:
-        for contract in slither.contracts:
-            for function in contract.functions_and_modifiers_declared:
-                actions, returns = [], []
-                for node in function.nodes:
-                    if writes(node):
-                        actions.append((node, "write"))
-                    elif any(calls_out(ir) for ir in node.irs):
-                        actions.append((node, "call"))
-                    elif node.type == NodeType.RETURN:
-                        returns.append((node, "return"))
-                if not actions and returns and any(
-                    isinstance(ir, (InternalDynamicCall, LibraryCall))
-                    or (isinstance(ir, InternalCall) and not isinstance(ir.function, Modifier))
-                    for node in function.nodes
-                    for ir in node.irs
-                ):
-                    continue
-                for node, kind in actions or returns:
-                    mapping = node.source_mapping
-                    if mapping.lines and Path(mapping.filename.absolute) == target:
-                        effects.add((tuple(sorted(set(mapping.lines))), kind))
+    for contract in contracts:
+        for function in contract.functions_and_modifiers_declared:
+            actions, returns = [], []
+            for node in function.nodes:
+                if writes(node):
+                    actions.append((node, "write"))
+                elif any(calls_out(ir) for ir in node.irs):
+                    actions.append((node, "call"))
+                elif node.type == NodeType.RETURN:
+                    returns.append((node, "return"))
+            if not actions and returns and any(
+                isinstance(ir, (InternalDynamicCall, LibraryCall))
+                or (isinstance(ir, InternalCall) and not isinstance(ir.function, Modifier))
+                for node in function.nodes
+                for ir in node.irs
+            ):
+                continue
+            for node, kind in actions or returns:
+                mapping = node.source_mapping
+                if mapping.lines and in_target(mapping.filename.absolute):
+                    effects.add((tuple(sorted(set(mapping.lines))), kind))
     return [{"kind": kind, "lines": list(lines)} for lines, kind in sorted(effects)]
 
 
