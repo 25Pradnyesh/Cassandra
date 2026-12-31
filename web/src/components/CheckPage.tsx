@@ -159,6 +159,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
   const [filename, setFilename] = useState(saved.filename ?? 'Contract.sol')
   const [job, setJob] = useState(saved.job ?? '')
   const [empty, setEmpty] = useState({ report: false, source: false })
+  const [badFile, setBadFile] = useState('')
   const form = useRef<HTMLFormElement>(null)
   const [seconds, setSeconds] = useState(0)
   const [error, setError] = useState('')
@@ -192,6 +193,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     if (busy) return
+    setBadFile('')
     setError('')
     const missing = { report: !report.trim(), source: !source.trim() }
     setEmpty(missing)
@@ -209,21 +211,25 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
     }
     setSending(false)
   }
-  const choose = async (file: File | undefined, put: (text: string, name: string) => void) => {
+  const choose = async (file: File | undefined, put: (text: string, name: string) => void, field: string) => {
     if (!file) return
+    setBadFile(field)
     if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
-    put(await file.text(), file.name)
+    const text = await file.text().catch(() => null)
+    if (text === null) return setError(`${file.name} could not be read.`)
+    put(text, file.name)
     setEmpty({ report: false, source: false })
+    setBadFile('')
     setError('')
   }
   const input = (field: 'report' | 'source', label: string, accept: string, hint: string, value: string, put: (text: string, name?: string) => void): ReactNode => (
     <div
       onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => { e.preventDefault(); if (!busy) void choose(e.dataTransfer.files[0], put) }}
+      onDrop={(e) => { e.preventDefault(); if (!busy) void choose(e.dataTransfer.files[0], put, field) }}
     >
       <label className="field">{label}<textarea rows={8} spellCheck={false} autoCapitalize="off" readOnly={busy} placeholder={hint} value={value} aria-invalid={empty[field]} aria-describedby={`${field}-empty`} onChange={(e) => { put(e.target.value); setEmpty({ ...empty, [field]: false }) }} /></label>
       <p id={`${field}-empty`} className="field-error">{empty[field] && `Paste the ${field === 'report' ? 'report' : 'contract'}, or choose a file.`}</p>
-      <label className="file"><input type="file" accept={accept} disabled={busy} aria-label={`${label}: choose a file`} onChange={(e) => { void choose(e.target.files?.[0], put); e.target.value = '' }} /><span>Choose or drop a file</span></label>
+      <label className="file"><input type="file" accept={accept} disabled={busy} aria-label={`${label}: choose a file`} aria-invalid={badFile === field} aria-describedby={badFile === field ? 'check-error' : undefined} onChange={(e) => { void choose(e.target.files?.[0], put, field); e.target.value = '' }} /><span>Choose or drop a file</span></label>
     </div>
   )
 
@@ -237,7 +243,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
           <span role="status">{busy ? 'A model is listing the claims. Then code compares the quotes.' : ''}</span>
           {busy && <span aria-hidden="true"> {seconds} s</span>}
         </p>
-        <p role="alert" className="report-error">{error}</p>
+        <p id="check-error" role="alert" className="report-error">{error}</p>
       </div>
       <p className="fine">The report is sent to {sentTo}. The contract stays on your computer.</p>
     </form>
@@ -340,10 +346,10 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
                 return (
                   <li key={fn}>
                     <button type="button" aria-expanded={open === fn} onClick={() => { clicked.current = true; setOpen(open === fn ? null : fn) }}>
-                      <code>{shortName(fn, names)}</code>
+                      <code>{shortName(fn, names)}</code>{' '}
                       <span className={verdict === VERIFIED ? 'tag tag-checked' : verdict ? 'tag tag-gap' : 'tag'}>
                         <span>{verdict === VERIFIED ? 'Quote verified' : verdict ? 'Claimed without proof' : 'No claim'}</span>
-                      </span>
+                      </span>{' '}
                       <span className="fn-why">{reason(fn)}</span>
                     </button>
                     {open === fn && (
@@ -378,13 +384,13 @@ function Said({ row, lines }: { row: ClaimRow; lines?: string[] }) {
   return (
     <div className="said">
       <p className="claim-state">
-        <span className={proven ? 'tag tag-checked' : 'tag tag-gap'}><span>{row.verdict}</span></span>
+        <span className={proven ? 'tag tag-checked' : 'tag tag-gap'}><span>{row.verdict}</span></span>{' '}
         <span className="finding-class">{row.kind === 'bug' ? 'Says there is a bug' : 'Says it is fine'}{row.bug_classes.length > 0 && `: ${classes(row.bug_classes)}`}</span>
       </p>
       <blockquote>{flat(row.said)}</blockquote>
       {row.quotes.length > 0 && <pre tabIndex={0} role="region" aria-label="Code the report quotes">{row.quotes.map((q) => q.trim()).join('\n').split('\n').map((q, i) => {
         const line = found(q)
-        return <Fragment key={i}>{i > 0 && '\n'}{line ? <mark data-for={line}>{q}</mark> : q}</Fragment>
+        return <Fragment key={i}>{i > 0 && '\n'}{line ? <><mark data-for={line}>{q}</mark><span className="visually-hidden"> (line {line})</span></> : q}</Fragment>
       })}</pre>}
       {row.matched_lines.length > 0 && <p className="finding-extra">Found on {row.matched_lines.length > 1 ? 'lines' : 'line'} {row.matched_lines.join(', ')}</p>}
     </div>

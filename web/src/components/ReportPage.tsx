@@ -142,7 +142,7 @@ function FunctionList({ data, cell, onSelect, children }: { data: Data; cell: Ce
           return (
             <li key={c.surface}>
               <button type="button" aria-expanded={on} onClick={() => onSelect({ surface: c.surface, fn: c.fn })}>
-                <span>{className(c.surface)}</span>
+                <span>{className(c.surface)}</span>{' '}
                 <span className={`tag ${bug ? 'tag-bug' : c.state === 'checked' ? 'tag-checked' : 'tag-gap'}`}>
                   <span>{bug ? 'Bug reported' : c.state === 'checked' ? `Line ${c.evidence[0]!.line}` : STATE_LABEL[c.state]}</span>
                 </span>
@@ -186,6 +186,12 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
 
   const showFinding = (f: Finding) => {
     setFocus(f)
+    // Without this a screen reader stays on the button and never hears that the code moved.
+    const line = code.current?.querySelector<HTMLElement>(`[data-line="${f.lines[0]}"]`)
+    if (line) {
+      line.tabIndex = -1
+      line.focus({ preventScroll: true })
+    }
     const own = cells.find((c) => c.surface === f.bug_class && c.fn === findingFn(f)) // a note may not be in the grid
     if (own) setPick(own)
   }

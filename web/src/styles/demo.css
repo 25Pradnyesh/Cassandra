@@ -51,7 +51,7 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
 .code-scroll:focus-visible { outline: 2px solid var(--blue); outline-offset: -4px; }
 .code pre { min-width: max-content; min-height: 100%; font-size: 13.5px; line-height: 23px; padding-block: 10px; }
 .code code { font-size: 1em; }
-.line { height: 23px; padding-right: 20px; border-left: 4px solid transparent; }
+.line { min-height: 23px; padding-right: 20px; border-left: 4px solid transparent; }
 .line-no { display: inline-block; width: 5ch; margin-right: 2ch; text-align: right; color: var(--quiet); user-select: none; }
 .t-comment { color: var(--ink-soft); font-style: italic; }
 .t-keyword, .t-type { color: var(--blue); }
@@ -121,7 +121,7 @@ mark { background: var(--blue); color: var(--paper); padding: 2px 6px; box-decor
   .bench-code .code { height: auto; min-height: 0; }
   .bench-code .code-bar { gap: 8px; padding: 6px 8px; font-size: 14px; }
   .bench-code .code pre { padding-block: 4px; font-size: 14px; line-height: 20px; }
-  .bench-code .line { height: 20px; }
+  .bench-code .line { min-height: 20px; }
   .bench-code .line-no { width: 3ch; margin-right: 1ch; }
 }
 @media (max-width: 700px) {

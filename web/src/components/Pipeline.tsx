@@ -89,7 +89,7 @@ export function Pipeline() {
         <li key={s.name} className={`plate plate-${i + 1}`}>
           {into[i] && <Strand paths={into[i]} />}
           <img src={`art/step${i + 1}.avif`} alt="" width={PICTURES[i]![0]} height={PICTURES[i]![1]} style={{ '--ratio': PICTURES[i]![0] / PICTURES[i]![1] } as CSSProperties} loading="lazy" />
-          {i === 2 && <ul className="agents">{AGENTS.map((a) => <li key={a}>{a}</li>)}</ul>}
+          {i === 2 && <ul className="agents" aria-label="The six agents">{AGENTS.map((a) => <li key={a}>{a}</li>)}</ul>}
           <div className="plate-text">
             <h3>{s.name}</h3>
             <p>{s.text}</p>
