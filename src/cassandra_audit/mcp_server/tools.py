@@ -23,6 +23,9 @@ from cassandra_audit.project import SOURCE_TOKEN, directives, load
 from . import _process
 
 
+_SLITHER_EFFECTS = Path(__file__).with_name("_slither_effects.py").resolve()
+
+
 def _reserved(part: str) -> bool:
     if hasattr(ntpath, "isreserved"):
         return ntpath.isreserved(part)
@@ -282,7 +285,7 @@ def _detectors(payload: dict, target: str) -> list[dict]:
 
 
 def slither(path: str, *, workspace: str | Path) -> dict:
-    """Run Slither on a workspace Solidity file and return compact detector results."""
+    """Run Slither on a workspace Solidity file and return detector results and source effects."""
     try:
         root = _root(workspace)
         source = _path(root, path)
@@ -303,12 +306,19 @@ def slither(path: str, *, workspace: str | Path) -> dict:
             if target.startswith("-"):
                 raise ValueError("the compiler would read this file name as an option")
             env = _environment(scratch)
+            env["PYTHONSAFEPATH"] = "1"
             # 0.8.24 knows the instructions of the Cancun upgrade but refuses them unless asked; later ones do not.
             options = ["--evm-version", "cancun"] if solc.name.startswith("solc-0.8.24") else []
             config = scratch / "slither.json"  # on the command line Slither would split remappings at their spaces
             config.write_text(json.dumps({"solc_remaps": remaps}), encoding="utf-8")
+            effects_file = scratch / "effects.json"
+            local_slither = exe.parent == Path(sysconfig.get_path("scripts")).resolve()
+            launcher = Path(sys.executable) if local_slither else exe
+            prefix = ["-I", "-X", "utf8", "-B", str(_SLITHER_EFFECTS), str(effects_file)] if local_slither else []
+
             def run() -> dict:
-                return _process.run(exe, [
+                return _process.run(launcher, [
+                    *prefix,
                     target, "--compile-force-framework", "solc", "--solc", str(solc),
                     "--config-file", str(config),
                     *([f"--solc-args={' '.join(options)}"] if options else []),
@@ -336,7 +346,11 @@ def slither(path: str, *, workspace: str | Path) -> dict:
                 return _error("invalid_output", "Slither did not return JSON")
             if not payload.get("success"):
                 return _error("command_failed", payload.get("error") or result["stderr"] or "Slither failed")
-            return {"ok": True, "findings": _detectors(payload, target)}
+            effects = None
+            if local_slither:
+                with contextlib.suppress(OSError, ValueError):
+                    effects = json.loads(effects_file.read_text(encoding="utf-8"))
+            return {"ok": True, "findings": _detectors(payload, target), "effects": effects}
     except (OSError, ValueError, RuntimeError) as exc:
         return _error("slither_error", str(exc))
 

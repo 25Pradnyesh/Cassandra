@@ -3,6 +3,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import sysconfig
 import textwrap
 import time
 import tomllib
@@ -213,10 +214,10 @@ def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
     def verify(exe, args, cwd, env, **kwargs):
         assert "CASSANDRA_API_KEY" not in env
         seen.append(exe.name)
-        return {"ok": True, "stdout": '{"success": true, "results": {"detectors": []}}'}
+        return {"ok": True, "returncode": 0, "stdout": '{"success": true, "results": {"detectors": []}}'}
 
     monkeypatch.setattr(_process, "run", verify)
-    assert tools.slither("Example.sol", workspace=tmp_path)["ok"]
+    assert tools.slither("Example.sol", workspace=tmp_path) == {"ok": True, "findings": [], "effects": None}
     assert tools.forge_build(workspace=tmp_path)["ok"]
     assert seen == ["slither", "forge"]
 
@@ -281,7 +282,7 @@ def test_real_stdio_mcp_round_trip():
                 assert all("workspace" not in tool.input_schema.get("properties", {}) for tool in listed.tools)
                 response = await session.call_tool("slither", {"path": "Vault.sol"})
                 assert not response.is_error
-                assert response.structured_content == {"ok": True, "findings": []}
+                assert response.structured_content == {"ok": True, "findings": [], "effects": None}
                 rejection = await session.call_tool("slither", {"path": "../Vault.sol"})
                 assert rejection.structured_content["error"] == "slither_error"
                 assert "workspace-relative path without parent traversal" in rejection.structured_content["message"]
@@ -339,8 +340,112 @@ def test_slither_decides_whether_a_contract_compiles(tmp_path, monkeypatch):
     """The compiler is only asked for a reason after Slither failed, so a wrong answer cannot lose results."""
     (tmp_path / "A.sol").write_text("pragma solidity ^0.8.0;\ncontract A {}\n")
     ran, real = [], _process.run
-    monkeypatch.setattr(_process, "run", lambda exe, *a, **k: ran.append(exe.stem) or real(exe, *a, **k))
-    assert tools.slither("A.sol", workspace=tmp_path)["ok"] and ran == ["slither"]
+    monkeypatch.setattr(_process, "run", lambda exe, args, *a, **k: ran.append((exe, args)) or real(exe, args, *a, **k))
+    assert tools.slither("A.sol", workspace=tmp_path)["ok"] and len(ran) == 1
+    launcher, args = ran[0]
+    if launcher == Path(sys.executable):
+        assert args[0] == "-I"
+    else:
+        assert launcher == tools._executable("slither", tmp_path) and args[0] == "A.sol"
+
+
+@pytest.fixture
+def effects_contract(tmp_path):
+    exe = tools._executable("slither", tmp_path)
+    (tmp_path / "solc").mkdir()
+    if exe is None or exe.parent != Path(sysconfig.get_path("scripts")).resolve() or tools._compiler(["0.8.28"], tmp_path / "solc") is None:
+        pytest.skip("needs Slither in this Python environment and solc 0.8.28")
+    (tmp_path / "Dependency.sol").write_text(textwrap.dedent("""\
+        pragma solidity 0.8.28;
+        library Math {
+            function double(uint x) external pure returns (uint) { return x * 2; }
+        }
+        contract Base {
+            uint internal total;
+            function imported() external {
+                total = 99;
+            }
+        }
+        """), encoding="utf-8")
+    source = textwrap.dedent("""\
+        pragma solidity 0.8.28;
+        import "./Dependency.sol";
+        interface Target { function get() external returns (uint); }
+        contract Child {}
+        contract A is Base {
+            struct Item { uint amount; }
+            Item[2] items;
+            modifier counted() {
+                total += 1; // modifier write
+                _;
+            }
+            function update(Target target, address payable to) external counted returns (uint) {
+                require(tx.origin == address(1));
+                total = 1; total = 2; // state write
+                Item storage ptr = items[0];
+                ptr = items[1];
+                ptr.amount = 2; // pointer write
+                delete ptr.amount; // pointer delete
+                uint n = target.get(); // high-level call
+                (bool ok,) = to.call(""); // low-level call
+                to.transfer(1); // transfer
+                bool sent = to.send(1); // send
+                new Child(); // contract creation
+                selfdestruct(to); // selfdestruct
+                return n;
+            }
+            function read() external view returns (uint) {
+                return total; // return
+            }
+            function checkedDouble(uint x) public pure returns (uint) {
+                require(x <= type(uint).max / 2);
+                return x * 2; // return
+            }
+            function forward(uint x) external pure returns (uint) {
+                uint n = checkedDouble(x);
+                return n;
+            }
+            function libraryOnly() external view returns (uint) {
+                uint n = Math.double(total);
+                return n;
+            }
+        }
+        """)
+    (tmp_path / "A.sol").write_text(source, encoding="utf-8")
+    return tmp_path, source
+
+
+def test_slither_effects(effects_contract):
+    root, source = effects_contract
+    result = tools.slither("A.sol", workspace=root)
+    assert result["ok"], result
+    expected = {
+        "modifier write": "write", "state write": "write", "pointer write": "write", "pointer delete": "write",
+        "high-level call": "call", "low-level call": "call", "transfer": "call", "send": "call",
+        "contract creation": "call", "selfdestruct": "call", "return": "return",
+    }
+    assert result["effects"] == [{"kind": expected[note], "lines": [i]}
+                                 for i, line in enumerate(source.splitlines(), 1)
+                                 if (note := line.partition("// ")[2]) in expected]
+
+
+def test_effect_extraction_failure_keeps_findings(effects_contract, monkeypatch):
+    root, _ = effects_contract
+    expected = tools.slither("A.sol", workspace=root)
+    assert expected["ok"] and expected["effects"] and expected["findings"]
+    broken = root / "broken.py"
+    broken.write_text(textwrap.dedent(f"""\
+        import runpy
+
+        def fail(*args):
+            raise RuntimeError("effect extraction failed")
+
+        main = runpy.run_path({str(tools._SLITHER_EFFECTS)!r})["main"]
+        main.__globals__["_effects"] = fail
+        main()
+        """), encoding="utf-8")
+    monkeypatch.setattr(tools, "_SLITHER_EFFECTS", broken)
+    assert tools.slither("A.sol", workspace=root) == {**expected, "effects": None}
 
 
 def test_a_warning_is_not_taken_for_a_compile_error(tmp_path):
