@@ -97,7 +97,7 @@ repository, so that the file paths match. The parts that were not checked are in
 and what was not checked:
 
 ```yaml
-- uses: 25Pradnyesh/Cassandra@v1.0.0
+- uses: 25Pradnyesh/Cassandra@v1.1.0
   id: audit
   with:
     contract: contracts/Treasury.sol

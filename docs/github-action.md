@@ -20,7 +20,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      - uses: 25Pradnyesh/Cassandra@v1.0.0
+      - uses: 25Pradnyesh/Cassandra@v1.1.0
         id: audit
         with:
           contract: contracts/Treasury.sol
@@ -43,7 +43,7 @@ token when a workflow checks out untrusted pull request code. Pull requests
 from forks get no secrets, so this workflow skips them. Pull requests from Dependabot get none either and fail,
 unless you add the key to the Dependabot secrets too.
 
-The action receives your API key. For the strictest setup replace `v1.0.0` with the ID of its commit: a tag can be moved, a commit cannot.
+The action receives your API key. For the strictest setup replace `v1.1.0` with the ID of its commit: a tag can be moved, a commit cannot.
 
 Every run also installs Cassandra again. In our trial that and the audit's own tools took two minutes, without the model's time.
 
