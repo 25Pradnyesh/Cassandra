@@ -141,7 +141,8 @@ so the version is no hint. They are small, so the rate says little about large p
 
 ## Proof of checking
 
-`uv run python -m cassandra_audit.evals.proof` (30 model calls, about 420k tokens, 90 s).
+`uv run python -m cassandra_audit.evals.proof --arms claim,proof` (30 model calls, about 420k tokens, 90 s). This is the first version of the
+check, one quote per function. Its raw data is `results/proof-of-checking.json`; the newer rule is in the next section.
 
 A worker may only call a function checked if it quotes a full line from inside its body, and plain code
 finds that quote at that line of the original file. Otherwise the report says NOT PROVEN. The test
@@ -168,6 +169,37 @@ gpt-6.2-sol at medium effort, one run, 2026-12-22) and counts lost functions sti
 - Related work: Plamen records the guard behind a "safe" verdict and fuzzes it; Code-Augur
   (arXiv 2606.18619) turns such assumptions into assertions; Cisco's Foundry checks quotes for
   the bugs it reports.
+
+## Every state write and external call
+
+`uv run python -m cassandra_audit.evals.proof --arms proof,effects` (30 model calls, about 420k tokens; `--skip 3` takes the
+next three contracts). Raw data: `results/effects-check.json`, without the quoted code. gpt-6.2-sol at medium effort, one
+run, 2027-01-01.
+
+Slither lists the state writes and external calls of the original file. A function is only checked if the agent quoted a
+line of each. A function with none of them, and without internal or library calls, must have its return lines quoted.
+The agent is told the rule but not which lines are missing. Both rules ran on the same day:
+
+| Damaged functions still reported as checked | One quote | Writes and calls | Writes, calls and return lines |
+|---|---|---|---|
+| the 3 contracts above | 6 of 44 | 2 of 44 | 0 of 44 |
+| 3 other dev contracts | 5 of 25 | 1 of 25 | 1 of 25 |
+
+| Undamaged functions not accepted | One quote | New rule |
+|---|---|---|
+| the 6 contracts above | 1 of 43 | 1 of 43 |
+| 6 longer contracts from real projects | 0 of 168 | 1 of 168 |
+
+- The rule was designed after reading the misses on the first 3 contracts, so 0 of 44 is not a fair test. The other 3 are better evidence, but small.
+- All misses are functions of which only the first body line was left. The last one is a modifier with a single `require`: nothing to ask for.
+- The first version asked for the return line of every function without a write or external call. It doubted 2 more of 129 functions
+  in 4 longer contracts than one quote did, both in LiquidRon and only for a `return` line. We narrowed it and ran everything again. LiquidRon and Curves are in both
+  runs, the other 4 of the 6 were new. The first version's rows are in the data file.
+- The one function doubted in the 6 longer contracts had a quote that did not match the file, not a missing line.
+- "Writes and calls" is computed from the same answers as the last column, not from a run of its own.
+- On the longer contracts agents wrote 44% more output tokens (21,541 against 14,974); input stayed the same.
+- The longer contracts were run with one agent each by a script that is not in the repository.
+- The rule shows which lines an agent quoted, not that it understood them. Bug-finding scores were not measured again.
 
 ## Claim checker
 

@@ -26,7 +26,7 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 | # | Task | Waits for | Done when |
 |---|---|---|---|
 | 46 | Listen to the site and the local page with a real screen reader. The code side is done, see below | Owner, to listen | Both pages can be used from start to report |
-| 48 | Measure again: the agents' prompt changed with 43, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | New audited contracts, and AI usage for about 60 audits | Scores before and after, on contracts nobody tuned for |
+| 48 | Measure again: the agents' prompt changed with 43 and 60, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | New audited contracts, and AI usage for about 60 audits | Scores before and after, on contracts nobody tuned for |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
 
@@ -48,6 +48,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
 | 59 | Release version 1.1.0 | Plan | Owner decided, Claude tried and published it | [v1.1.0](https://github.com/25Pradnyesh/Cassandra/releases/tag/v1.1.0) has 39, 43 and 46. Before the release the action ran on GitHub from the same code, with a stand-in for the API: all three trial cases passed |
+| 60 | Ask for a quote of every state write and external call | E4 | Codex built it and ran the tests, Claude reviewed | Damaged code reported as checked: 6 of 44 to 0 of 44, and 5 of 25 to 1 of 25 on contracts not used for the design. Not released yet; bug-finding scores not measured again (48). Details in the [evals README](../src/cassandra_audit/evals/README.md) |
 | 39 | Audit a whole project in one run | PRD | Codex wrote it, Claude shortened it, Gemini reviewed it | `cassandra audit <folder>` lists the contracts and the rough cost, `--yes` starts. One SARIF file for all. Tried for real on a folder with two small contracts |
 | 43 | Check state variables and inheritance | PRD | Codex wrote it, Gemini and Claude reviewed it | Agents must quote these lines too. Trial with old and new code on seven small contracts, one run each: all three planted bugs explained by an agent (before: one, the other two were bare Slither alerts), no false alarm on the three fixed twins, nothing lost on Treasury. We wrote these contracts ourselves, so this is no score, see 48 |
 | 46 | Screen reader, the code side | W1 | Gemini reviewed, Claude fixed and tested in a browser | "Show line" moves to that line, quoted lines say their number, a file that cannot be read says so, code grows with larger text. Not heard with a real screen reader |

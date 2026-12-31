@@ -163,11 +163,13 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
 ## Measured results
 
 Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
-Since 31 December agents must also quote the state variables and inheritance. That changed their prompt, and no score has been measured since.
+Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt, and no bug-finding score has been measured since.
 
 | Test | Result |
 |---|---|
-| Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with quotes (3 contracts, 1 run) |
+| Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with one quote per function (3 contracts, 1 run) |
+| The same damage, when every state write and external call that Slither lists must be quoted too (after version 1.1.0) | **0 of 44**, but the rule was designed on these contracts. On 3 others: **1 of 25**, against 5 of 25 with one quote |
+| Undamaged functions wrongly doubted by that rule | 1 of 168 in 6 longer contracts, against 0 with one quote |
 | Slither baseline, 125 buggy + 12 clean contracts | finds 0.736 of labelled bugs (95% CI 0.65–0.81), flags 4 of 12 clean ones |
 | Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
@@ -279,7 +281,7 @@ What we concentrate on is the claim "no bug here":
 | [Plamen](https://github.com/PlamenTSV/plamen) | unfinished work, and the guard behind a "safe" verdict |
 | **Cassandra** | every function x bug class: a quote that code compared with the file, or "not checked". Can also check other tools' reports |
 
-We also publish how often that check fails (6 of 44 above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
+We also publish how often that check fails (see the damaged code rows above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
 - Each file is audited on its own, also in a folder audit. Its imports are background only: the report does not say their functions were checked, and a bug that needs two contracts together can be missed.
@@ -287,7 +289,7 @@ We also publish how often that check fails (6 of 44 above). From public pages an
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
-- If one line of a function survives, the quote check can still be fooled.
+- The quote check can still be fooled when a damaged function has no state write, external call or return line to ask for, such as a modifier with a single `require`. If Slither cannot list those lines, one quote is enough and the report says so.
 
 Found a security problem in Cassandra? See [SECURITY.md](SECURITY.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).
