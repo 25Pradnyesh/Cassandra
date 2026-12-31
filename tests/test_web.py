@@ -11,6 +11,7 @@ from cassandra_audit import claims
 from cassandra_audit.agents import graph
 from cassandra_audit.agents.graph import proven
 from cassandra_audit.schema import BugClass, Evidence, Report, Severity
+from cassandra_audit.solidity import Body
 
 FIXTURES = Path(__file__).parent / "fixtures"
 WEB = Path(__file__).parents[1] / "web"
@@ -46,6 +47,6 @@ def test_saved_reports_still_fit_the_schema(name):
 @pytest.mark.parametrize("case", json.loads((FIXTURES / "quotes.json").read_text(encoding="utf-8")))
 def test_quote_matching_agrees_with_engine(case, monkeypatch):
     source = "contract A {\nfunction f() public {\n" + case["line"] + "\n}\n}"
-    monkeypatch.setattr(graph, "function_bodies", lambda _source: [("A.f", [3])])
+    monkeypatch.setattr(graph, "function_spans", lambda _source: [Body("A", "f", 2, 4, [3], case["line"])])
     result = proven([Evidence(function="A.f", line=3, quote=case["quote"], why="")], source)
     assert bool(result) is case["matches"]

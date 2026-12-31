@@ -225,6 +225,21 @@ def test_slither_and_rag_down(vault, monkeypatch):
     assert unchecked(r) == {"slither", "references"} and len(r.findings) == 2
 
 
+@pytest.mark.parametrize("slither_only", [False, True])
+def test_slither_reports_unavailable_effects(vault, monkeypatch, slither_only):
+    if slither_only:
+        vault.write_text("contract Vault { address owner; }")
+        monkeypatch.setattr(graph, "complete", lambda *a, **k: pytest.fail("called a model"))
+
+    async def slither(path, root):
+        return {"ok": True, "findings": [], "effects": None}
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    gap, = [c for c in graph.audit(vault).coverage if c.surface == "slither"]
+    assert not gap.checked
+    assert gap.reason == "calls and state writes could not be listed, so one quoted line per function was enough"
+
+
 def test_slither_startup_failure_is_retried(vault, monkeypatch):
     calls = []
 
@@ -280,6 +295,48 @@ def test_proof_needs_a_real_line_from_every_body():
     assert names(check("C.b", 999, "x = v;"), check("C.b", 7, "")) == []
 
 
+def test_proof_needs_a_quote_for_each_effect():
+    effects = [{"kind": "write", "lines": [2]}, {"kind": "call", "lines": [6, 7]},
+               {"kind": "write", "lines": [10]}, {"kind": "call", "lines": [1]},
+               {"kind": "call", "lines": [8]}]
+    checks = quotes(OVERLOADED)
+    assert list(graph.proven(checks, OVERLOADED, effects)) == ["C.a", "C.b", "C.empty"]
+    checks[1] = graph.Evidence(function="C.b", line=6, quote="x = 0;", why="")
+    assert list(graph.proven(checks, OVERLOADED, effects)) == ["C.a", "C.b", "C.empty"]
+    assert list(graph.proven([checks[0], *checks[2:]], OVERLOADED, effects)) == ["C.a", "C.empty"]
+    assert list(graph.proven([*checks[:2], checks[3]], OVERLOADED, effects)) == ["C.b", "C.empty"]
+
+    checks = quotes(VAULT)
+    effects = [{"kind": "call", "lines": [9]}, {"kind": "write", "lines": [11]}]
+    assert "Vault.withdraw" not in graph.proven(checks, VAULT, effects)
+    assert "Vault.withdraw" in graph.proven(checks, VAULT, None)
+    checks.append(graph.Evidence(function="Vault.withdraw", line=9, quote=VAULT.splitlines()[8], why=""))
+    assert {c.line for c in graph.proven(checks, VAULT, effects)["Vault.withdraw"]} == {9, 11}
+
+
+@pytest.mark.parametrize(("quote_line", "missing_lines"), [(10, "lines 9, 11"), (11, "line 9")])
+def test_effects_reach_workers_and_unquoted_lines_are_reported(vault, monkeypatch, quote_line, missing_lines):
+    async def slither(path, root):
+        return {"ok": True, "findings": [], "effects": [
+            {"kind": "call", "lines": [9]}, {"kind": "write", "lines": [11]}]}
+
+    def complete(prompt, output, timeout=0):
+        result, usage = fake_llm()(prompt, output)
+        if output is graph.WorkerResult:
+            assert "no quote for" not in prompt and graph.PROOF_RULE in prompt
+            for c in result.checks:
+                if c.function == "Vault.withdraw":
+                    c.line, c.quote = quote_line, VAULT.splitlines()[quote_line - 1]
+        return result, usage
+
+    monkeypatch.setattr(graph, "_slither_over_mcp", slither)
+    monkeypatch.setattr(graph, "complete", complete)
+    gaps = [c for c in graph.audit(vault).coverage if not c.checked]
+    assert len(gaps) == sum(map(len, graph.WORKERS.values()))
+    assert all(c.claimed and c.functions == ["Vault.withdraw"] and
+               c.reason == f"no quote for Vault.withdraw {missing_lines}" for c in gaps)
+
+
 def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
     def bluff(prompt, output, timeout=0):
         result, usage = fake_llm()(prompt, output)
@@ -291,7 +348,8 @@ def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
 
     monkeypatch.setattr(graph, "complete", bluff)
     gaps = [c for c in graph.audit(vault).coverage if not c.checked]
-    assert gaps and all(c.claimed and c.functions == ["Vault.withdraw"] for c in gaps)
+    assert gaps and all(c.claimed and c.functions == ["Vault.withdraw"] and
+                        c.reason == "agent's quotes do not match the file" for c in gaps)
 
 
 def audit_with(tmp_path, monkeypatch, source, finding=None, broken=(), checks=()):

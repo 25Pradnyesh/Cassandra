@@ -13,7 +13,7 @@ from contextlib import suppress
 from functools import wraps
 from pathlib import Path
 from threading import Lock
-from typing import Annotated, Literal, TypedDict
+from typing import Annotated, Literal, NotRequired, TypedDict
 
 import anyio
 from langgraph.errors import GraphBubbleUp, NodeError
@@ -50,11 +50,14 @@ METHOD = {"accounting": (
     "another class, such as reentrancy, a missing permission check, overflow or an ignored return value, is not "
     "yours.\n")}
 PROOF_RULE = (
-    "In `checks` add one entry per name you really analysed: `line` and `quote` identify one "
-    "complete line copied exactly, and `why` is one short sentence. For a function, quote the line "
-    "inside its body that decides your verdict (if the guard is in the header, quote the operation it protects). "
+    "In `checks`, `line` and `quote` identify one complete line copied exactly. For each function body you "
+    "really analysed, add one entry for the line inside it that decides your verdict (if the guard is in the "
+    "header, quote the operation it protects). Also add an entry for each statement that writes state or "
+    "makes an external call, including transfer, send, call, delegatecall, contract creation and selfdestruct. "
+    "If the body has no such statements, add an entry for each return statement. For a multi-line statement, "
+    "quote any one line of code from it. Keep `why` to a few words for these entries. "
     "For state and inheritance, quote a state declaration line or, if there are no declarations, a contract header line. "
-    "If a name has several bodies, add an entry for each. If you cannot see a function's full body, "
+    "If you cannot see a function's full body, "
     "leave it out; quotes are compared with the file.\n")
 IMPORTED = (
     "The contract imports these files. They are background: use them to see what an inherited or called function "
@@ -103,12 +106,18 @@ class Judgement(BaseModel):
 
 
 # --- graph state ---
+class Effect(TypedDict):
+    kind: Literal["write", "call", "return"]
+    lines: list[int]
+
+
 class State(TypedDict):
     path: str
     root: str  # the project the contract may import from
     source: str
     imported: str  # code of the imported files
     hints: str  # Slither detector output
+    effects: list[Effect] | None
     alerts: list[Finding]  # the same output as findings, so that the judge must rule on each
     functions: list[str]
     chaos: dict[str, int]  # failure demo: worker -> number of attempts to break
@@ -125,6 +134,7 @@ class WorkerInput(TypedDict):
     imported: str
     functions: list[str]
     hints: str
+    effects: NotRequired[list[Effect] | None]
     assignment: Assignment
     chaos: dict[str, int]
 
@@ -138,22 +148,46 @@ def list_functions(source: str) -> list[str]:
     return list(dict.fromkeys(name for name, _ in function_bodies(source)))
 
 
-def proven(checks: list[Evidence], source: str) -> dict[str, list[Evidence]]:
-    """Names with a check quoting a real evidence line for each span.
+def proven(checks: list[Evidence], source: str, effects: list[Effect] | None = None) -> dict[str, list[Evidence]]:
+    """Names with quotes covering every body and every known effect."""
+    return _proof(checks, source, effects)[0]
 
-    Shows the agent had that line, not that its reasoning about it is right.
-    """
+
+def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) -> tuple[dict[str, list[Evidence]], dict[str, set[int]]]:
     text = split_source_lines(source)
     squash = lambda s: "".join(strip_comments(s).split())  # noqa: E731
+    has_code = lambda s: any(x.isalnum() or x == "_" for x in s)  # noqa: E731
+    bodies = list(function_spans(source))
+    spans = [(f"{body.contract}.{body.name}", body.lines) for body in bodies]
+    required: dict[int, list[set[int]]] = {}
+    if effects:
+        code = {i for i, line in enumerate(split_source_lines(strip_comments("\n".join(text))), 1) if has_code(line)}
+        ranges = [(b.last - b.text.count("\n"), b.last) for b in bodies]
+        for effect in effects:
+            lines = effect["lines"]
+            if not lines:
+                continue
+            first, last = min(lines), max(lines)
+            fits = (i for i, (start, end) in enumerate(ranges) if start <= first <= last <= end)
+            idx = min(fits, key=lambda i: ranges[i][1] - ranges[i][0], default=None)
+            if idx is not None and (eligible := code.intersection(lines, bodies[idx].lines)):
+                required.setdefault(idx, []).append(eligible)
+
     good: dict[str, list[Evidence]] = {}
     failed = set()
-    for name, lines in function_bodies(source) + contract_evidence(source):
+    missing: dict[str, set[int]] = {}
+    for idx, (name, lines) in enumerate(spans + contract_evidence(source)):
         hits = [c for c in checks if c.function == name and c.line in lines
-                and any(x.isalnum() or x == "_" for x in squash(c.quote)) and squash(c.quote) == squash(text[c.line - 1])]
+                and has_code(squash(c.quote)) and squash(c.quote) == squash(text[c.line - 1])]
         good.setdefault(name, []).extend(hits)
         if not hits:
             failed.add(name)
-    return {name: hits for name, hits in good.items() if name not in failed}
+        quoted = {c.line for c in hits}
+        for lines in required.get(idx, ()):
+            if lines.isdisjoint(quoted):
+                missing.setdefault(name, set()).update(lines)
+    return ({name: hits for name, hits in good.items() if name not in failed and name not in missing},
+            {name: lines for name, lines in missing.items() if name not in failed})
 
 
 def listed_name(name: str, functions: list[str]) -> str:
@@ -217,13 +251,17 @@ def static_analysis(state: State) -> dict:
                 title=f"Slither: {f['check']}", explanation=f"Slither's {f['check']} detector reported this.",
                 confidence=CONFIDENCE[f["confidence"]]))
             alert.lines = sorted({*alert.lines, *f["lines"]})
-    return {"alerts": list(alerts.values()), "hints": "\n".join(
+    coverage = []
+    if result.get("effects", []) is None:
+        coverage.append(Coverage(surface="slither", checked=False,
+                                 reason="calls and state writes could not be listed, so one quoted line per function was enough"))
+    return {"alerts": list(alerts.values()), "effects": result.get("effects"), "coverage": coverage, "hints": "\n".join(
         f"- {check} ({a.severity}) in {name} lines {a.lines[:10]}"
         for (check, name), a in alerts.items())[:6000]}
 
 
 def static_failed(state: State, error: NodeError) -> Command:
-    return Command(goto="planner", update={"hints": "", "coverage": [Coverage(
+    return Command(goto="planner", update={"hints": "", "effects": None, "coverage": [Coverage(
         surface="slither", checked=False, reason=f"static analysis failed: {error.error}"[:300])]})
 
 
@@ -234,13 +272,15 @@ def slither_only(state: State) -> dict:
     gaps = [Coverage(surface=c, checked=False, functions=state["functions"], reason=detail)
             for c in BugClass if c != BugClass.OTHER]
     try:
-        findings = unreviewed({**state, **static_analysis(state)})
+        static = static_analysis(state)
+        findings = unreviewed({**state, **static})
+        gaps.extend(static["coverage"])
     except Exception as error:
         findings = []
         gaps.append(Coverage(surface="slither", checked=False, reason=f"static analysis failed: {error}"[:300]))
     if findings:
         gaps.append(Coverage(surface="judge", checked=False, reason=f"{reason}, so Slither's findings were not reviewed"))
-    return {**state, "findings": findings, "coverage": state["coverage"] + gaps, "errors": [reason]}
+    return {**state, "findings": findings, "effects": None, "coverage": state["coverage"] + gaps, "errors": [reason]}
 
 
 def planner(state: State) -> dict:
@@ -273,7 +313,8 @@ def plan_everything(state: State, error: NodeError) -> Command:
 
 def dispatch(state: State) -> list[Send]:
     return [Send("worker", {"source": state["source"], "imported": state.get("imported", ""), "functions": state["functions"],
-                            "hints": state["hints"], "assignment": a, "chaos": state["chaos"]}) for a in state["plan"]]
+                            "hints": state["hints"], "effects": state.get("effects"),
+                            "assignment": a, "chaos": state["chaos"]}) for a in state["plan"]]
 
 
 def worker(state: WorkerInput) -> dict:
@@ -311,9 +352,9 @@ def worker(state: WorkerInput) -> dict:
                 severity=f.severity, title=f.title, explanation=f.explanation, source=a.worker,
                 confidence=min(max(f.confidence, 0), 1))
         for f in result.findings]
-    proof = proven(result.checks, state["source"])
+    proof, missing = _proof(result.checks, state["source"], state.get("effects"))
     claims = {c.function for c in result.checks}
-    unproven = [f for f in state["functions"] if f in claims and f not in proof]
+    unproven = [f for f in state["functions"] if f in claims and f not in proof and f not in missing]
     missed = [f for f in state["functions"] if f not in claims]
     coverage = []
     for c in classes:
@@ -323,6 +364,12 @@ def worker(state: WorkerInput) -> dict:
         if unproven:
             coverage.append(Coverage(surface=c, checked=False, claimed=True, functions=unproven,
                                      reason="agent's quotes do not match the file"))
+        for f in state["functions"]:
+            if f in missing:
+                lines = ", ".join(map(str, sorted(missing[f])))
+                label = "line" if len(missing[f]) == 1 else "lines"
+                coverage.append(Coverage(surface=c, checked=False, claimed=True, functions=[f],
+                                         reason=f"no quote for {f} {label} {lines}"[:300]))
         if missed:
             coverage.append(Coverage(surface=c, checked=False, functions=missed,
                                      reason="agent did not confirm analysing these"))
@@ -486,7 +533,7 @@ def audit(path: Path, chaos: dict[str, int] | None = None, root: Path | None = N
     try:
         state = {"path": str(file), "root": str(project.root), "source": source,
                  "imported": imported, "functions": names, "chaos": dict(chaos or {}),
-                 "raw": [], "alerts": [], "coverage": gaps, "usage": [], "errors": []}
+                 "raw": [], "alerts": [], "effects": None, "coverage": gaps, "usage": [], "errors": []}
         out = build(on_step, cancel).invoke(state) if functions else slither_only(state)
     finally:
         audit_cancellation.reset(token)
