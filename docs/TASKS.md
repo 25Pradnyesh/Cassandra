@@ -1,10 +1,10 @@
 # Who does what
 
-Updated 2026-12-30. Version 1.0.0 was released on 29 December.
+Updated 2026-12-31. Version 1.0.0 was released on 29 December.
 
 - **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
-- **Gemini** (`gemini-4-hydrogen-medium`, read-only) reviews that code, and drafts screens and words. Claude builds and tests them.
+- **Gemini** (`gemini-4-hydrogen-medium`, read-only) reviews that code, drafts screens and words, and is the model for trial audits. Claude builds and tests.
 - **Owner** decides what is in the "Owner" list below.
 
 ## Still open
@@ -17,20 +17,17 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 | # | To do | What it unblocks |
 |---|---|---|
 | 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
+| 59 | Decide how people get 39 and 43: update version 1.0.0 again, or publish 1.1.0. The Marketplace still serves 1.0.0 without them | Users of the action and the release get the new checks |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
 | 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
 | 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
-
-### Can move now
-
-| # | Task | Who | Done when |
-|---|---|---|---|
-| 46 | Try the site and the local page with a real screen reader. The code was reviewed for this on 26 December and seven of ten points were fixed | Claude, with the owner listening | Both pages can be used from start to report |
 
 ### Waiting for something
 
 | # | Task | Waits for | Done when |
 |---|---|---|---|
+| 46 | Listen to the site and the local page with a real screen reader. The code side is done, see below | Owner, to listen | Both pages can be used from start to report |
+| 48 | Measure again: the agents' prompt changed with 43, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | New audited contracts, and AI usage for about 60 audits | Scores before and after, on contracts nobody tuned for |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
 
@@ -40,9 +37,8 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 
 | # | Task | Why it matters |
 |---|---|---|
-| 39 | Audit a whole project in one run | Today only the named contract is audited, and bugs that span contracts can be missed |
-| 48 | Try two prompt ideas from the missed bugs: look for the same flaw in sibling functions, and ask what a function fails to check | Could find more bugs, or add false alarms. Needs contracts that did not suggest the ideas, and AI usage |
-| 43 | Check contract-level code: state variables and inheritance | The report lists them as not proven |
+| 57 | Look for bugs that need two contracts together | A folder audit (39) still reads each file on its own, with its imports as background |
+| 58 | Let the GitHub Action audit a folder | It takes one contract today. Every file costs about 90,000 tokens on every pull request, so it should only audit changed files |
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
 | 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
 
@@ -52,6 +48,9 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 39 | Audit a whole project in one run | PRD | Codex wrote it, Claude shortened it, Gemini reviewed it | `cassandra audit <folder>` lists the contracts and the rough cost, `--yes` starts. One SARIF file for all. Tried for real on a folder with two small contracts |
+| 43 | Check state variables and inheritance | PRD | Codex wrote it, Gemini and Claude reviewed it | Agents must quote these lines too. Trial with old and new code on seven small contracts, one run each: all three planted bugs explained by an agent (before: one, the other two were bare Slither alerts), no false alarm on the three fixed twins, nothing lost on Treasury. We wrote these contracts ourselves, so this is no score, see 48 |
+| 46 | Screen reader, the code side | W1 | Gemini reviewed, Claude fixed and tested in a browser | "Show line" moves to that line, quoted lines say their number, a file that cannot be read says so, code grows with larger text. Not heard with a real screen reader |
 | 56 | Try the published action after the update | Plan | Codex wrote the trial, Claude reviewed and ran it | All three cases passed on GitHub with a stand-in for the API: a contract with a known bug, a file without functions, and an import path with a space. A real API was not tried |
 | 53 | Three small gaps from Codex's review | Plan | Claude fixed them, Codex reviewed them | All three were real. Slither now also checks files without function bodies, import paths with spaces compile, and setup rebuilds a search index whose database is missing. In version 1.0.0 since 30 December |
 | 52 | List the action on GitHub Marketplace | Plan | Owner | [Live](https://github.com/marketplace/actions/cassandra-smart-contract-audit) since 30 December, under Security and Code quality |
