@@ -77,6 +77,15 @@ def test_odd_lines_regions(lines, expected_region):
     assert physical.get("region") == expected_region
 
 
+def test_state_and_inheritance_finding_has_type_location():
+    report = Report(target="Vault.sol", findings=[_finding(function="state and inheritance", lines=[3])])
+    sarif = to_sarif(report, "Vault.sol")
+    location, = sarif["runs"][0]["results"][0]["locations"]
+    assert location["logicalLocations"] == [{
+        "name": "state and inheritance", "fullyQualifiedName": "Vault.state and inheritance", "kind": "type",
+    }]
+
+
 def test_partial_fingerprints_stable_across_line_shifts_and_ordered():
     f1 = _finding(lines=[10, 11])
     f2 = _finding(lines=[30, 31])

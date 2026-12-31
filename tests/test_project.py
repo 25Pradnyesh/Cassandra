@@ -216,7 +216,7 @@ def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monk
     report = graph.audit(tmp_path / "src/A.sol")
     assert report.models == ["m"]
     assert all(("tx.origin" in p) == (o is not graph.Plan) for o, p in prompts) and len(prompts) == 8
-    assert {f for c in report.coverage for f in c.functions} == {"A.f"}
+    assert {f for c in report.coverage for f in c.functions} == {"A.f", "A.state and inheritance"}
     row, = [c for c in report.coverage if c.surface == "imported files"]
     assert not row.checked and row.reason.startswith("read as background, not audited: src/B.sol, ")
 

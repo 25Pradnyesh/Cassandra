@@ -279,7 +279,7 @@ What we concentrate on is the claim "no bug here":
 We also publish how often that check fails (6 of 44 above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
-- Imported code is background only: the report does not say its functions were checked. State variables and inheritance are listed as not proven.
+- Imported code is background only: the report does not say its functions were checked. A verified quote for state and inheritance shows the agent had the line. The agent can still reason about it incorrectly.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.

@@ -3,6 +3,7 @@
 from urllib.parse import quote
 
 from cassandra_audit.schema import BugClass, Coverage, Finding, Report
+from cassandra_audit.solidity import STATE_AND_INHERITANCE
 
 _SCHEMA = "https://json.schemastore.org/sarif-2.1.0.json"
 _LEVEL_BY_SEVERITY = {"high": "error", "medium": "warning", "low": "note"}
@@ -66,7 +67,7 @@ def _finding_result(finding: Finding, encoded_uri: str, index: int) -> dict:
                     {
                         "name": finding.function,
                         "fullyQualifiedName": f"{finding.contract}.{finding.function}",
-                        "kind": "function",
+                        "kind": "type" if finding.function == STATE_AND_INHERITANCE else "function",
                     }
                 ],
             }

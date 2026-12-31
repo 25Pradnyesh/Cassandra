@@ -10,7 +10,7 @@ _NEWLINE = re.compile(r"\r\n?|\n")
 _NON_CODE = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?""", re.S)
 _IDENTIFIER = r"[A-Za-z_$][\w$]*"
 _STRUCTURE = re.compile(
-    rf"(?<![\w$])(?:(?:contract|library|interface)\s+(?P<contract>{_IDENTIFIER})"
+    rf"(?<![\w$])(?:(?:abstract\s+)?(?:contract|library|interface)\s+(?P<contract>{_IDENTIFIER})"
     rf"|function\b\s*+(?P<function>{_IDENTIFIER})?\s*(?=\()"
     rf"|modifier\s+(?P<modifier>{_IDENTIFIER})"
     r"|(?P<special>constructor|fallback|receive)\s*(?=\())"
@@ -22,6 +22,7 @@ _NON_STATE = re.compile(
 _FUNCTION_VARIABLE = re.compile(
     rf"\s(?!(?:external|internal|pure|view|payable|virtual|override)\s*$){_IDENTIFIER}\s*$"
 )
+STATE_AND_INHERITANCE = "state and inheritance"
 
 
 @dataclass
@@ -70,16 +71,33 @@ def _tokens(code: str) -> Iterator[re.Match]:
             yield token
 
 
-def contract_level(source: str) -> dict[str, int]:
-    """Count state variables in contracts with declarations or inheritance."""
-    return {contract: len(items) for contract, items in state_variables(source).items()}
-
-
 def state_variables(source: str) -> dict[str, list[str]]:
     """Collect state declarations by contract."""
     source = "\n".join(split_source_lines(source))
-    code = _NON_CODE.sub(_mask, source)
     declarations: dict[str, list[str]] = {}
+    for contract, start, end, is_header in _state_spans(_NON_CODE.sub(_mask, source)):
+        items = declarations.setdefault(contract, [])
+        if not is_header:
+            items.append(source[start:end].strip())
+    return declarations
+
+
+def contract_evidence(source: str) -> list[tuple[str, list[int]]]:
+    """Return one evidence entry per contract with state declarations or inheritance."""
+    code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
+    newlines = [m.start() for m in re.finditer("\n", code)]
+    contracts: dict[str, list[int]] = {}
+    headers: dict[str, list[int]] = {}
+    for contract, start, end, is_header in _state_spans(code):
+        lines = contracts.setdefault(contract, [])
+        first = bisect_left(newlines, start) + 1
+        target = headers.setdefault(contract, []) if is_header else lines
+        target.extend(n for n, line in enumerate(split_source_lines(code[start:end]), first) if line.strip())
+    return [(f"{contract}.{STATE_AND_INHERITANCE}", lines or headers[contract])
+            for contract, lines in contracts.items()]
+
+
+def _state_spans(code: str) -> Iterator[tuple[str, int, int, bool]]:
     depth = start = 0
     header = None
     contract = ""
@@ -90,7 +108,7 @@ def state_variables(source: str) -> dict[str, list[str]]:
                 if depth == 0 and header is not None:
                     contract = header["contract"]
                     if re.match(r"\s+is\s+\S", code[header.end():token.start()]):
-                        declarations.setdefault(contract, [])
+                        yield contract, header.start(), token.start(), True
                     start = token.end()
                     header = None
                 elif depth == 1:
@@ -109,12 +127,11 @@ def state_variables(source: str) -> dict[str, list[str]]:
                 if statement and not _NON_STATE.match(statement):
                     if not re.match(r"function\s*\(", statement) or _FUNCTION_VARIABLE.search(
                             statement.split("=", 1)[0]):
-                        declarations.setdefault(contract, []).append(source[start:token.end()].strip())
+                        yield contract, start, token.end(), False
                 start = token.end()
                 initializer = False
             case _ if depth == 0 and token["contract"]:
                 header = token
-    return declarations
 
 
 def function_spans(source: str) -> Iterator[Body]:

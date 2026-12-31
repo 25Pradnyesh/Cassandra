@@ -130,7 +130,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 |---|---|---|---|
 | E1 | Accept one `.sol` file; list every function and modifier | M | Built |
 | E2 | Run six bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
-| E2a | Put contract-level code (state variables, inheritance) on the coverage list; agents read it today, but the report does not track it | S | Built: listed as not proven |
+| E2a | Check state variables and inheritance under one name per contract | S | Built. A verified quote shows the agent had the line. Its reasoning can still be wrong. |
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
 | E4 | Accept a "checked" claim only with a verified quote | M | Built |
 | E5 | Judge refutes or de-duplicates and never deletes; if it fails, findings are labelled unreviewed | M | Built |
