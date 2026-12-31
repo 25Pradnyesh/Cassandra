@@ -54,4 +54,5 @@ The job summary shows findings by severity and what Cassandra did not check.
 Omit `fail-on` to report findings without failing the job because of their severity.
 
 On 30 December 2026 the published `v1.0.0` ran on a pull request with a stand-in for the API, and GitHub accepted the SARIF upload.
+The same trial passed on 31 December with the code of `v1.1.0`, before its release.
 Not tried yet: a real API.

@@ -1,6 +1,6 @@
 # Who does what
 
-Updated 2026-12-31. Version 1.0.0 was released on 29 December.
+Updated 2026-12-31. Version 1.0.0 was released on 29 December, version 1.1.0 on 31 December.
 
 - **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
@@ -9,7 +9,7 @@ Updated 2026-12-31. Version 1.0.0 was released on 29 December.
 
 ## Still open
 
-The code is public and version 1.0.0 is released. A stranger on Windows can install it from the README, audit their own contract
+The code is public and version 1.1.0 is released. A stranger on Windows can install it from the README, audit their own contract
 with their own AI login, and see what was not checked. On Linux one real audit is still missing.
 
 ### Owner
@@ -17,7 +17,6 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 | # | To do | What it unblocks |
 |---|---|---|
 | 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
-| 59 | Decide how people get 39 and 43: update version 1.0.0 again, or publish 1.1.0. The Marketplace still serves 1.0.0 without them | Users of the action and the release get the new checks |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
 | 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
 | 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
@@ -48,6 +47,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 59 | Release version 1.1.0 | Plan | Owner decided, Claude tried and published it | [v1.1.0](https://github.com/25Pradnyesh/Cassandra/releases/tag/v1.1.0) has 39, 43 and 46. Before the release the action ran on GitHub from the same code, with a stand-in for the API: all three trial cases passed |
 | 39 | Audit a whole project in one run | PRD | Codex wrote it, Claude shortened it, Gemini reviewed it | `cassandra audit <folder>` lists the contracts and the rough cost, `--yes` starts. One SARIF file for all. Tried for real on a folder with two small contracts |
 | 43 | Check state variables and inheritance | PRD | Codex wrote it, Gemini and Claude reviewed it | Agents must quote these lines too. Trial with old and new code on seven small contracts, one run each: all three planted bugs explained by an agent (before: one, the other two were bare Slither alerts), no false alarm on the three fixed twins, nothing lost on Treasury. We wrote these contracts ourselves, so this is no score, see 48 |
 | 46 | Screen reader, the code side | W1 | Gemini reviewed, Claude fixed and tested in a browser | "Show line" moves to that line, quoted lines say their number, a file that cannot be read says so, code grows with larger text. Not heard with a real screen reader |
@@ -105,5 +105,5 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 - Two agents never edit the same files at once. Each Codex job gets its own clone.
 - Agents do not commit. Claude makes one commit per finished piece and pushes it.
 - No commits while `cassandra_audit.evals` runs: its `--resume` needs the same commit.
-- Version 1.0.0 was updated on 30 December, shortly after it was listed on the Marketplace, while nobody was known to use it. Once people use it, every fix should get a new version number.
+- Version 1.0.0 was updated on 30 December, shortly after it was listed on the Marketplace, while nobody was known to use it. Since 1.1.0 a published version is not changed any more: every fix gets a new number.
 - Watch the quota: a full audit is about 90,000 input tokens.
