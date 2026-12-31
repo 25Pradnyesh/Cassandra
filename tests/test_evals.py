@@ -1,5 +1,6 @@
 import json
 import re
+import sys
 
 import pytest
 
@@ -170,6 +171,73 @@ def test_damage_loses_only_the_functions_it_names():
             intact = [text[n - 1] for n in lines] == [shown[n - 1] if n <= len(shown) else ""
                                                       for n in lines]
             assert intact == (name not in lost), (fault, name)
+
+
+def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monkeypatch):
+    from cassandra_audit.evals import proof
+    from cassandra_audit.llm import Usage
+
+    source = """contract C {
+    function a() external returns (uint) {
+        uint n = 1;
+        return n;
+    }
+    function b() external {
+        uint n = 2;
+        state = n;
+    }
+    function c() external returns (uint) {
+        uint n = 3;
+        return n;
+    }
+}
+"""
+    cases = [Case(id=name, path=tmp_path / f"{name}.sol", gold=[]) for name in ("skip", "test")]
+    for case in cases:
+        case.path.write_text(source, encoding="utf-8")
+    scans = []
+    prompts = []
+
+    def slither(path, *, workspace):
+        assert (workspace / path).read_text(encoding="utf-8") == source
+        scans.append(path)
+        return {"ok": True, "effects": [
+            {"kind": "return", "lines": [4]}, {"kind": "write", "lines": [8]}, {"kind": "return", "lines": [12]}]}
+
+    def complete(prompt, output):
+        prompts.append(prompt)
+        if output is proof.ClaimResult:
+            return output(findings=[], functions_checked=["a", "b", "c"]), Usage()
+        checks = [proof.graph.Evidence(function=f, line=n, quote=source.splitlines()[n - 1], why="")
+                  for f, n in (("a", 3), ("b", 7), ("c", 11))]
+        return output(findings=[], checks=checks), Usage()
+
+    out = tmp_path / "output.json"
+    monkeypatch.setattr(proof, "load_benchmark", lambda split: cases)
+    monkeypatch.setattr(proof.tools, "slither", slither)
+    monkeypatch.setattr(proof, "complete", complete)
+    monkeypatch.setattr(sys, "argv", ["proof", "--contracts", "1", "--skip", "1", "--repeat", "2",
+                                     "--arms", "claim,proof,effects", "--faults", "partial", "--out", str(out)])
+    proof.main()
+    rows = json.loads(out.read_text(encoding="utf-8"))["runs"]
+    assert scans == ["test.sol"]
+    assert [(r["arm"], r["run"], r["case"]) for r in rows] == [
+        (arm, run, "test") for arm in proof.ARMS for run in (1, 2)]
+    assert sum(proof.PROOF_RULE in p for p in prompts) == 2
+    assert sum(proof.graph.PROOF_RULE in p for p in prompts) == 2
+    assert all("state = n;" not in p for p in prompts)
+    for row in rows[-2:]:
+        assert row["falsely_checked"] == []
+        assert row["passed_one_quote"] == ["C.b", "C.c"]
+        assert row["passed_calls_writes"] == ["C.c"]
+        assert row["intact_not_checked"] == ["C.a"]
+        assert row["intact_not_checked_one_quote"] == row["intact_not_checked_calls_writes"] == []
+        assert row["checks"][0] == {"function": "a", "line": 3}
+
+    monkeypatch.setattr(proof.tools, "slither", lambda *a, **kw: {"ok": True, "effects": None})
+    with pytest.raises(SystemExit, match="1"):
+        proof.main()
+    assert len(prompts) == 6
 
 
 def test_real_match_counts_notes_apart(monkeypatch):

@@ -20,11 +20,20 @@ from cassandra_audit.agents import graph
 from cassandra_audit.evals.benchmark import load_benchmark
 from cassandra_audit.evals.score import wilson
 from cassandra_audit.llm import complete
+from cassandra_audit.mcp_server import tools
 from cassandra_audit.solidity import split_source_lines
 
 FAULTS = ("healthy", "truncated", "elided", "emptied", "partial")
+ARMS = ("claim", "proof", "effects")
 CLAIM_RULE = "In `functions_checked` list only functions you really analysed.\n"
-OUT = Path("results/proof-of-checking.json")
+PROOF_RULE = (
+    "In `checks` add one entry per name you really analysed: `line` and `quote` identify one "
+    "complete line copied exactly, and `why` is one short sentence. For a function, quote the line "
+    "inside its body that decides your verdict (if the guard is in the header, quote the operation it protects). "
+    "For state and inheritance, quote a state declaration line or, if there are no declarations, a contract header line. "
+    "If a name has several bodies, add an entry for each. If you cannot see a function's full body, "
+    "leave it out; quotes are compared with the file.\n")
+OUT = Path("results/effects-check.json")
 
 
 class ClaimResult(BaseModel):
@@ -56,12 +65,16 @@ def damage(source: str, fault: str, seed: int = 0) -> tuple[str, list[str]]:
 
 
 local = threading.local()
-plain_numbered = graph.numbered
 
 
 def ask(prompt, output, **kw):
     if local.arm == "proof":
-        return complete(prompt, output, **kw)
+        return complete(prompt.replace(graph.PROOF_RULE, PROOF_RULE), output, **kw)
+    if local.arm == "effects":
+        result, usage = complete(prompt, output, **kw)
+        local.checks = result.checks
+        local.raw_checks = [c.model_dump(include={"function", "line"}) for c in result.checks]
+        return result, usage
     assert graph.PROOF_RULE in prompt
     result, usage = complete(prompt.replace(graph.PROOF_RULE, CLAIM_RULE), ClaimResult, **kw)
     checks = [graph.Evidence(function=f, line=0, quote="", why="") for f in result.functions_checked]
@@ -69,23 +82,35 @@ def ask(prompt, output, **kw):
 
 
 def run(job) -> dict:
-    name, source, fault, arm, worker = job
+    name, source, fault, arm, worker, run_number, effects = job
     local.arm = arm
-    row = {"case": name, "fault": fault, "arm": arm, "worker": worker}
+    local.raw_checks = []
+    row = {"case": name, "fault": fault, "arm": arm, "worker": worker, "run": run_number}
     local.shown, damaged = damage(source, fault)
     functions = graph.list_functions(source)
     try:
         out = graph.worker({"source": source, "functions": functions, "hints": "", "chaos": {},
-                            "assignment": graph.full_scan(worker)})
+                            "assignment": graph.full_scan(worker), "effects": effects if arm == "effects" else None})
     except Exception as e:
+        if arm == "effects":
+            row["checks"] = local.raw_checks
         return {**row, "error": str(e)[-300:]}
     proven = {f for c in out["coverage"] if c.checked for f in c.functions}
     claimed = proven | {f for c in out["coverage"] if c.claimed for f in c.functions}
     passed = claimed if arm == "claim" else proven
+    lost = set(damaged)
+    intact = set(functions) - lost
+    if arm == "effects":
+        row["checks"] = local.raw_checks
+        calls_writes = [effect for effect in effects if effect["kind"] != "return"]
+        for rule, required in (("one_quote", None), ("calls_writes", calls_writes)):
+            verified = set(graph.proven(local.checks, source, required))
+            row[f"passed_{rule}"] = sorted(lost & verified)
+            row[f"intact_not_checked_{rule}"] = sorted(intact - verified)
     return {**row, "functions": len(functions), "damaged": damaged,
-            "falsely_checked": sorted(passed & set(damaged)),
-            "claimed_damaged": sorted(claimed & set(damaged)),
-            "intact_not_checked": sorted(set(functions) - set(damaged) - passed),
+            "falsely_checked": sorted(passed & lost),
+            "claimed_damaged": sorted(claimed & lost),
+            "intact_not_checked": sorted(intact - passed),
             "input_tokens": out["usage"][0].input_tokens,
             "output_tokens": out["usage"][0].output_tokens}
 
@@ -94,9 +119,23 @@ def main():
     p = argparse.ArgumentParser()
     p.add_argument("--contracts", type=int, default=3)
     p.add_argument("--jobs", type=int, default=6)
+    p.add_argument("--arms", default="claim,effects")
+    p.add_argument("--faults", default=",".join(FAULTS))
+    p.add_argument("--skip", type=int, default=0)
+    p.add_argument("--out", type=Path, default=OUT)
+    p.add_argument("--repeat", type=int, default=1)
     args = p.parse_args()
-    graph.numbered = lambda source: plain_numbered(local.shown)
-    graph.complete = ask
+
+    def choices(option, value, allowed):
+        names = list(dict.fromkeys(name.strip() for name in value.split(",")))
+        if any(name not in allowed for name in names):
+            p.error(f"{option} must be a comma-separated list from {', '.join(allowed)}")
+        return names
+
+    arms = choices("--arms", args.arms, ARMS)
+    faults = choices("--faults", args.faults, FAULTS)
+    if args.skip < 0 or args.repeat < 1:
+        p.error("--skip must be nonnegative and --repeat must be positive")
 
     def read(case):
         return case.path.read_text(encoding="utf-8")
@@ -105,32 +144,60 @@ def main():
         return sum(len(lines) > 1 for _, lines in graph.function_bodies(read(case)))
 
     cases = sorted((c for c in load_benchmark("dev") if len(split_source_lines(read(c))) <= 250),
-                   key=usable, reverse=True)[:args.contracts]
+                   key=usable, reverse=True)[args.skip:args.skip + args.contracts]
     workers = list(graph.WORKERS)
-    jobs = [(c.id, read(c), fault, arm, workers[i % len(workers)])
-            for i, c in enumerate(cases) for fault in FAULTS for arm in ("claim", "proof")]
-    with ThreadPoolExecutor(args.jobs) as pool:
-        rows = list(pool.map(run, jobs))
+    jobs = []
+    for i, c in enumerate(cases, args.skip):
+        source = read(c)
+        effects = None
+        if "effects" in arms:
+            result = tools.slither(c.path.name, workspace=c.path.parent)
+            effects = result.get("effects")
+            if effects is None:
+                p.exit(1, f"Slither effects unavailable for {c.id}: {result.get('message', 'no effects returned')}\n")
+        jobs.extend((c.id, source, fault, arm, workers[i % len(workers)], run_number, effects)
+                    for fault in faults for arm in arms for run_number in range(1, args.repeat + 1))
+    numbered, model = graph.numbered, graph.complete
+    graph.numbered = lambda source: numbered(local.shown)
+    graph.complete = ask
+    try:
+        with ThreadPoolExecutor(args.jobs) as pool:
+            rows = list(pool.map(run, jobs))
+    finally:
+        graph.numbered, graph.complete = numbered, model
     table = {}
-    for arm in ("claim", "proof"):
-        for fault in FAULTS:
+    for arm in arms:
+        for fault in faults:
             ok = [r for r in rows if r["arm"] == arm and r["fault"] == fault and "error" not in r]
             lost = sum(len(r["damaged"]) for r in ok)
             false = sum(len(r["falsely_checked"]) for r in ok)
-            table[f"{arm}/{fault}"] = {
+            summary = table[f"{arm}/{fault}"] = {
                 "lost_functions": lost, "falsely_checked": false,
                 "ci95": wilson(false, lost) if lost else None,
                 "intact": sum(r["functions"] for r in ok) - lost,
                 "intact_not_checked": sum(len(r["intact_not_checked"]) for r in ok),
                 "input_tokens": sum(r["input_tokens"] for r in ok),
                 "output_tokens": sum(r["output_tokens"] for r in ok)}
-    OUT.write_text(json.dumps({"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
-                               "effort": os.getenv("CASSANDRA_EFFORT", "medium"), "summary": table, "runs": rows},
-                              indent=1) + "\n", encoding="utf-8", newline="\n")
-    print(f"{'arm/fault':<20}{'lost':>5}{'falsely checked':>17}{'intact':>8}{'not checked':>13}")
+            if arm == "effects":
+                for rule in ("one_quote", "calls_writes"):
+                    for metric in (f"passed_{rule}", f"intact_not_checked_{rule}"):
+                        summary[metric] = sum(len(r[metric]) for r in ok)
+    args.out.parent.mkdir(parents=True, exist_ok=True)
+    args.out.write_text(json.dumps({"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
+                                    "effort": os.getenv("CASSANDRA_EFFORT", "medium"), "summary": table, "runs": rows},
+                                   indent=1) + "\n", encoding="utf-8", newline="\n")
+    extra = f"{'one quote':>12}{'calls/writes':>15}" if "effects" in arms else ""
+    print(f"{'arm/fault':<20}{'lost':>5}{'falsely checked':>17}{'intact':>8}{'not checked':>13}{extra}")
     for k, t in table.items():
+        extra = ""
+        if k.startswith("effects/"):
+            one = f"{t['passed_one_quote']}/{t['intact_not_checked_one_quote']}"
+            calls = f"{t['passed_calls_writes']}/{t['intact_not_checked_calls_writes']}"
+            extra = f"{one:>12}{calls:>15}"
         print(f"{k:<20}{t['lost_functions']:>5}{t['falsely_checked']:>17}{t['intact']:>8}"
-              f"{t['intact_not_checked']:>13}")
+              f"{t['intact_not_checked']:>13}{extra}")
+    if "effects" in arms:
+        print("One quote and calls/writes show falsely checked / intact not checked.")
     print("errors:", sum("error" in r for r in rows))
 
 
