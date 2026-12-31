@@ -1,4 +1,4 @@
-"""Find the Solidity files a contract imports, inside its own project only.
+"""Find Solidity audit targets and resolve imports within a project.
 
 The project is untrusted: imports must resolve to `.sol` files under its root.
 """
@@ -10,14 +10,16 @@ import os
 import posixpath
 import re
 import tomllib
+from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cassandra_audit.solidity import strip_comments
+from cassandra_audit.solidity import function_spans, strip_comments
 
 ROOT_MARKS = ("foundry.toml", "remappings.txt", "hardhat.config.js", "hardhat.config.ts", "hardhat.config.cjs",
               "truffle-config.js", "package.json", ".git")
 DEPENDENCIES = {"node_modules", "lib", "libs", "dependencies"}
+TEST_FOLDERS = {"test", "tests", "script", "scripts", "mock", "mocks"}
 MAX_FILES, MAX_BYTES = 400, 1_000_000
 SOURCE_TOKEN = re.compile(
     r"//[^\r\n]*|/\*[\s\S]*?(?:\*/|\Z)|\"(?:\\[\s\S]|[^\"\\\r\n])*\"?|'(?:\\[\s\S]|[^'\\\r\n])*'?"
@@ -67,6 +69,36 @@ def decode(data: bytes, errors: str = "strict") -> str:
     """Windows PowerShell writes UTF-16 for `command > file`."""
     encoding = "utf-16" if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)) else "utf-8-sig"
     return data.decode(encoding, errors)
+
+
+def audit_files(folder: Path) -> tuple[list[Path], Counter[str]]:
+    """The project's own contracts, and how much was left out for which reason."""
+    files, skipped = [], Counter()
+    for here, folders, names in os.walk(folder):  # does not follow links
+        here = Path(here)
+        top = here == folder or any(mark in names or mark in folders for mark in ROOT_MARKS)
+        for name in list(folders):
+            reason = ("links" if (here / name).is_symlink() or (here / name).is_junction()
+                      else "hidden folders" if name.startswith(".")
+                      # `src/lib` is the project's own code, `lib` next to `foundry.toml` is not.
+                      else "dependency folders" if name == "node_modules" or top and name in DEPENDENCIES
+                      else "build folders" if top and name in ("out", "artifacts", "cache")
+                      else "test, script and mock folders" if name in TEST_FOLDERS else "")
+            if reason:
+                skipped[reason] += 1
+                folders.remove(name)
+        for path in (here / name for name in names if name.endswith(".sol")):
+            reason = ("links" if path.is_symlink()
+                      else "special files" if not path.is_file()  # reading a pipe would never end
+                      else "test and script files" if path.name.endswith((".t.sol", ".s.sol"))
+                      else "files that are too large" if path.stat().st_size > MAX_BYTES
+                      else "files without function bodies"
+                      if not any(function_spans(path.read_bytes().decode("utf-8", "replace"))) else "")
+            if reason:
+                skipped[reason] += 1
+            else:
+                files.append(path)
+    return sorted(files, key=Path.as_posix), skipped  # the same order on Windows and Linux
 
 
 def _settings(path: Path) -> str:

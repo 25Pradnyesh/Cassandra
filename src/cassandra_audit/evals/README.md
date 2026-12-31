@@ -99,7 +99,8 @@ author's judgement, so a finding there may be a real issue the author missed. Th
 - **Error** means the audit crashed or any agent failed after retries (for example, quota ran out). The
   case scores as a miss even if other agents found something, and `--resume` runs it again.
 - **Uncovered** means at least one surface was reported as not checked, or the audit crashed. Since the
-  contract-level row was added (after the holdout run), nearly every contract counts as uncovered.
+  contract-level row was added (after the holdout run), nearly every contract counts as uncovered. On 31 December
+  the row was replaced: agents must now quote that code.
 - A function with an empty body has no line to quote, so it shows as not proven (2 holdout contracts).
 - Slither's detector-to-class table is `DETECTORS` in `slither.py`. It was fixed before the first run.
 
@@ -240,8 +241,8 @@ class (0.59-0.94), and 0 of 4 clean flagged, against 12 of 17 and 1 of 4 before.
 missed this time. The judge changed between these runs as well, `dev` was used to tune it, and the intervals overlap, so
 this only says that nothing got clearly worse. `fresh` and `holdout` were not run again.
 
-"Cases with an uncovered surface" is now near 100% by design: reports list state variables and other code outside
-functions as unproven, since no agent has to quote it.
+"Cases with an uncovered surface" was near 100% by design in this run: reports listed state variables and other code
+outside functions as unproven. Since 31 December agents must quote it.
 
 Slither's `locked-ether` and `divide-before-multiply` count as `accounting`. That was decided before this run.
 Both sides are written by AI models and each bug is planted, so this is easier than real code.

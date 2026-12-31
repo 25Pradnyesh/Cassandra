@@ -139,6 +139,20 @@ def test_failed_audit_and_unchecked_coverage():
     assert notifications[1] == {"level": "error", "message": {"text": "worker crashed"}}
 
 
+def test_several_reports_share_one_run_and_deduplicate_rules():
+    first = Report(target="A.sol", findings=[_finding()])
+    second = Report(target="B.sol", findings=[_finding(), _finding(bug_class=BugClass.ACCESS_CONTROL)])
+    single = to_sarif(first, "src/A.sol")
+    assert to_sarif([(first, "src/A.sol")]) == single
+
+    run, = to_sarif([(first, "src/A.sol"), (second, "src/B file.sol")])["runs"]
+    assert [rule["id"] for rule in run["tool"]["driver"]["rules"]] == ["reentrancy", "access_control"]
+    assert [r["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for r in run["results"]] == [
+        "src/A.sol", "src/B%20file.sol", "src/B%20file.sol",
+    ]
+    assert run["results"][0] == single["runs"][0]["results"][0]
+
+
 def test_example_report():
     sample_path = Path(__file__).resolve().parents[1] / "web" / "public" / "samples" / "broken.json"
     sample = json.loads(sample_path.read_text(encoding="utf-8"))

@@ -1,3 +1,4 @@
+import json
 import os
 import subprocess
 import sys
@@ -6,10 +7,11 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassandra_audit import cli, doctor, setup
+from cassandra_audit import cli, doctor, project, setup
 from cassandra_audit.agents import __main__ as agents
 from cassandra_audit.mcp_server import tools
 from cassandra_audit.rag import corpus, retrieval
+from cassandra_audit.schema import Coverage, Report
 from scripts import fetch_rag
 
 
@@ -50,8 +52,101 @@ def test_audit_options_and_status(monkeypatch, tmp_path, capsys, error, status):
         return SimpleNamespace(error=error, model_dump_json=lambda *, indent: '{"stub": true}')
 
     monkeypatch.setattr(agents, "audit", audit)
-    assert cli.main(["audit", "--json", str(contract), "--break", "access_control=9"]) == status
+    assert cli.main(["audit", "--json", str(contract), "--break", "access_control=9", "--yes"]) == status
     assert capsys.readouterr().out == '{"stub": true}\n'
+
+
+def test_audit_folder_previews_without_a_model(tmp_path, monkeypatch, capsys):
+    monkeypatch.setattr(project, "MAX_BYTES", 100)
+    monkeypatch.setattr(agents, "audit", lambda *args: pytest.fail("preview called audit"))
+    folder = tmp_path / "lib"
+    for name, source in {
+        "src/Z.sol": "contract Z { function f() public {} }",
+        "A.sol": "contract A { function f() public {} }",
+        "src/lib/Own.sol": "contract O { function f() public {} }",
+        "lib/Dependency.sol": "contract C { function f() public {} }",
+        ".hidden/Hidden.sol": "",
+        "out/Build.sol": "",
+        "test/Test.sol": "",
+        "scripts/Script.sol": "",
+        "mocks/Mock.sol": "",
+        "A.t.sol": "",
+        "A.s.sol": "",
+        "Large.sol": " " * 101,
+        "I.sol": "interface I { function f() external; }",
+    }.items():
+        path = folder / name
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(source, encoding="utf-8")
+    sarif = tmp_path / "preview.sarif"
+
+    assert cli.main(["audit", str(folder), "--json", "--sarif", str(sarif)]) == 0
+    out = capsys.readouterr().out
+    assert out.splitlines() == [
+        "3 contract files to audit, about 270,000 input tokens:", "  A.sol", "  src/Z.sol", "  src/lib/Own.sol",
+        "Left out: 1 build folders", "Left out: 1 dependency folders", "Left out: 1 files that are too large",
+        "Left out: 1 files without function bodies", "Left out: 1 hidden folders", "Left out: 2 test and script files",
+        "Left out: 3 test, script and mock folders", "Nothing was audited yet. Add --yes to start."]
+    assert not sarif.exists()
+
+
+def test_a_folder_without_contracts_is_an_error(tmp_path):
+    with pytest.raises(SystemExit):
+        cli.main(["audit", str(tmp_path), "--yes"])
+
+
+@pytest.mark.parametrize("as_json", [False, True])
+def test_audit_folder_keeps_reports_after_a_failure(tmp_path, monkeypatch, capsys, as_json):
+    monkeypatch.chdir(tmp_path)
+    folder = tmp_path / "test"
+    folder.mkdir()
+    for name in ("C", "B", "A"):
+        (folder / f"{name}.sol").write_text("contract C { function f() public {} }", encoding="utf-8")
+    calls = []
+
+    def audit(path, chaos):
+        calls.append(path.name)
+        assert chaos == {"access_control": 2}
+        if path.name == "B.sol":
+            raise RuntimeError("worker failed")
+        return Report(target=path.name, coverage=[Coverage(surface="calls", checked=path.name == "C.sol")])
+
+    monkeypatch.setattr(agents, "audit", audit)
+    args = ["audit", "test", "--yes", "--break", "access_control=2"]
+    if as_json:
+        args += ["--json", "--sarif", "report.sarif"]
+    assert cli.main(args) == 1
+    out, err = capsys.readouterr()
+    assert calls == ["A.sol", "B.sol", "C.sol"]
+    assert err.splitlines() == ["1 of 3: A.sol", "2 of 3: B.sol", "B.sol: RuntimeError: worker failed", "3 of 3: C.sol"]
+    if as_json:
+        reports = json.loads(out)
+        assert [report["target"].replace("\\", "/") for report in reports] == ["A.sol", "test/B.sol", "C.sol"]
+        assert reports[1]["error"] == "RuntimeError: worker failed"
+        runs = json.loads((tmp_path / "report.sarif").read_text(encoding="utf-8"))["runs"]
+        assert len(runs) == 1
+        invocation = runs[0]["invocations"][0]
+        assert not invocation["executionSuccessful"]
+        assert [n["message"]["text"].split(":")[0] for n in invocation["toolExecutionNotifications"]] == [
+            "test/A.sol", "test/B.sol",
+        ]
+    else:
+        assert "A.sol: 0 findings, 0 notes" in out and "C.sol: 0 findings, 0 notes" in out
+        assert out.splitlines()[-3:] == ["  A.sol: 0 findings, some parts not checked",
+                                         "  B.sol: FAILED, 0 findings, some parts not checked", "  C.sol: 0 findings"]
+
+
+def test_audit_folder_propagates_keyboard_interrupt(tmp_path, monkeypatch):
+    for name in ("A.sol", "B.sol"):
+        (tmp_path / name).write_text("contract C { function f() public {} }", encoding="utf-8")
+
+    def audit(path, chaos):
+        assert path.name == "A.sol"
+        raise KeyboardInterrupt
+
+    monkeypatch.setattr(agents, "audit", audit)
+    with pytest.raises(KeyboardInterrupt):
+        cli.main(["audit", str(tmp_path), "--yes"])
 
 
 @pytest.fixture

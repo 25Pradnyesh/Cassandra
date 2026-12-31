@@ -41,6 +41,24 @@ FOUNDRY = {
 }
 
 
+def test_audit_targets_skip_links(tmp_path):
+    source = "contract C { function f() public {} }"
+    write(tmp_path, {"project/src/A.sol": source, "outside/B.sol": source})
+    folder = tmp_path / "project"
+    link_folder(folder / "external", tmp_path / "outside")
+    link_folder(folder / "src" / "cycle", folder)
+
+    files, skipped = project.audit_files(folder)
+    assert files == [folder / "src/A.sol"]
+    assert skipped == {"links": 2}
+
+
+@pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes on Windows")
+def test_a_pipe_named_like_a_contract_is_not_read(tmp_path):
+    os.mkfifo(tmp_path / "A.sol")
+    assert project.audit_files(tmp_path) == ([], {"special files": 1})
+
+
 def test_a_foundry_project_is_followed_and_compiles(tmp_path):
     write(tmp_path, FOUNDRY)
     found = project.load(tmp_path / "src/A.sol")

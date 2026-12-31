@@ -1,4 +1,4 @@
-"""Convert an audit Report to SARIF 2.1.0."""
+"""Convert audit reports to SARIF 2.1.0."""
 
 from urllib.parse import quote
 
@@ -76,25 +76,34 @@ def _finding_result(finding: Finding, encoded_uri: str, index: int) -> dict:
     }
 
 
-def to_sarif(report: Report, uri: str) -> dict:
-    """`uri` is the audited file relative to the repository, with forward slashes: absolute paths would show this computer's folders."""
-    encoded_uri = quote(uri)
-    kept = [f for f in report.findings if f.status != "rejected"]
-
+def to_sarif(report: Report | list[tuple[Report, str]], uri: str = "") -> dict:
+    """Convert one report and URI, or a list of (report, URI) pairs, to one run."""
+    reports = report if isinstance(report, list) else [(report, uri)]
     rules_by_id: dict[str, dict] = {}
-    counts: dict[tuple[str, str, str], int] = {}
     results: list[dict] = []
-    for finding in kept:
-        rule_id = finding.bug_class.value
-        if rule_id not in rules_by_id:
-            rules_by_id[rule_id] = _rule_descriptor(finding.bug_class)
-        key = (finding.contract, finding.function, rule_id)
-        counts[key] = counts.get(key, 0) + 1
-        results.append(_finding_result(finding, encoded_uri, counts[key]))
+    notifications: list[dict] = []
+    successful = True
+    for item, uri in reports:
+        encoded_uri = quote(uri)
+        counts: dict[tuple[str, str, str], int] = {}
+        for finding in item.findings:
+            if finding.status == "rejected":
+                continue
+            rule_id = finding.bug_class.value
+            if rule_id not in rules_by_id:
+                rules_by_id[rule_id] = _rule_descriptor(finding.bug_class)
+            key = (finding.contract, finding.function, rule_id)
+            counts[key] = counts.get(key, 0) + 1
+            results.append(_finding_result(finding, encoded_uri, counts[key]))
 
-    notifications = [_coverage_notification(c) for c in report.coverage if not c.checked]
-    if report.error:
-        notifications.append({"level": "error", "message": {"text": report.error}})
+        file_notifications = [_coverage_notification(c) for c in item.coverage if not c.checked]
+        if item.error:
+            successful = False
+            file_notifications.append({"level": "error", "message": {"text": item.error}})
+        if len(reports) > 1:
+            for notification in file_notifications:
+                notification["message"]["text"] = f"{uri}: {notification['message']['text']}"
+        notifications.extend(file_notifications)
 
     return {
         "$schema": _SCHEMA,
@@ -105,7 +114,7 @@ def to_sarif(report: Report, uri: str) -> dict:
                 "results": results,
                 "invocations": [
                     {
-                        "executionSuccessful": not report.error,
+                        "executionSuccessful": successful,
                         "toolExecutionNotifications": notifications,
                     }
                 ],

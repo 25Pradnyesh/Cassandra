@@ -77,6 +77,8 @@ uv run cassandra setup
 uv run cassandra audit examples/Treasury.sol
 ```
 
+To audit a whole project, give its folder: `uv run cassandra audit path/to/project` lists the contract files and the rough cost, and `--yes` starts the audits, one file after another.
+
 `uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. Setup needs Node to build that page, see below.
 `uv run cassandra doctor` checks what's missing without calling a model.
 
@@ -149,7 +151,7 @@ This mode has only been tested with a local test server. No real API service has
 `remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
 (`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
 Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
-40,000 characters. Only the contract you name is audited, and the report lists what was read, left out or not found.
+40,000 characters. Each report lists what was read, left out or not found.
 Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
 
 The local web page shows saved reports and can start live audits. It keeps the latest 20 audit reports and their contract
@@ -161,6 +163,7 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
 ## Measured results
 
 Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
+Since 31 December agents must also quote the state variables and inheritance. That changed their prompt, and no score has been measured since.
 
 | Test | Result |
 |---|---|
@@ -279,7 +282,8 @@ What we concentrate on is the claim "no bug here":
 We also publish how often that check fails (6 of 44 above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
-- Imported code is background only: the report does not say its functions were checked. A verified quote for state and inheritance shows the agent had the line. The agent can still reason about it incorrectly.
+- Each file is audited on its own, also in a folder audit. Its imports are background only: the report does not say their functions were checked, and a bug that needs two contracts together can be missed.
+- For state variables and inheritance one quoted line counts for the whole block. As everywhere, a quote shows that the agent had the line, not that its reasoning is right.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.

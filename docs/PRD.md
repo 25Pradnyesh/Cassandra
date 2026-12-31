@@ -128,7 +128,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 ### 7.1 Audit engine
 | ID | Requirement | Pri | Status |
 |---|---|---|---|
-| E1 | Accept one `.sol` file; list every function and modifier | M | Built |
+| E1 | Accept one `.sol` file, or a folder whose contracts are audited one by one; list every function and modifier | M | Built |
 | E2 | Run six bug-class agents in parallel, each over every function, modifier, constructor and fallback | M | Built |
 | E2a | Check state variables and inheritance under one name per contract | S | Built. A verified quote shows the agent had the line. Its reasoning can still be wrong. |
 | E3 | Retry a failed agent once, then report its classes as not checked and set `error` | M | Built |
