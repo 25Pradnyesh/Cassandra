@@ -2,6 +2,7 @@ import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } 
 import { loadSample, parseBundle, type Sample } from '../lib/load.ts'
 import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName } from '../lib/matrix.ts'
 import { reducedMotion, useLineInView, useMedia } from '../lib/media.ts'
+import { useThreads } from '../lib/threads.ts'
 import type { Bundle, Finding } from '../lib/types.ts'
 import { Claim, statusLabel } from './Claim.tsx'
 import { Code, type Marks } from './Code.tsx'
@@ -177,6 +178,8 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
     ? { verified: isNote(focus) ? focus.lines : [], finding: isNote(focus) ? [] : focus.lines }
     : { verified: cell?.state === 'checked' ? cell.evidence.map((e) => e.line) : [], finding: cell?.findings.filter((f) => !isNote(f)).flatMap((f) => f.lines) ?? [] }
   const code = useLineInView(marks.verified[0] ?? marks.finding[0], focus ?? pick)
+  const grid = useRef<HTMLDivElement>(null)
+  const threads = useThreads(grid, code, focus ?? pick)
 
   const choose = (p: Pick) => { setPick(p); setFocus(null); setPicks(picks + 1) }
   // On small screens the answer would otherwise open out of sight.
@@ -206,7 +209,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
       <p className="finding-where">
         <code>{findingFn(f)}</code>
         {f.lines.length > 0 && (source
-          ? <button type="button" className="link" onClick={() => showFinding(f)}>Show {f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</button>
+          ? <button type="button" className="link" data-for={focus === f ? f.lines.join() : undefined} onClick={() => showFinding(f)}>Show {f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</button>
           : <span>{f.lines.length > 1 ? 'lines' : 'line'} {f.lines.join(', ')}</span>)}
       </p>
       <p>{isRejected(f) ? f.explanation.split('\nJudge: ')[0] : f.explanation}</p>
@@ -225,13 +228,13 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
   const detail = cell && (
     <div className="detail" ref={answer}>
       <div key={`${cell.surface}/${cell.fn}`} className="fade rise">
-        <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} />
+        <Claim cell={cell} name={shortName(cell.fn, matrix.functions)} linked={!focus} />
       </div>
     </div>
   )
 
   return (
-      <div className="wrap report-grid">
+      <div className="wrap report-grid" ref={grid}>
         <div className="report-source">
           {source ? <Code ref={code} source={source} filename={filename} marks={marks} /> : (
             <div className="code no-source">
@@ -291,6 +294,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
             }) : <p>The judge rejected nothing in this run.</p>}
           </section>
         </div>
+        <svg className="threads" aria-hidden="true"><path key={focus ? report.findings.indexOf(focus) : `${pick?.surface}/${pick?.fn}`} ref={threads} /></svg>
       </div>
   )
 }

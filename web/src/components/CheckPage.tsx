@@ -1,7 +1,8 @@
-import { type FormEvent, Fragment, type ReactNode, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
+import { type FormEvent, Fragment, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { followJob, liveProvider, loadClaimSample, MAX_UPLOAD, startJob, toClaimResult } from '../lib/load.ts'
 import { className, shortName, splitLines } from '../lib/matrix.ts'
-import { useLineInView, useMedia } from '../lib/media.ts'
+import { useLineInView } from '../lib/media.ts'
+import { useThreads } from '../lib/threads.ts'
 import type { ClaimResult, ClaimRow, ClaimSample } from '../lib/types.ts'
 import { Code } from './Code.tsx'
 import { Footer } from './Footer.tsx'
@@ -271,40 +272,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
   const code = useLineInView(matched[0] ?? (open ? startOf(open, lines) : 0), open)
 
   const grid = useRef<HTMLDivElement>(null)
-  const threads = useRef<SVGPathElement>(null)
-  const stacked = useMedia('(max-width: 1023px)')
-  // A thread runs from each quoted line to the same line in the code window, as in the demo.
-  useLayoutEffect(() => {
-    const [box, view, path] = [grid.current, code.current, threads.current]
-    if (!box || !view || !path) return
-    const place = () => {
-      const o = box.getBoundingClientRect()
-      const v = view.getBoundingClientRect()
-      const d = [...answer.current?.querySelectorAll<HTMLElement>('mark[data-for]') ?? []].map((mark) => {
-        const line = view.querySelector(`[data-line="${mark.dataset.for}"]`)!.getBoundingClientRect()
-        const q = mark.getClientRects()[0]!
-        const y = line.top + line.height / 2
-        const to = q.top + q.height / 2
-        if (y < v.top || y > v.bottom || (stacked && to < v.bottom)) return '' // scrolled out of the window, or under it
-        const x = v.right - o.left
-        const knot = (at: number) => `M${at - 3} ${y - o.top - 3}h6v6h-6zM${at - 1} ${y - o.top - 1}h2v2h-2z` // solid, though the path has no fill
-        if (stacked) return `M${q.right - o.left} ${to - o.top}H${x - 7}V${y - o.top}${knot(x - 7)}`
-        const end = q.left - o.left
-        const mid = (x + end) / 2
-        return `M${x} ${y - o.top}C${mid} ${y - o.top} ${mid} ${to - o.top} ${end} ${to - o.top}${knot(x)}`
-      })
-      path.setAttribute('d', d.join(''))
-    }
-    place()
-    const resize = new ResizeObserver(place)
-    for (const el of [box, view]) resize.observe(el)
-    // Capture also hears the code window, which scrolls on its own.
-    window.addEventListener('scroll', place, { passive: true, capture: true })
-    return () => {
-      resize.disconnect()
-      window.removeEventListener('scroll', place, { capture: true })
-    }
-  }, [open, stacked, source, code])
+  const threads = useThreads(grid, code, open)
 
   const verified = names.filter((f) => functions[f] === VERIFIED).length
   const claimed = names.filter((f) => functions[f] && functions[f] !== VERIFIED).length
@@ -369,7 +337,7 @@ function Result({ shown: { filename, source, result } }: { shown: Shown }) {
             )) : <p>None. No quote was missing from the file or placed in the wrong function.</p>}
           </section>
         </div>
-        <svg className="check-threads" aria-hidden="true"><path key={open} ref={threads} /></svg>
+        <svg className="threads" aria-hidden="true"><path key={open} ref={threads} /></svg>
       </div>
     </>
   )

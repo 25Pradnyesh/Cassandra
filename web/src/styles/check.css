@@ -35,10 +35,6 @@
 .check-sum > p:first-child { font-size: 17px; }
 .check-sum p + p { margin-top: 2px; }
 
-/* Threads from the quoted lines to the code. Above the code window, which sticks on a phone. */
-.check-result { position: relative; }
-.check-threads { position: absolute; z-index: 6; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.check-threads path { fill: none; stroke: var(--blue); stroke-width: 2; }
 .said mark { margin-left: -6px; padding-block: 1px; }
 
 /* The example is smaller than a full report: a short code window, and one line for each function. */
@@ -89,7 +85,4 @@
   .check-result .fn-why { font-size: 14px; }
   .check-run > .wrap > div + div { padding-top: 0; border-top: 0; }
 }
-@media (prefers-reduced-motion: no-preference) {
-  .check-threads path { animation: thread-in 0.3s 0.3s ease-out both; }
-  @keyframes thread-in { from { opacity: 0; } }
-}
+

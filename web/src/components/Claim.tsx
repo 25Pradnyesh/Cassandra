@@ -11,7 +11,7 @@ const STATUS: Record<string, string> = {
 export const statusLabel = (status: string) => STATUS[status] ?? status
 
 /** What the report says about one bug class in one function, with its proof or its reason. */
-export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quoteRef?: Ref<HTMLQuoteElement> }) {
+export function Claim({ cell, name, quoteRef, linked }: { cell: Cell; name: string; quoteRef?: Ref<HTMLQuoteElement>; linked?: boolean }) {
   const [bug, ...more] = cell.findings.filter((f) => !isNote(f))
   const checked = cell.state === 'checked'
   return (
@@ -35,7 +35,7 @@ export function Claim({ cell, name, quoteRef }: { cell: Cell; name: string; quot
       )}
       {checked ? cell.evidence.map((e, i) => (
         <blockquote key={i} ref={i === 0 ? quoteRef : undefined}>
-          <p className="quote"><span className="line-ref">line {e.line}</span> <mark>{e.quote.trim()}</mark></p>
+          <p className="quote"><span className="line-ref">line {e.line}</span> <mark data-for={linked ? e.line : undefined}>{e.quote.trim()}</mark></p>
           <p className="why">{e.why}</p>
         </blockquote>
       )) : (
