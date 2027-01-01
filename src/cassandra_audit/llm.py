@@ -42,6 +42,10 @@ class AuditStopped(Exception):
     pass
 
 
+class _TooLong(RuntimeError):
+    """This model cannot read the whole prompt, another one may."""
+
+
 class AuditCancellation:
     def __init__(self):
         self.stopped = Event()
@@ -197,7 +201,7 @@ def _gemini(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
     # Without this it answers in prose, and the turn that turns prose into JSON often returns empty lists.
     prompt += f"\nYour whole answer is one JSON object that fits this schema, without any other text:\n{json.dumps(schema)}"
     if len(prompt.encode()) > AGY_LIMIT:
-        raise RuntimeError("this is too long for agy, which would cut it off; use a Codex or Claude model")
+        raise _TooLong("this is too long for agy, which would cut it off; use a Codex or Claude model")
     code, out, err = _run([
         exe, "--model", model, "--sandbox", "--disable-slash-commands", "--output-format", "stream-json",
         "--json-schema", json.dumps(schema), "--settings", json.dumps(DENIED)], prompt, timeout, tmp)
@@ -291,10 +295,13 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
                 answer, usage = call(prompt, schema, model, timeout, tmp)
         except RuntimeError as e:
             quota = isinstance(e, _chat_api.QuotaReached) if base else SPENT.search(str(e))
-            if i + 1 == len(left) or not quota:
+            too_long = isinstance(e, _TooLong)
+            if i + 1 == len(left) or not (quota or too_long):
                 raise
-            _spent[base, model] = time.monotonic() + SKIP_FOR
-            print(f"{model} has reached its limit, using {left[i + 1]}", file=sys.stderr)
+            if quota:
+                _spent[base, model] = time.monotonic() + SKIP_FOR
+            print(f"{model} {'cannot read a prompt this long' if too_long else 'has reached its limit'}, "
+                  f"using {left[i + 1]}", file=sys.stderr)
         else:
             usage.model = model
             try:

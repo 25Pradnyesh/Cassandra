@@ -477,6 +477,15 @@ def test_the_next_model_is_used_only_when_a_limit_is_reached(monkeypatch):
         llm.complete("x", Answer)
 
 
+def test_a_prompt_too_long_for_gemini_moves_to_the_next_model(monkeypatch):
+    monkeypatch.setenv("CASSANDRA_MODEL", "gemini-x,gpt-x")
+    monkeypatch.setattr(llm, "_spent", {})
+    monkeypatch.setattr(llm.shutil, "which", lambda name: name)
+    monkeypatch.setattr(llm, "_codex", lambda *args: ('{"bug_class": "ok"}', llm.Usage()))
+    assert llm.complete("x" * llm.AGY_LIMIT, Answer)[1].model == "gpt-x"
+    assert not llm._spent  # a shorter prompt still goes to Gemini
+
+
 def test_claude_answer_usage_and_limit(monkeypatch):
     def fake(cmd, prompt, timeout, cwd):
         assert cmd[cmd.index("--tools") + 1] == "" and "--safe-mode" in cmd
