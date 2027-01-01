@@ -373,11 +373,23 @@ def effects_contract(tmp_path):
         interface Target { function get() external returns (uint); }
         contract Child {}
         contract A is Base {
+            error Invalid();
             struct Item { uint amount; }
             Item[2] items;
             modifier counted() {
                 total += 1; // modifier write
                 _;
+            }
+            modifier guarded(bool ok) {
+                require(ok); // guard
+                _;
+            }
+            modifier passThrough() { _; }
+            function check(bool ok) external pure guarded(ok) passThrough {
+                if (!ok) { // guard
+                    revert Invalid(); // guard
+                }
+                assert(ok); // guard
             }
             function update(Target target, address payable to) external counted returns (uint) {
                 require(tx.origin == address(1));
@@ -409,6 +421,14 @@ def effects_contract(tmp_path):
                 uint n = Math.double(total);
                 return n;
             }
+            function guardedForward(uint x) external pure returns (uint) {
+                require(x > 0); // guard
+                return checkedDouble(x);
+            }
+            function internalOnly(uint x) external pure {
+                checkedDouble(x); // guard
+                checkedDouble(1); // guard
+            }
         }
         """)
     (tmp_path / "A.sol").write_text(source, encoding="utf-8")
@@ -422,7 +442,7 @@ def test_slither_effects(effects_contract):
     expected = {
         "modifier write": "write", "state write": "write", "pointer write": "write", "pointer delete": "write",
         "high-level call": "call", "low-level call": "call", "transfer": "call", "send": "call",
-        "contract creation": "call", "selfdestruct": "call", "return": "return",
+        "contract creation": "call", "selfdestruct": "call", "return": "return", "guard": "guard",
     }
     assert result["effects"] == [{"kind": expected[note], "lines": [i]}
                                  for i, line in enumerate(source.splitlines(), 1)

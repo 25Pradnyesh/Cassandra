@@ -66,6 +66,13 @@ contract Empty {}
         ("Settings.state and inheritance", [9, 11, 12, 13]),
         ("Defaults.state and inheritance", [15, 16, 17]),
     ]
+    assert contract_evidence(source, per_span=True) == [
+        ("Settings.state and inheritance", [1]),
+        ("Settings.state and inheritance", [9, 11]),
+        ("Settings.state and inheritance", [12]),
+        ("Settings.state and inheritance", [13]),
+        ("Defaults.state and inheritance", [15, 16, 17]),
+    ]
     assert state_variables(source) == {"Settings": [
         "mapping(address =>\n        // comment inside the declaration\n        uint256) balances;",
         'string constant LABEL = "}; contract Fake { uint x;";',

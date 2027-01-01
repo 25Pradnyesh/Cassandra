@@ -417,6 +417,15 @@ def test_modifiers_are_checked_and_imports_are_a_gap(vault, tmp_path, monkeypatc
     assert imported.surface == "imported files" and "./Base.sol" in imported.reason
 
 
+def test_proof_needs_the_modifiers_guard():
+    checks = quotes(GUARDED)
+    effects = [{"kind": "guard", "lines": [4]}]
+    assert checks[0].line == 5
+    assert "A.onlyOwner" not in graph.proven(checks, GUARDED, effects)
+    checks.append(graph.Evidence(function="A.onlyOwner", line=4, quote=GUARDED.splitlines()[3], why="w"))
+    assert "A.onlyOwner" in graph.proven(checks, GUARDED, effects)
+
+
 def test_contract_level_coverage(vault, tmp_path, monkeypatch):
     source = """contract A is Base {
     uint constant SIZE =
@@ -433,7 +442,7 @@ contract C is Base {}
         ("B.state and inheritance", 6, "contract B is Other {}"),
     ]]
     proof = graph.proven(checks, source)
-    assert proof == {"A.state and inheritance": [checks[2]]}
+    assert proof == {"A.state and inheritance": [checks[0], checks[2]]}
     assert graph.function_bodies(source) == [("A.f", [4])]
     bug = graph.RawFinding(function="A.state and inheritance", lines=[3], bug_class="accounting",
                            severity="high", title="Wrong size", explanation="e", confidence=1)
@@ -444,6 +453,27 @@ contract C is Base {}
     for row in report.coverage:
         assert row.functions == (["A.f", "A.state and inheritance"] if row.checked else
                                  ["B.state and inheritance"] if row.claimed else ["C.state and inheritance"])
+
+
+@pytest.mark.parametrize("missing", [1, 4])
+def test_contract_proof_needs_each_declaration_and_the_header(vault, tmp_path, monkeypatch, missing):
+    source = """contract A is Base {
+    mapping(address =>
+        uint) balances;
+    uint x; uint y;
+    function f() public {}
+}
+"""
+    name = "A.state and inheritance"
+    checks = [graph.Evidence(function=name, line=n, quote=source.splitlines()[n - 1], why="w")
+              for n in (1, 2, 4)]
+    assert graph.proven(checks, source) == {name: checks}
+    partial = [c for c in checks if c.line != missing]
+    assert not graph.proven(partial, source)
+    report = audit_with(tmp_path, monkeypatch, source, checks=partial)
+    gaps = [row for row in report.coverage if not row.checked]
+    assert gaps and all(row.functions == [name] and row.claimed and
+                        row.reason == f"no quote for {name} line {missing}" for row in gaps)
 
 
 def test_a_file_without_function_bodies_still_gets_slither(tmp_path, monkeypatch):

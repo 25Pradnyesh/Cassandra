@@ -54,9 +54,11 @@ PROOF_RULE = (
     "really analysed, add one entry for the line inside it that decides your verdict (if the guard is in the "
     "header, quote the operation it protects). Also add an entry for each statement that writes state or "
     "makes an external call, including transfer, send, call, delegatecall, contract creation and selfdestruct. "
-    "If the body has no such statements, add an entry for each return statement. For a multi-line statement, "
-    "quote any one line of code from it. Keep `why` to a few words for these entries. "
-    "For state and inheritance, quote a state declaration line or, if there are no declarations, a contract header line. "
+    "If there are no writes or external calls, quote each return. If the function returns the result of an "
+    "internal or library call, quote its guards instead. With no writes, external calls or returns, quote "
+    "each require, assert, revert and if condition. If there are none, quote each expression except `_;`. "
+    "For state and inheritance, quote each state declaration and, if the contract inherits, its header. "
+    "For anything that spans several lines, quote any one code line. Keep `why` to a few words. "
     "If you cannot see a function's full body, "
     "leave it out; quotes are compared with the file.\n")
 IMPORTED = (
@@ -107,7 +109,7 @@ class Judgement(BaseModel):
 
 # --- graph state ---
 class Effect(TypedDict):
-    kind: Literal["write", "call", "return"]
+    kind: Literal["write", "call", "return", "guard"]
     lines: list[int]
 
 
@@ -149,7 +151,7 @@ def list_functions(source: str) -> list[str]:
 
 
 def proven(checks: list[Evidence], source: str, effects: list[Effect] | None = None) -> dict[str, list[Evidence]]:
-    """Names with quotes covering every body and every known effect."""
+    """Names with quotes covering every body, known effect and required contract span."""
     return _proof(checks, source, effects)[0]
 
 
@@ -158,7 +160,7 @@ def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) ->
     squash = lambda s: "".join(strip_comments(s).split())  # noqa: E731
     has_code = lambda s: any(x.isalnum() or x == "_" for x in s)  # noqa: E731
     bodies = list(function_spans(source))
-    spans = [(f"{body.contract}.{body.name}", body.lines) for body in bodies]
+    spans = [(f"{body.contract}.{body.name}", set(body.lines)) for body in bodies]
     required: dict[int, list[set[int]]] = {}
     if effects:
         code = {i for i, line in enumerate(split_source_lines(strip_comments("\n".join(text))), 1) if has_code(line)}
@@ -173,10 +175,17 @@ def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) ->
             if idx is not None and (eligible := code.intersection(lines, bodies[idx].lines)):
                 required.setdefault(idx, []).append(eligible)
 
+    contracts: dict[str, list[set[int]]] = {}
+    for name, lines in contract_evidence(source, per_span=True):
+        contracts.setdefault(name, []).append(set(lines))
+    for name, groups in contracts.items():
+        required[len(spans)] = groups
+        spans.append((name, set().union(*groups)))
+
     good: dict[str, list[Evidence]] = {}
     failed = set()
     missing: dict[str, set[int]] = {}
-    for idx, (name, lines) in enumerate(spans + contract_evidence(source)):
+    for idx, (name, lines) in enumerate(spans):
         hits = [c for c in checks if c.function == name and c.line in lines
                 and has_code(squash(c.quote)) and squash(c.quote) == squash(text[c.line - 1])]
         good.setdefault(name, []).extend(hits)

@@ -82,19 +82,24 @@ def state_variables(source: str) -> dict[str, list[str]]:
     return declarations
 
 
-def contract_evidence(source: str) -> list[tuple[str, list[int]]]:
-    """Return one evidence entry per contract with state declarations or inheritance."""
+def contract_evidence(source: str, *, per_span: bool = False) -> list[tuple[str, list[int]]]:
+    """Return evidence lines per contract, or per declaration and inherited header."""
     code = _NON_CODE.sub(_mask, "\n".join(split_source_lines(source)))
     newlines = [m.start() for m in re.finditer("\n", code)]
     contracts: dict[str, list[int]] = {}
     headers: dict[str, list[int]] = {}
+    spans = []
     for contract, start, end, is_header in _state_spans(code):
-        lines = contracts.setdefault(contract, [])
+        name = f"{contract}.{STATE_AND_INHERITANCE}"
         first = bisect_left(newlines, start) + 1
-        target = headers.setdefault(contract, []) if is_header else lines
-        target.extend(n for n, line in enumerate(split_source_lines(code[start:end]), first) if line.strip())
-    return [(f"{contract}.{STATE_AND_INHERITANCE}", lines or headers[contract])
-            for contract, lines in contracts.items()]
+        eligible = [n for n, line in enumerate(split_source_lines(code[start:end]), first) if line.strip()]
+        if per_span:
+            spans.append((name, eligible))
+            continue
+        lines = contracts.setdefault(name, [])
+        target = headers.setdefault(name, []) if is_header else lines
+        target.extend(eligible)
+    return spans if per_span else [(name, lines or headers[name]) for name, lines in contracts.items()]
 
 
 def _state_spans(code: str) -> Iterator[tuple[str, int, int, bool]]:

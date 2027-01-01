@@ -40,6 +40,12 @@ def _effects(instances, target):
             return ir.function.name in ("selfdestruct(address)", "suicide(address)")
         return isinstance(ir, (HighLevelCall, LowLevelCall, Send, Transfer, NewContract)) and not isinstance(ir, LibraryCall)
 
+    def guards_at(node):
+        return node.type == NodeType.IF or any(
+            isinstance(ir, SolidityCall) and ir.function.name.startswith(("require(", "assert(", "revert(", "revert "))
+            for ir in node.irs
+        )
+
     # Slither keeps the short Windows form (RUNNER~1) of a temporary folder.
     in_target = cache(lambda name: Path(name).resolve() == target)
     contracts = [contract for slither in instances for contract in slither.contracts]
@@ -48,7 +54,7 @@ def _effects(instances, target):
     effects = set()
     for contract in contracts:
         for function in contract.functions_and_modifiers_declared:
-            actions, returns = [], []
+            actions, returns, guards = [], [], []
             for node in function.nodes:
                 if writes(node):
                     actions.append((node, "write"))
@@ -56,14 +62,21 @@ def _effects(instances, target):
                     actions.append((node, "call"))
                 elif node.type == NodeType.RETURN:
                     returns.append((node, "return"))
+                if guards_at(node):
+                    guards.append((node, "guard"))
             if not actions and returns and any(
                 isinstance(ir, (InternalDynamicCall, LibraryCall))
                 or (isinstance(ir, InternalCall) and not isinstance(ir.function, Modifier))
                 for node in function.nodes
                 for ir in node.irs
             ):
-                continue
-            for node, kind in actions or returns:
+                if not guards:
+                    continue
+                returns = []
+            for node, kind in actions or returns or guards or [
+                (node, "guard") for node in function.nodes
+                if node.expression is not None and node.type != NodeType.PLACEHOLDER
+            ]:
                 mapping = node.source_mapping
                 if mapping.lines and in_target(mapping.filename.absolute):
                     effects.add((tuple(sorted(set(mapping.lines))), kind))
