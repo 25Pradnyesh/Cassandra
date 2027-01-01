@@ -24,8 +24,8 @@ const STEPS = [
   },
   {
     name: 'Quote check',
-    text: 'For each function an agent says it checked, it must quote a line from inside it. Ordinary code, not a model, compares the quote with the file.',
-    fails: 'The report marks that check as not proven.',
+    text: 'For each function an agent says it checked, it must quote every state write (a line that changes stored data) and external call that Slither lists. If there are none, it quotes the return lines. Ordinary code, not a model, compares the quotes with the file.',
+    fails: 'If a line is missing, the report marks that check as not proven. If Slither cannot list the lines, one quote is enough and the report says so.',
   },
   {
     name: 'Judge',

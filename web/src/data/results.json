@@ -190,13 +190,18 @@
         "wrong": 27
       },
       {
-        "label": "Ask for a quoted line",
+        "label": "Ask for one quoted line",
         "wrong": 10
       },
       {
         "label": "Compare the quote with the file",
         "wrong": 6
+      },
+      {
+        "label": "Ask for every state write and external call",
+        "wrong": 0
       }
-    ]
+    ],
+    "others": { "lost": 25, "contracts": 3, "one": 5, "all": 1 }
   }
 }

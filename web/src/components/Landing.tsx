@@ -7,7 +7,7 @@ import { Pipeline } from './Pipeline.tsx'
 import { Results } from './Results.tsx'
 
 function Proof() {
-  const { lost, steps, healthy, contracts } = results.proof
+  const { lost, steps, contracts, others } = results.proof
   return (
     <section className="proof" aria-labelledby="proof-title">
       <div className="wrap">
@@ -28,9 +28,10 @@ function Proof() {
         </ol>
         <p className="units-key"><span><i className="wrong" /> still reported as checked</span><span><i /> not reported as checked</span></p>
         <p className="fine">
-          This is a small test: {contracts} contracts, damaged in four ways, one run. Asking for a quote made the biggest difference. Comparing it
-          with the file stopped {steps[1]!.wrong - steps[2]!.wrong} more. None of the {healthy} healthy functions was flagged by mistake. In
-          the {steps[2]!.wrong} cases that remain, one line of the function was left in, so an agent could still quote it.
+          This was a small test with {contracts} contracts damaged in four ways and one run per rule. Comparing the quote with the file
+          stopped {steps[1]!.wrong - steps[2]!.wrong} more. In the {steps[2]!.wrong} remaining cases, one line of the function was left in, so an agent could still quote it.
+          Asking for every state write and external call, or the return lines if there are none, brought the count to {steps[3]!.wrong}, but we wrote that rule after seeing those {steps[2]!.wrong} cases.
+          On {others.contracts} other contracts, the new rule brought the count from {others.one} of {others.lost} to {others.all} of {others.lost}.
         </p>
       </div>
     </section>
@@ -38,7 +39,7 @@ function Proof() {
 }
 
 const LIMITS: [string, string][] = [
-  ['It does not replace a human audit', '“Checked” means an agent quoted a real line from the function. The agent can still have misunderstood it.'],
+  ['It does not replace a human audit', '“Checked” means the agent quoted the lines the rule requires. It can still have misunderstood them.'],
   ['It audits one file at a time', 'Imported code is read as background, up to a limit, and not audited. The report lists it.'],
   ['Results change between runs', 'The same contract can give different findings the next time.'],
   ['Your source leaves your computer', 'It goes to the AI model provider whose login you use.'],

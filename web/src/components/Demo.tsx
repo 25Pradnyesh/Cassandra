@@ -210,7 +210,7 @@ export function Demo() {
           <h2 id="demo-title">See the proof</h2>
           <p>
             Cassandra uses AI agents to look for bugs in Solidity smart contracts. To say it checked a function, an agent must
-            quote a line from it. Ordinary code then looks for that line in your file. The report also lists what was not checked.
+            quote every line in it that changes stored data or calls another contract. Ordinary code then compares each quote with your file. The report also lists what was not checked.
           </p>
           <img src="art/demo.avif" alt="" loading="lazy" />
         </div>
