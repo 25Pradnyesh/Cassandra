@@ -16,7 +16,7 @@ from cassandra_audit.solidity import STATE_AND_INHERITANCE
 def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     p = argparse.ArgumentParser(prog=prog)
     p.add_argument("path", type=Path, help="Solidity file or project folder")
-    p.add_argument("--yes", action="store_true", help="run the folder audit (about 90,000 input tokens per file)")
+    p.add_argument("--yes", action="store_true", help="run the folder audit (about 35,000 input tokens per small file)")
     p.add_argument("--break", dest="chaos", action="append", default=[], metavar="WORKER=N",
                    help=f"make a worker's first N attempts fail; workers: {', '.join(WORKERS)}")
     p.add_argument("--json", action="store_true")
@@ -101,7 +101,7 @@ def _print_report(report: Report) -> None:
 def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[Path], skipped: dict[str, int]) -> int:
     names = [path.relative_to(args.path).as_posix() for path in files]
     if not args.yes:
-        print(f"{len(files)} contract files to audit, about {90_000 * len(files):,} input tokens:")
+        print(f"{len(files)} contract files to audit, about {35_000 * len(files):,} input tokens:")
         for name in names:
             print(f"  {name}")
         for reason, count in sorted(skipped.items()):
