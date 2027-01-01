@@ -160,7 +160,7 @@ def test_slither_finds_a_labelled_reentrancy():
 def test_damage_loses_only_the_functions_it_names():
     from cassandra_audit.agents.graph import function_bodies
     from cassandra_audit.evals.proof import FAULTS, damage
-    source = "contract C {\n" + "".join(
+    source = "contract C {\nuint a;\nuint b;\n" + "".join(
         f"function f{i}() public {{\n    a = {i};\n    b = {i};\n}}\n" for i in range(4)) + "}\n"
     text = source.splitlines()
     for fault in FAULTS:
@@ -171,6 +171,7 @@ def test_damage_loses_only_the_functions_it_names():
             intact = [text[n - 1] for n in lines] == [shown[n - 1] if n <= len(shown) else ""
                                                       for n in lines]
             assert intact == (name not in lost), (fault, name)
+        assert lost == ["C.state and inheritance"] or all(name != "C.state and inheritance" for name in lost)
 
 
 def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monkeypatch):
@@ -229,10 +230,17 @@ def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monke
     for row in rows[-2:]:
         assert row["falsely_checked"] == []
         assert row["passed_one_quote"] == ["C.b", "C.c"]
-        assert row["passed_calls_writes"] == ["C.c"]
+        assert row["passed_calls_writes"] == ["C.c"] and row["passed_previous"] == []
         assert row["intact_not_checked"] == ["C.a"]
         assert row["intact_not_checked_one_quote"] == row["intact_not_checked_calls_writes"] == []
         assert row["checks"][0] == {"function": "a", "line": 3}
+
+    state = "contract C {\n    uint a;\n    uint b;\n    uint c;\n    function f() external {\n        a = 1;\n    }\n}\n"
+    shown, damaged = proof.damage(state, "declarations")
+    assert shown.splitlines()[:5] == ["contract C {", "    uint a;", "", "", "    function f() external {"]
+    assert damaged == ["C.state and inheritance"]
+    first = proof.graph.Evidence(function=damaged[0], line=2, quote="uint a;", why="")
+    assert proof.previous_rule([first], state, []) == set(damaged) and not proof.graph.proven([first], state, [])
 
     monkeypatch.setattr(proof.tools, "slither", lambda *a, **kw: {"ok": True, "effects": None})
     with pytest.raises(SystemExit, match="1"):

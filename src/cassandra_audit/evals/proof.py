@@ -21,9 +21,9 @@ from cassandra_audit.evals.benchmark import load_benchmark
 from cassandra_audit.evals.score import wilson
 from cassandra_audit.llm import complete
 from cassandra_audit.mcp_server import tools
-from cassandra_audit.solidity import split_source_lines
+from cassandra_audit.solidity import contract_evidence, split_source_lines
 
-FAULTS = ("healthy", "truncated", "elided", "emptied", "partial")
+FAULTS = ("healthy", "truncated", "elided", "emptied", "partial", "declarations")
 ARMS = ("claim", "proof", "effects")
 CLAIM_RULE = "In `functions_checked` list only functions you really analysed.\n"
 PROOF_RULE = (
@@ -54,6 +54,16 @@ def damage(source: str, fault: str, seed: int = 0) -> tuple[str, list[str]]:
         cut = bodies[len(bodies) // 2][1][0] - 1
         return "\n".join(text[:cut]), [n for n, lines in graph.function_bodies(source)
                                        if lines[0] > cut]
+    if fault == "declarations":  # all but the first of each contract
+        blocks, seen = dict(contract_evidence(source)), {}
+        for name, lines in contract_evidence(source, per_span=True):
+            if set(lines) <= set(blocks[name]):
+                seen.setdefault(name, []).append(lines)
+        hit = {name: [i for lines in spans[1:] for i in lines if i not in spans[0]] for name, spans in seen.items()}
+        for lines in hit.values():
+            for i in lines:
+                text[i - 1] = ""
+        return "\n".join(text), [name for name, lines in hit.items() if lines]
     hit = random.Random(seed).sample(bodies, (len(bodies) + 1) // 2)
     for _, lines in hit:
         keep = 1 if fault == "partial" else 0
@@ -81,6 +91,15 @@ def ask(prompt, output, **kw):
     return graph.WorkerResult(findings=result.findings, checks=checks), usage
 
 
+def previous_rule(checks, source, effects) -> set[str]:
+    """Version of 1 January 2027: no quotes of guards, and one quote for all state declarations of a contract."""
+    text = split_source_lines(source)
+    verified = graph.proven(checks, source, [e for e in effects if e["kind"] != "guard"])
+    blocks = dict(contract_evidence(source))
+    return set(verified) | {c.function for c in checks if c.line in blocks.get(c.function, ())
+                            and "".join(c.quote.split()) == "".join(text[c.line - 1].split())}
+
+
 def run(job) -> dict:
     name, source, fault, arm, worker, run_number, effects = job
     local.arm = arm
@@ -88,6 +107,8 @@ def run(job) -> dict:
     row = {"case": name, "fault": fault, "arm": arm, "worker": worker, "run": run_number}
     local.shown, damaged = damage(source, fault)
     functions = graph.list_functions(source)
+    if fault == "declarations":
+        functions = functions + [name for name, _ in contract_evidence(source)]
     try:
         out = graph.worker({"source": source, "functions": functions, "hints": "", "chaos": {},
                             "assignment": graph.full_scan(worker), "effects": effects if arm == "effects" else None})
@@ -102,9 +123,10 @@ def run(job) -> dict:
     intact = set(functions) - lost
     if arm == "effects":
         row["checks"] = local.raw_checks
-        calls_writes = [effect for effect in effects if effect["kind"] != "return"]
-        for rule, required in (("one_quote", None), ("calls_writes", calls_writes)):
-            verified = set(graph.proven(local.checks, source, required))
+        calls_writes = [effect for effect in effects if effect["kind"] in ("write", "call")]
+        for rule, verified in (("one_quote", set(graph.proven(local.checks, source))),
+                               ("calls_writes", set(graph.proven(local.checks, source, calls_writes))),
+                               ("previous", previous_rule(local.checks, source, effects))):
             row[f"passed_{rule}"] = sorted(lost & verified)
             row[f"intact_not_checked_{rule}"] = sorted(intact - verified)
     return {**row, "functions": len(functions), "damaged": damaged,
@@ -117,6 +139,7 @@ def run(job) -> dict:
 
 def main():
     p = argparse.ArgumentParser()
+    p.add_argument("--split", default="dev")
     p.add_argument("--contracts", type=int, default=3)
     p.add_argument("--jobs", type=int, default=6)
     p.add_argument("--arms", default="claim,effects")
@@ -143,7 +166,7 @@ def main():
     def usable(case):
         return sum(len(lines) > 1 for _, lines in graph.function_bodies(read(case)))
 
-    cases = sorted((c for c in load_benchmark("dev") if len(split_source_lines(read(c))) <= 250),
+    cases = sorted((c for c in load_benchmark(args.split) if len(split_source_lines(read(c))) <= 250),
                    key=usable, reverse=True)[args.skip:args.skip + args.contracts]
     workers = list(graph.WORKERS)
     jobs = []
@@ -179,25 +202,26 @@ def main():
                 "input_tokens": sum(r["input_tokens"] for r in ok),
                 "output_tokens": sum(r["output_tokens"] for r in ok)}
             if arm == "effects":
-                for rule in ("one_quote", "calls_writes"):
+                for rule in ("one_quote", "calls_writes", "previous"):
                     for metric in (f"passed_{rule}", f"intact_not_checked_{rule}"):
                         summary[metric] = sum(len(r[metric]) for r in ok)
     args.out.parent.mkdir(parents=True, exist_ok=True)
     args.out.write_text(json.dumps({"model": os.getenv("CASSANDRA_MODEL", "gpt-6.2-sol"),
                                     "effort": os.getenv("CASSANDRA_EFFORT", "medium"), "summary": table, "runs": rows},
                                    indent=1) + "\n", encoding="utf-8", newline="\n")
-    extra = f"{'one quote':>12}{'calls/writes':>15}" if "effects" in arms else ""
+    extra = f"{'one quote':>12}{'calls/writes':>15}{'previous':>11}" if "effects" in arms else ""
     print(f"{'arm/fault':<20}{'lost':>5}{'falsely checked':>17}{'intact':>8}{'not checked':>13}{extra}")
     for k, t in table.items():
         extra = ""
         if k.startswith("effects/"):
             one = f"{t['passed_one_quote']}/{t['intact_not_checked_one_quote']}"
             calls = f"{t['passed_calls_writes']}/{t['intact_not_checked_calls_writes']}"
-            extra = f"{one:>12}{calls:>15}"
+            previous = f"{t['passed_previous']}/{t['intact_not_checked_previous']}"
+            extra = f"{one:>12}{calls:>15}{previous:>11}"
         print(f"{k:<20}{t['lost_functions']:>5}{t['falsely_checked']:>17}{t['intact']:>8}"
               f"{t['intact_not_checked']:>13}{extra}")
     if "effects" in arms:
-        print("One quote and calls/writes show falsely checked / intact not checked.")
+        print("One quote, calls/writes and previous show falsely checked / intact not checked.")
     print("errors:", sum("error" in r for r in rows))
 
 
