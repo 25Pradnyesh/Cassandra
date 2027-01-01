@@ -2,6 +2,7 @@
 
 import json
 import os
+import re
 import string
 import subprocess
 import sys
@@ -11,16 +12,22 @@ from collections import Counter
 from pathlib import Path
 from urllib.parse import quote
 
+from cassandra_audit.project import audit_files
+from cassandra_audit.sarif import to_sarif
+from cassandra_audit.schema import Report
+
 
 def contract_path(workspace: Path, value: str) -> Path:
     if not value or value.startswith("-"):
-        raise ValueError("contract must be a file path and cannot start with '-'.")
+        raise ValueError("contract must be a path and cannot start with '-'.")
     candidate = workspace / value
     if not Path(os.path.abspath(candidate)).is_relative_to(workspace):
         raise ValueError("contract must stay inside GITHUB_WORKSPACE.")
     path = candidate.resolve()
-    if not path.is_relative_to(workspace) or path.suffix != ".sol" or not path.is_file():
-        raise ValueError("contract must resolve to a .sol file inside GITHUB_WORKSPACE.")
+    if path.parts[:len(workspace.parts)] != workspace.parts or not (
+        path.is_dir() or path.suffix == ".sol" and path.is_file()
+    ):
+        raise ValueError("contract must resolve to a .sol file or folder inside GITHUB_WORKSPACE.")
     return path
 
 
@@ -58,6 +65,107 @@ def append(file: str, text: str) -> None:
         stream.write(text)
 
 
+def changed_paths(workspace: Path) -> set[bytes]:
+    try:
+        event = json.loads(Path(os.environ["GITHUB_EVENT_PATH"]).read_bytes())
+        base = event["pull_request"]["base"]["sha"]
+        if not isinstance(base, str) or not re.fullmatch(r"[0-9a-fA-F]{40,64}", base):
+            raise ValueError
+    except (KeyError, OSError, RecursionError, TypeError, ValueError):
+        raise ValueError("The pull request event must contain a valid base SHA.") from None
+
+    env = dict(os.environ, GIT_NO_LAZY_FETCH="1")
+    try:
+        tip = subprocess.run(["git", "cat-file", "-e", f"{base}^{{commit}}"],
+                             cwd=workspace, env=env, capture_output=True)
+        if tip.returncode:
+            raise ValueError("The pull request base commit is missing. Set fetch-depth: 0 on actions/checkout.")
+        diff = subprocess.run(["git", "diff", "--name-only", "-z", "--diff-filter=ACMR", f"{base}...HEAD", "--"],
+                              cwd=workspace, env=env, capture_output=True)
+    except OSError:
+        raise ValueError("Could not run Git in GITHUB_WORKSPACE.") from None
+    if diff.returncode:
+        raise ValueError("Could not diff the pull request. Set fetch-depth: 0 on actions/checkout.")
+    return set(diff.stdout.split(b"\0"))
+
+
+def run_audit(path: Path, key: str, *args: str) -> subprocess.CompletedProcess:
+    exe = Path(sysconfig.get_path("scripts")) / ("cassandra.exe" if os.name == "nt" else "cassandra")
+    result = subprocess.run([str(exe), "audit", str(path), "--json", *args],
+                            cwd=Path(__file__).resolve().parents[1],
+                            capture_output=True, encoding="utf-8", errors="replace")
+    # The bar keeps GitHub from running a "::command" that a contract or a server put into the text.
+    for line in result.stderr.replace(key, "[redacted]").splitlines()[-40:]:
+        print("|", line, flush=True)
+    return result
+
+
+def audit_folder(workspace: Path, folder: Path, key: str, fail_on: str) -> int:
+    try:
+        maximum = int(os.getenv("CASSANDRA_MAX_FILES", "5"))
+        if maximum < 0:
+            raise ValueError
+    except ValueError:
+        print("max-files must be a non-negative integer.")
+        return 1
+    changed_only = os.getenv("CASSANDRA_CHANGED_ONLY", "true")
+    if changed_only not in ("true", "false"):
+        print("changed-only must be true or false.")
+        return 1
+    pull_request = changed_only == "true" and os.getenv("GITHUB_EVENT_NAME") == "pull_request"
+    try:
+        changed = changed_paths(workspace) if pull_request else None
+        files, skipped = audit_files(folder)
+    except ValueError as error:
+        print(str(error).replace(key, "[redacted]"))
+        return 1
+    except OSError:
+        print("Could not list contracts in the requested folder.")
+        return 1
+    if changed is not None:
+        selected = [path for path in files if os.fsencode(path.relative_to(workspace).as_posix()) in changed]
+        skipped["unchanged contract files"] += len(files) - len(selected)
+        files = selected
+    if len(files) > maximum:
+        print(f"{len(files)} contract files to audit. Raise max-files or name a smaller folder.")
+        return 1
+    if not files:
+        message = "No contract files changed in the pull request." if pull_request else "No auditable contract files found."
+        append("GITHUB_STEP_SUMMARY", f"{message}\n")
+    for reason, count in sorted(skipped.items()):
+        if count:
+            append("GITHUB_STEP_SUMMARY", f"- Left out: {count} {reason}\n")
+
+    reports, high = [], 0
+    escaped_key = json.dumps(key, ensure_ascii=False)[1:-1]
+    for path in files:
+        uri = path.relative_to(workspace).as_posix()
+        try:
+            encoded_uri = quote(uri)
+        except UnicodeError:
+            name = uri.encode("utf-8", "backslashreplace").decode("utf-8")
+            append("GITHUB_STEP_SUMMARY", f"\n# {markdown(name, key)}\n\nThe file path is not valid UTF-8.\n")
+            reports.append((Report(target="", error="A contract file path is not valid UTF-8."), ""))
+            continue
+        try:
+            result = run_audit(contract_path(workspace, str(path)), key)
+            report = Report.model_validate_json(result.stdout)
+            if result.returncode and not report.error:
+                report.error = "The audit exited unsuccessfully."
+        except (OSError, RuntimeError, ValueError):
+            report = Report(target=uri, error="The audit produced no usable report.")
+        summary, count = summarize(report.model_dump(), key)
+        append("GITHUB_STEP_SUMMARY", f"\n# {markdown(uri, key)}\n\n{summary}")
+        high += count
+        if key in uri or key in encoded_uri:
+            uri = ""
+            report = Report(target="", error="The file path contained the API key and was discarded.")
+        elif escaped_key in report.model_dump_json():
+            report = Report(target="", error="The report contained the API key and was discarded.")
+        reports.append((report, uri))
+    return publish(to_sarif(reports), key, any(report.error for report, _ in reports), fail_on, high)
+
+
 def main() -> int:
     sys.stdout.reconfigure(errors="replace")  # A Windows console cannot print every character.
     workspace = Path(os.environ["GITHUB_WORKSPACE"]).resolve()
@@ -72,19 +180,15 @@ def main() -> int:
     try:
         path = contract_path(workspace, os.environ["CASSANDRA_CONTRACT"])
     except (OSError, RuntimeError, ValueError):
-        print("contract must resolve to a .sol file inside GITHUB_WORKSPACE and cannot start with '-'.")
+        print("contract must resolve to a .sol file or folder inside GITHUB_WORKSPACE and cannot start with '-'.")
         return 1
+    if path.is_dir():
+        return audit_folder(workspace, path, key, fail_on)
 
     # Keep the raw report in temporary storage until it is ready to publish.
     with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
         sarif = Path(tmp) / "audit.sarif"
-        exe = Path(sysconfig.get_path("scripts")) / ("cassandra.exe" if os.name == "nt" else "cassandra")
-        result = subprocess.run([str(exe), "audit", str(path), "--json", "--sarif", str(sarif)],
-                                cwd=Path(__file__).resolve().parents[1],
-                                capture_output=True, encoding="utf-8", errors="replace")
-        # The bar keeps GitHub from running a "::command" that a contract or a server put into the text.
-        for line in result.stderr.replace(key, "[redacted]").splitlines()[-40:]:
-            print("|", line, flush=True)
+        result = run_audit(path, key, "--sarif", str(sarif))
         try:
             report = json.loads(result.stdout)
             data = json.loads(sarif.read_text(encoding="utf-8"))
@@ -101,6 +205,10 @@ def main() -> int:
         for finding in run["results"]:
             for location in finding["locations"]:
                 location["physicalLocation"]["artifactLocation"]["uri"] = uri
+    return publish(data, key, bool(result.returncode or report["error"]), fail_on, high)
+
+
+def publish(data: dict, key: str, failed: bool, fail_on: str, high: int) -> int:
     content = json.dumps(data, indent=2, ensure_ascii=False)
     if json.dumps(key, ensure_ascii=False)[1:-1] in content:
         print("The SARIF report contained the API key and was discarded.")
@@ -109,7 +217,7 @@ def main() -> int:
                                      prefix="cassandra-", suffix=".sarif", delete=False) as stream:
         stream.write(content)
     append("GITHUB_OUTPUT", f"sarif={stream.name}\n")
-    if result.returncode or report["error"]:
+    if failed:
         print("The audit did not complete. See the SARIF report for details.")
         return 1
     if fail_on == "high" and high:

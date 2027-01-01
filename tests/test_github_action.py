@@ -6,11 +6,11 @@ from types import SimpleNamespace
 import pytest
 
 from cassandra_audit.sarif import to_sarif
-from cassandra_audit.schema import Coverage, Finding, Report
+from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 from scripts import github_action
 
 
-@pytest.mark.parametrize("value", ["", "-C.sol", "../outside/C.sol", "missing.sol", ".", "notes.txt"])
+@pytest.mark.parametrize("value", ["", "-C.sol", "../outside/C.sol", "../outside", "missing.sol", "notes.txt"])
 def test_invalid_contract_paths(tmp_path, value):
     workspace = tmp_path / "checkout"
     workspace.mkdir()
@@ -38,8 +38,9 @@ def test_contract_links(tmp_path):
             link.symlink_to(target, target_is_directory=True)
 
     assert github_action.contract_path(workspace, "internal/C.sol") == workspace / "contracts" / "C.sol"
+    assert github_action.contract_path(workspace, "internal") == workspace / "contracts"
     with pytest.raises(ValueError):
-        github_action.contract_path(workspace, "external/C.sol")
+        github_action.contract_path(workspace, "external")
 
 
 @pytest.fixture
@@ -66,7 +67,7 @@ def action(tmp_path, monkeypatch):
         "CASSANDRA_FAIL_ON": "none",
     }.items():
         monkeypatch.setenv(name, str(value))
-    return SimpleNamespace(path=path, output=output, summary=summary, key=key)
+    return SimpleNamespace(workspace=workspace, path=path, output=output, summary=summary, key=key)
 
 
 def stub_audit(monkeypatch, action, report):
@@ -129,3 +130,121 @@ def test_provider_key_is_not_published(action, monkeypatch, capsys):
     log = capsys.readouterr().out
     assert action.key not in log
     assert "| ::error::[redacted]" in log
+
+
+@pytest.fixture
+def folder(action, monkeypatch):
+    directory = action.path.parent
+    for name in (action.path.name, "A.sol", "B.sol", "Unchanged.sol", "Tests.t.sol"):
+        (directory / name).write_text("contract C { function f() public {} }", encoding="utf-8")
+    event = action.workspace.parent / "event.json"
+    event.write_text(json.dumps({"pull_request": {"base": {"sha": "a" * 40}}}), encoding="utf-8")
+    monkeypatch.setenv("GITHUB_EVENT_PATH", str(event))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("CASSANDRA_CONTRACT", directory.name)
+    monkeypatch.delenv("CASSANDRA_CHANGED_ONLY", raising=False)
+    monkeypatch.delenv("CASSANDRA_MAX_FILES", raising=False)
+    action.event = event
+    return action
+
+
+def stub_folder(monkeypatch, folder, changed, reports, *, missing_base=False):
+    audited = []
+
+    def run(args, *, cwd, **kwargs):
+        if args[0] == "git":
+            assert cwd == folder.workspace
+            if args[1] == "cat-file":
+                assert args[2:] == ["-e", "a" * 40 + "^{commit}"]
+                return SimpleNamespace(returncode=int(missing_base))
+            assert not missing_base
+            assert args[1:] == ["diff", "--name-only", "-z", "--diff-filter=ACMR", "a" * 40 + "...HEAD", "--"]
+            return SimpleNamespace(stdout=changed, returncode=0)
+        assert cwd == Path(github_action.__file__).resolve().parents[1]
+        path = Path(args[2])
+        assert args[1:] == ["audit", str(path), "--json"]
+        audited.append(path.name)
+        report = reports[path.name]
+        return SimpleNamespace(stdout=report.model_dump_json() if report else "", stderr="",
+                               returncode=int(report is None or bool(report.error)))
+
+    monkeypatch.setattr(github_action.subprocess, "run", run)
+    return audited
+
+
+def read_run(folder):
+    output = folder.output.read_text(encoding="utf-8").strip()
+    sarif = json.loads(Path(output.removeprefix("sarif=")).read_text(encoding="utf-8"))
+    assert sarif["version"] == "2.1.0"
+    run, = sarif["runs"]
+    return run
+
+
+@pytest.mark.parametrize("leaked_key", [False, True])
+def test_changed_folder_keeps_results_after_failed_audit(folder, monkeypatch, leaked_key):
+    finding = Finding(contract="C", function="f", bug_class="other", severity="high", title="finding",
+                      explanation="", source="test", confidence=0.9)
+    failed = Report(target="B", error=folder.key) if leaked_key else None
+    audited = stub_folder(monkeypatch, folder,
+                          b"my contracts/C #1.sol\0my contracts/A.sol\0my contracts/B.sol\0"
+                          b"my contracts/Tests.t.sol\0../outside.sol\0my contracts/a\nb.sol\0",
+                          {"A.sol": Report(target="A", findings=[finding]), "B.sol": failed,
+                           "C #1.sol": Report(target="C", findings=[finding.model_copy(update={"bug_class": BugClass.ACCOUNTING})],
+                                              coverage=[Coverage(surface="imports", checked=False)])})
+    monkeypatch.setenv("CASSANDRA_MAX_FILES", "3")
+
+    assert github_action.main() == 1
+    assert audited == ["A.sol", "B.sol", "C #1.sol"]
+    run = read_run(folder)
+    assert folder.key not in json.dumps(run)
+    assert not run["invocations"][0]["executionSuccessful"]
+    rules = [rule["id"] for rule in run["tool"]["driver"]["rules"]]
+    assert rules == [result["ruleId"] for result in run["results"]] == ["other", "accounting"]
+    assert [result["locations"][0]["physicalLocation"]["artifactLocation"]["uri"] for result in run["results"]] == [
+        "my%20contracts/A.sol", "my%20contracts/C%20%231.sol",
+    ]
+    summary = folder.summary.read_text(encoding="utf-8")
+    for line in ("A&#46;sol", "B&#46;sol", "C &#35;1&#46;sol", "High 1", "imports", "1 unchanged contract files"):
+        assert line in summary
+
+
+def test_folder_without_changed_contracts(folder, monkeypatch):
+    audited = stub_folder(monkeypatch, folder, b"my contracts/Tests.t.sol\0README.md\0", {})
+    monkeypatch.setenv("CASSANDRA_MAX_FILES", "0")
+    assert github_action.main() == 0
+    assert audited == []
+    assert "No contract files changed" in folder.summary.read_text(encoding="utf-8")
+    assert read_run(folder)["results"] == []
+
+
+@pytest.mark.parametrize("event, changed_only", [("push", "true"), ("pull_request", "false")])
+def test_full_folder_limit(folder, monkeypatch, capsys, event, changed_only):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", event)
+    monkeypatch.setenv("CASSANDRA_CHANGED_ONLY", changed_only)
+    monkeypatch.setenv("CASSANDRA_MAX_FILES", "3")
+    monkeypatch.setattr(github_action.subprocess, "run", lambda *a, **k: pytest.fail("started a subprocess"))
+    assert github_action.main() == 1
+    assert "4 contract files to audit. Raise max-files or name a smaller folder." in capsys.readouterr().out
+
+
+def test_folder_audits_all_on_push(folder, monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    names = ["A.sol", "B.sol", "C #1.sol", "Unchanged.sol"]
+    audited = stub_folder(monkeypatch, folder, b"", {name: Report(target=name) for name in names})
+    assert github_action.main() == 0
+    assert audited == names
+
+
+def test_folder_missing_base(folder, monkeypatch, capsys):
+    audited = stub_folder(monkeypatch, folder, b"", {}, missing_base=True)
+    assert github_action.main() == 1
+    assert audited == []
+    assert "fetch-depth: 0 on actions/checkout" in capsys.readouterr().out
+
+
+@pytest.mark.parametrize("event", ["{", "[]", '{"pull_request":{"base":{"sha":"--help"}}}'])
+def test_folder_invalid_event(folder, monkeypatch, capsys, event):
+    folder.event.write_text(event, encoding="utf-8")
+    monkeypatch.setattr(github_action.subprocess, "run", lambda *a, **k: pytest.fail("started a subprocess"))
+    assert github_action.main() == 1
+    assert "valid base SHA" in capsys.readouterr().out
