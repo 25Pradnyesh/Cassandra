@@ -403,8 +403,10 @@ def judge(state: State) -> dict:
     findings = unreviewed(state)
     if not findings:
         return {"findings": []}
+    # Agents finish in any order, and a judge that reads the same findings in another order can rule differently.
+    ranked = sorted(findings, key=lambda f: (f.lines, f.model_dump_json()))
     listing = "\n".join(f"[{i}] {f.model_dump_json(exclude={'references', 'status', 'poc_path'})}"
-                        for i, f in enumerate(findings))
+                        for i, f in enumerate(ranked))
     prompt = (
         "You are the final judge of a smart contract audit. Give one verdict per index, each on its own "
         "merits and against the source:\n"
@@ -426,17 +428,17 @@ def judge(state: State) -> dict:
     result, usage = complete(prompt, Judgement)
     verdicts = {v.index: v for v in result.verdicts if 0 <= v.index < len(findings)}
     for i, v in verdicts.items():
-        findings[i].status = {"bug": "unconfirmed", "note": "note", "wrong": "rejected"}[v.ruling]
+        ranked[i].status = {"bug": "unconfirmed", "note": "note", "wrong": "rejected"}[v.ruling]
         original = verdicts.get(v.duplicate_of) if v.duplicate_of is not None else None
         # Only drop a duplicate if the finding it points at survives, or the bug would vanish.
         # A bug must point at a bug: as a duplicate of a note it would lose its rank.
         duplicate = (original is not None and original.index != i and original.duplicate_of is None
                      and (original.ruling == "bug" or original.ruling == v.ruling == "note"))
         if duplicate:
-            findings[i].status = "rejected"
-            v.reason = f"Same root cause as \"{findings[original.index].title}\". {v.reason}"
-        if findings[i].status != "unconfirmed" or findings[i].source == "slither":
-            findings[i].explanation += f"\nJudge: {v.reason}"
+            ranked[i].status = "rejected"
+            v.reason = f"Same root cause as \"{ranked[original.index].title}\". {v.reason}"
+        if ranked[i].status != "unconfirmed" or ranked[i].source == "slither":
+            ranked[i].explanation += f"\nJudge: {v.reason}"
     skipped = len(findings) - len(verdicts)
     return {"findings": findings, "usage": [usage], "coverage": [Coverage(
         surface="judge", checked=False, reason=f"no verdict on {skipped} of {len(findings)} findings")] if skipped else []}

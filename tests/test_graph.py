@@ -184,6 +184,28 @@ def test_judge_dedupes_but_never_loses_a_bug(vault, monkeypatch):
     assert "rejected" not in [f.status for f in graph.audit(vault).findings]
 
 
+def test_judge_reads_findings_in_one_order_and_returns_them_as_given(monkeypatch):
+    def finding(title, line):
+        return Finding(contract="C", function="f", lines=[line], bug_class="reentrancy", severity="low",
+                       title=title, explanation="e", source="s", confidence=0.5)
+
+    listings = []
+
+    def complete(prompt, output):
+        found = re.findall(r'^\[(\d+)\] .*"title":"(\w)"', prompt, re.M)
+        listings.append(found)
+        return graph.Judgement(verdicts=[graph.Verdict(
+            index=int(i), ruling="wrong" if t == "b" else "bug", duplicate_of=None, reason="r") for i, t in found]), Usage()
+
+    monkeypatch.setattr(graph, "complete", complete)
+    for titles in ("abc", "cba"):
+        raw = [finding(t, {"a": 3, "b": 2, "c": 2}[t]) for t in titles]
+        out = graph.judge({"source": "contract C {}", "raw": raw, "alerts": []})["findings"]
+        assert "".join(f.title for f in out) == titles
+        assert [f.title for f in out if f.status == "rejected"] == ["b"]
+    assert listings[0] == listings[1]
+
+
 def test_planner_and_judge_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Plan, graph.Judgement)))
     r = graph.audit(vault)
@@ -585,7 +607,7 @@ def test_ignored_slither_alert_reaches_the_judge_and_notes_are_not_bugs(vault, m
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     v = lambda i, r, d=None: graph.Verdict(index=i, ruling=r, duplicate_of=d, reason="why")  # noqa: E731
-    monkeypatch.setattr(graph, "complete", fake_llm([v(0, "bug", 1), v(1, "note"), v(2, "bug")]))
+    monkeypatch.setattr(graph, "complete", fake_llm([v(0, "bug"), v(1, "bug", 2), v(2, "note")]))
     r = graph.audit(vault)
     assert [(f.source, f.status) for f in r.findings] == [
         ("reentrancy", "unconfirmed"), ("reentrancy", "note"), ("slither", "unconfirmed")]
