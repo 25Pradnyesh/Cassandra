@@ -37,7 +37,7 @@ class Readings(BaseModel):
 def read(path, root, findings: list[dict]) -> dict[int, dict]:
     listing = "\n".join(f"[{i}] {f['contract']}.{f['function']} lines {f['lines']}, {f['severity']}: {f['title']}. "
                         f"{f['explanation']}" for i, f in enumerate(findings))
-    imported, _, _ = background(load(path, root=root), 200_000)
+    imported, _, _ = background(load(path, root=root), 100_000)  # agy takes 180,000 bytes in all
     answer, _ = llm.complete(
         "An automatic audit of a smart contract made these findings. Check each one against the code, step by step, "
         "and give one verdict per index:\n"

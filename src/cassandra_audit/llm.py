@@ -33,6 +33,7 @@ DENIED = {"permissions": {"deny": [f"{tool}(*)" for tool in (
 # Codex adds its own coding instructions and a list of skills to every call, 7,700 tokens the auditor never uses.
 INSTRUCTIONS = "You are a smart contract auditor. Follow the user's message and answer in the requested JSON format."
 
+AGY_LIMIT = 180_000  # bytes; agy 1.6.7 drops the rest of a longer prompt, at about 190,000, and reports success
 SKIP_FOR = 900  # seconds before a model that ran out is tried again
 _spent: dict[tuple[str, str], float] = {}  # (API base or empty for CLI, model) -> when to try it again
 
@@ -195,6 +196,8 @@ def _gemini(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
         raise RuntimeError("agy (Antigravity) CLI not found; install it and run `agy login`")
     # Without this it answers in prose, and the turn that turns prose into JSON often returns empty lists.
     prompt += f"\nYour whole answer is one JSON object that fits this schema, without any other text:\n{json.dumps(schema)}"
+    if len(prompt.encode()) > AGY_LIMIT:
+        raise RuntimeError("this is too long for agy, which would cut it off; use a Codex or Claude model")
     code, out, err = _run([
         exe, "--model", model, "--sandbox", "--disable-slash-commands", "--output-format", "stream-json",
         "--json-schema", json.dumps(schema), "--settings", json.dumps(DENIED)], prompt, timeout, tmp)

@@ -409,6 +409,8 @@ def test_gemini_answer_is_dropped_if_a_tool_ran(monkeypatch):
         llm.complete("tool", Answer)
     with pytest.raises(RuntimeError, match="limit reached"):
         llm.complete("quota", Answer)
+    with pytest.raises(RuntimeError, match="too long for agy"):
+        llm.complete("x" * llm.AGY_LIMIT, Answer)
 
 
 @pytest.mark.live
