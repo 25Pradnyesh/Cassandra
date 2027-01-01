@@ -250,12 +250,12 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
               <>
                 {/* Not inside the answer: on phones that moves to another row, and a new element is not announced. */}
                 <p className="visually-hidden" role="status">{picks > 0 && describe(cell, shortName(cell.fn, matrix.functions))}</p>
+                {!phone && detail}
                 <p>{phone ? 'Choose a function, then tap a kind of bug to see its quote, or why there is none.' : 'Pick a cell to see its quote, or why there is none. Arrow keys move between cells.'}</p>
                 {phone ? <FunctionList data={matrix} cell={cell} onSelect={choose}>{detail}</FunctionList> : (
                   <>
                     <Matrix data={matrix} selected={pick} onSelect={choose} caption="Coverage: bug classes by function" />
                     <Legend />
-                    {detail}
                   </>
                 )}
               </>

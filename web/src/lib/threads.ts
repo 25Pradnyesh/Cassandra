@@ -42,9 +42,9 @@ export function useThreads(grid: RefObject<HTMLElement | null>, code: RefObject<
         const s = scroll.getBoundingClientRect()
         const names = cell.closest('tr')!.querySelector('th')!.getBoundingClientRect().right
         const right = s.left + scroll.clientWidth
-        const hidden = c.right <= names + 1 || c.left >= right - 1 || (stacked && c.bottom < v.bottom)
+        const hidden = c.right <= names + 1 || c.left >= right - 1 || (stacked && Math.min(c.top, quote.bottom) < v.bottom)
         const x = Math.min(c.right, right - 1) - o.left
-        if (!hidden) d.push(`M${x} ${c.bottom - o.top}V${s.bottom - o.top + 4}H${s.right - o.left}V${quote.top + quote.height / 2 - o.top}H${quote.right - o.left}`)
+        if (!hidden) d.push(`M${x} ${c.top - o.top}V${s.top - o.top - 4}H${s.right - o.left}V${quote.top + quote.height / 2 - o.top}H${quote.right - o.left}`)
       }
       path.setAttribute('d', d.join(''))
     }

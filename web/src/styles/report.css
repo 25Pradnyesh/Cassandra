@@ -36,8 +36,9 @@
 .report-body section + section { margin-top: 36px; }
 .report-body h2 { font-size: clamp(34px, 3.2vw, 48px); margin-bottom: 16px; }
 .report-body .matrix-scroll { margin-top: 12px; }
+.report-body .matrix { zoom: 0.95; width: 95%; }
 .detail { padding-block: 18px 22px; }
-.report-body section > .detail { min-height: 190px; margin-top: 20px; border-block: 1px solid var(--blue); }
+.report-body section > .detail { min-height: 190px; margin-bottom: 16px; padding-top: 0; border-bottom: 1px solid var(--blue); } /* the height keeps the grid still for most answers */
 
 .severity + .severity { margin-top: 20px; }
 .severity h3 { display: flex; justify-content: space-between; padding-bottom: 8px; }
