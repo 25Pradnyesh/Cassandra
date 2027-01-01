@@ -7,7 +7,6 @@ Needs the data of evals/real.py. Only projects where the audited file is linked 
 
 import argparse
 import json
-import os
 import sys
 from concurrent.futures import ThreadPoolExecutor
 
@@ -26,10 +25,7 @@ def main() -> None:
     p.add_argument("--versions", nargs="+", choices=["buggy", "fixed"], default=["buggy", "fixed"])
     args = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
-    model = f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} effort={os.getenv('CASSANDRA_EFFORT', 'medium')}"
-    record = json.loads(OUT.read_text("utf-8")) if OUT.exists() else {"model": model, "rows": {}}
-    if record["model"] != model:
-        p.error(f"{OUT.name} was made with {record['model']}")
+    record = json.loads(OUT.read_text("utf-8")) if OUT.exists() else {"rows": {}}  # each report names its model
 
     def one(job):
         case, version = job
