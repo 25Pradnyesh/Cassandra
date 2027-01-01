@@ -27,17 +27,17 @@ Not related to the Apache Cassandra database.
 ## Example
 
 `examples/Treasury.sol` is vulnerable on purpose. These are two real runs from
-24 December, saved in `web/public/samples/`:
+2 January 2027, saved in `web/public/samples/`:
 
 | | All agents working | Access-control agent broken on purpose |
 |---|---|---|
 | Finds `withdraw` reentrancy | yes | yes |
 | Finds that anyone can call `setFee` | yes | **no** |
 | Finds that ticket money above the prize is stuck for good | yes | yes |
-| Calls the predictable lottery draw a bug | **no**, only a note | yes |
+| Calls the predictable lottery draw a bug | yes | yes |
 | Report says | access control checked | **access control NOT CHECKED: agent failed after retries** |
 
-The two runs are separate, and a model does not repeat itself exactly: that is why the lottery row differs.
+The two runs are separate, and a model does not repeat itself exactly, so wording and smaller notes differ.
 
 ![Report page: the code next to a grid of what was checked](docs/images/report-desktop.jpg)
 

@@ -160,11 +160,12 @@ def test_example_report():
     sarif = to_sarif(report, sample["filename"])
 
     run = sarif["runs"][0]
-    assert len(run["results"]) == 7
+    assert len(run["results"]) == 8
     assert [r["id"] for r in run["tool"]["driver"]["rules"]] == [
         "reentrancy",
         "denial_of_service",
         "bad_randomness",
+        "front_running",
         "accounting",
         "other",
     ]
