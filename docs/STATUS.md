@@ -41,6 +41,6 @@ findings on fixed files were not read. Details in the [evals README](../src/cass
 - Anything that costs money.
 
 ## Good to know
-- A full audit uses about 90,000 input tokens of the Codex plan. Never use an Astra model.
+- A full audit uses about 35,000 input tokens of the Codex plan. Never use an Astra model.
 - `--resume` needs the same commit, so do not commit during a benchmark run.
 - `.swarm/` holds agent prompts and logs and is not in git.

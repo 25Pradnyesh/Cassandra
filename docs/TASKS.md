@@ -1,6 +1,6 @@
 # Who does what
 
-Updated 2026-12-31. Version 1.0.0 was released on 29 December, version 1.1.0 on 31 December.
+Updated 2027-01-02. Version 1.0.0 was released on 29 December, version 1.1.0 on 31 December.
 
 - **Claude** leads: it writes the briefs, reviews every diff, runs every test and makes the commits.
 - **Codex** (`gpt-6.2-sol`, medium effort, never an Astra model) writes code, each task in its own clone.
@@ -16,7 +16,7 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 90,000 input tokens) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
+| 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (90,000 input tokens at most for a small contract) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
 | 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
 | 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
@@ -26,7 +26,7 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 | # | Task | Waits for | Done when |
 |---|---|---|---|
 | 46 | Listen to the site and the local page with a real screen reader. The code side is done, see below | Owner, to listen | Both pages can be used from start to report |
-| 48 | Measure again: the agents' prompt changed with 43 and 60, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | New audited contracts, and AI usage for about 60 audits | Scores before and after, on contracts nobody tuned for |
+| 48 | Measure again: the agents' prompt changed with 43 and 60, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | Running since 2 January on 36 unseen contracts and the 24 of `holdout`. The two ideas need new audited contracts | Scores before and after, on contracts nobody tuned for |
 | 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
 
@@ -36,8 +36,6 @@ The demo video (11) is on hold and does not block the release. Its [script](prop
 
 | # | Task | Why it matters |
 |---|---|---|
-| 57 | Look for bugs that need two contracts together | A folder audit (39) still reads each file on its own, with its imports as background |
-| 58 | Let the GitHub Action audit a folder | It takes one contract today. Every file costs about 90,000 tokens on every pull request, so it should only audit changed files |
 | 45 | Hosted version, where a visitor audits without installing | The only way for people who do not use a terminal. It needs accounts, limits, isolation, privacy terms and money for models and servers, so the owner decides first |
 | 10 | Confirm findings with a working exploit (E8, V10) | Postponed by the owner until after version 1. Blocked: the model provider's safety filter refuses it without approved access |
 
@@ -47,6 +45,10 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 57 | Look for bugs that need two contracts together | Plan | Codex wrote it, Gemini and Claude reviewed it | One more call at the end of a folder audit. Being measured on 17 real projects. Not released yet |
+| 58 | Let the GitHub Action audit a folder | Plan | Codex wrote it, Claude reviewed it | Only changed contracts on a pull request, at most five by default. Tested without a real API. Not released yet |
+| 61 | Use fewer tokens | Plan | Claude | Codex calls no longer carry its own instructions and tools: 90,000 to about 35,000 input tokens for a small contract. Not released yet |
+| 62 | Gemini answers that were lost or cut | Plan | Claude | `agy` often returned empty lists, and cut prompts over about 190,000 characters without saying so. Now it is asked for JSON, and a prompt that is too long is refused. Not released yet |
 | 59 | Release version 1.1.0 | Plan | Owner decided, Claude tried and published it | [v1.1.0](https://github.com/25Pradnyesh/Cassandra/releases/tag/v1.1.0) has 39, 43 and 46. Before the release the action ran on GitHub from the same code, with a stand-in for the API: all three trial cases passed |
 | 60 | Ask for a quote of every state write and external call | E4 | Codex built it and ran the tests, Claude reviewed | Damaged code reported as checked: 6 of 44 to 0 of 44, and 5 of 25 to 1 of 25 on contracts not used for the design. Not released yet; bug-finding scores not measured again (48). Details in the [evals README](../src/cassandra_audit/evals/README.md) |
 | 39 | Audit a whole project in one run | PRD | Codex wrote it, Claude shortened it, Gemini reviewed it | `cassandra audit <folder>` lists the contracts and the rough cost, `--yes` starts. One SARIF file for all. Tried for real on a folder with two small contracts |
@@ -107,4 +109,4 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 - Agents do not commit. Claude makes one commit per finished piece and pushes it.
 - No commits while `cassandra_audit.evals` runs: its `--resume` needs the same commit.
 - Version 1.0.0 was updated on 30 December, shortly after it was listed on the Marketplace, while nobody was known to use it. Since 1.1.0 a published version is not changed any more: every fix gets a new number.
-- Watch the quota: a full audit is about 90,000 input tokens.
+- Watch the quota: a full audit is about 35,000 input tokens.

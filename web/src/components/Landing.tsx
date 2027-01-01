@@ -95,7 +95,7 @@ export function Landing() {
             <h2 id="run-title">Run it</h2>
             <p className="lead">You need Python 3.12 or 3.13, uv, and the Codex CLI with a login. It uses that login, so there is no API key to set. An OpenAI-style API works too.</p>
             <p className="lead">Get the <a href="https://github.com/25Pradnyesh/Cassandra">code from GitHub</a>. These commands run inside its folder.</p>
-            <p className="fine">A small contract takes about 90,000 input tokens of that plan's quota. Full audits were tried on Windows 11 only.</p>
+            <p className="fine">A small contract takes about 35,000 input tokens of that plan's quota, 90,000 in version 1.1.0. Full audits with a real model were tried on Windows 11 only.</p>
           </div>
           <div>{COMMANDS.map(([l, t]) => <Command key={t} label={l} text={t} />)}</div>
         </section>

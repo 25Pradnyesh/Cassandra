@@ -48,7 +48,14 @@ The action receives your API key. For the strictest setup replace `v1.1.0` with 
 Every run also installs Cassandra again. In our trial that and the audit's own tools took two minutes, without the model's time.
 
 Every audit run sends the contract to the model provider and costs tokens.
-A small contract uses about 90,000 input tokens.
+In version 1.1.0 a small contract used up to 90,000 input tokens, measured with the Codex program. An API call carries less, but that was not measured.
+
+## A whole folder (after version 1.1.0)
+
+`contract` can also be a folder. On a pull request only the contracts it changed are audited. That needs the history, so set
+`fetch-depth: 0` on `actions/checkout`. `changed-only: false` audits every contract. If more than `max-files` (5) are left,
+nothing is audited and the job fails, so that a large pull request does not cost money by surprise. The action audits each file
+on its own and does not look at the contracts together.
 
 The job summary shows findings by severity and what Cassandra did not check.
 Omit `fail-on` to report findings without failing the job because of their severity.

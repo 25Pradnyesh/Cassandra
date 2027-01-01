@@ -58,7 +58,7 @@ The two runs are separate, and a model does not repeat itself exactly, so wordin
 You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
 [Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
 To use another model or an API, set its variables from further down before you run setup.
-Full audits were tried on Windows 11 only. The tests also pass on Ubuntu, and macOS was not tried.
+Full audits with a real model were tried on Windows 11 only. On Ubuntu and macOS the tests run a whole audit with real Slither and a stand-in for the model.
 On a fresh Ubuntu:
 
 ```
@@ -78,6 +78,7 @@ uv run cassandra audit examples/Treasury.sol
 ```
 
 To audit a whole project, give its folder: `uv run cassandra audit path/to/project` lists the contract files and the rough cost, and `--yes` starts the audits, one file after another.
+After that, one more call looks at the linked contracts together, for bugs that need two of them (not in version 1.1.0). Every place it names is compared with the files, but no judge reviews these findings.
 
 `uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. Setup needs Node to build that page, see below.
 `uv run cassandra doctor` checks what's missing without calling a model.
@@ -87,13 +88,13 @@ search model, indexes past bugs, and builds the web page if Node 22.12 or newer 
 minutes. Run setup again after an update, or to finish missing steps.
 A contract that needs another compiler gets it from the official Solidity site during the audit.
 
-Audits use the quota of your plan, about 90,000 input tokens for a small contract. Contract source is sent to the model
+Audits use the quota of your plan: about 35,000 input tokens for a small contract with Codex (mean of 26 contracts, 2 January). Version 1.1.0 uses about 90,000. Contract source is sent to the model
 provider.
 
 `--sarif report.sarif` also writes the findings in SARIF, the format GitHub code scanning reads. Run it from the root of your
 repository, so that the file paths match. The parts that were not checked are in the file as notifications, not as findings, so look there too.
 
-**On pull requests.** The GitHub Action audits one contract with your own API key. Its summary shows the findings by severity
+**On pull requests.** The GitHub Action audits one contract with your own API key. After version 1.1.0 it also takes a folder, and then audits only what the pull request changed. Its summary shows the findings by severity
 and what was not checked:
 
 ```yaml
@@ -144,7 +145,7 @@ HTTPS uses the system proxy settings. Plain HTTP goes directly to `localhost`, `
 The endpoint must support JSON-schema responses. If you set `CASSANDRA_EFFORT`, the endpoint must also support `reasoning_effort`.
 Temporary limits and service outages can trigger up to four retries within the model call's `CASSANDRA_TIMEOUT`.
 The doctor checks the URL locally. To check your key and model, run a small audit.
-Cassandra sends contracts to that service. API providers bill per token, and a small contract uses about 90,000 input tokens.
+Cassandra sends contracts to that service. API providers bill per token, and a small contract took up to 90,000 input tokens in version 1.1.0. Most of that came from the Codex program, so an API should need less, but that was not measured.
 This mode has only been tested with a local test server. No real API service has been tried yet.
 
 **Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
@@ -163,7 +164,7 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
 ## Measured results
 
 Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
-Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt, and no bug-finding score has been measured since.
+Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt, and no bug-finding score has been measured since. A new run on 60 contracts has started.
 
 | Test | Result |
 |---|---|
@@ -171,7 +172,7 @@ Since 31 December agents must also quote the state variables and inheritance. Si
 | The same damage, when every state write and external call that Slither lists must be quoted too (after version 1.1.0) | **0 of 44**, but the rule was designed on these contracts. On 3 others: **1 of 25**, against 5 of 25 with one quote |
 | Undamaged functions wrongly doubted by that rule | 1 of 168 in 6 longer contracts, against 0 with one quote |
 | Slither baseline, 125 buggy + 12 clean contracts | finds 0.736 of labelled bugs (95% CI 0.65–0.81), flags 4 of 12 clean ones |
-| Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice |
+| Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice. Since 2 January it always gets them in the same order |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
 
 **Contracts it had never been run on (`holdout`), with five agents**
@@ -221,8 +222,10 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
   code changed in other ways too. On the 21 files that Gemini audited both times: 20 of 24 now, 18 of 24 before.
 - The two bugs reported after the fix: in one, the fix adds an owner check that is itself broken in an imported file; in the
   other, the fix does nothing while a fee is set to zero.
-- It stays noisy: the 28 fixed contracts got 125 other findings, about 2 each from Gemini and 9 each from Codex. Nobody has
-  checked these.
+- It stays noisy: the 28 fixed contracts got 125 other findings, about 2 each from Gemini and 9 each from Codex. No person has
+  checked these. On 2 January two AI models read them against the code. Codex read all 125: 63 real, 45 minor, 3 wrong, 14 cannot tell.
+  Gemini read 99. Both called the same 45 of those 99 real. Take that as an upper limit: on 20 findings that Claude had read before, both
+  models found all 6 real ones, but neither recognised any of the 3 wrong ones.
 - In the first run the fixed files gave hints in comments, so its "0 of 32" is weak evidence. The second run had them removed.
 - In the first run, fixed files got 78 other findings, about 3 each. Claude read a random 20 against the code: **6 real** (30%, 95% CI
   0.15–0.52), 9 minor, 3 wrong, 2 that cannot be decided from the code we had. No second person checked this.
@@ -284,12 +287,13 @@ What we concentrate on is the claim "no bug here":
 We also publish how often that check fails (see the damaged code rows above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
-- Each file is audited on its own, also in a folder audit. Its imports are background only: the report does not say their functions were checked, and a bug that needs two contracts together can be missed.
-- For state variables and inheritance one quoted line counts for the whole block. As everywhere, a quote shows that the agent had the line, not that its reasoning is right.
+- An audit of a single file can miss a bug that needs two contracts together. Only a folder audit looks for those, in one extra call that reads at most 150,000 characters.
+- A quote shows that the agent had the line, not that its reasoning is right.
+- It does not replace a human audit, and there is no hosted version: you run it yourself.
 - No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
-- The quote check can still be fooled when a damaged function has no state write, external call or return line to ask for, such as a modifier with a single `require`. If Slither cannot list those lines, one quote is enough and the report says so.
+- Since 2 January the quote check also asks for every state variable and, in functions without state writes, calls or returns, for every `require` and `if`. How often it can still be fooled is being measured. If Slither cannot list those lines, one quote is enough and the report says so.
 
 Found a security problem in Cassandra? See [SECURITY.md](SECURITY.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).
