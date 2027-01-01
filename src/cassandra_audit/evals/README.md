@@ -381,7 +381,7 @@ with the bug: **"checked" does not mean the bug would have been seen.** In the t
 
 ## Judge order
 
-`uv run python -m cassandra_audit.evals.judge_order` (24 model calls, 348k input tokens). The 8 saved cases with the most
+Measured with `evals/judge_order.py`, last in commit `94f9d2a` (24 model calls, 348k input tokens). The 8 saved cases with the most
 findings, 69 findings, judged three times. Status changes against the first run:
 
 | | Changed | 95% CI | Of those, a different pick among duplicates |
@@ -391,3 +391,7 @@ findings, 69 findings, judged three times. Status changes against the first run:
 
 Every change was between "bug" and "not a bug". The intervals overlap, so this shows no clear order effect, and a small one
 is possible. The judge prompt was tuned on `fresh`, which supplies part of these cases.
+
+**Since 2 January 2027** the judge always gets its findings sorted by line, so the order in which agents finish no longer
+changes its prompt (`test_judge_reads_findings_in_one_order_and_returns_them_as_given`), and the script was removed. The
+1 of 69 that changed with nothing changed is the model itself, and it stays.
