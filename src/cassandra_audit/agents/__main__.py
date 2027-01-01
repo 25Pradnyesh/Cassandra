@@ -5,6 +5,7 @@ import json
 import sys
 from pathlib import Path
 
+from cassandra_audit.agents.cross import review
 from cassandra_audit.agents.graph import WORKERS, audit
 from cassandra_audit.project import audit_files
 from cassandra_audit.sarif import to_sarif
@@ -76,7 +77,10 @@ def _print_report(report: Report) -> None:
     for f in kept:
         print(f"[{f.status.upper()}] {f.severity} {f.bug_class} in {f.contract}.{f.function} "
               f"lines {f.lines}: {f.title}")
-        print(f"    similar: {', '.join(f.references) or 'none'}")
+        if f.source == "cross":
+            print(f"    {f.explanation}")
+        else:
+            print(f"    similar: {', '.join(f.references) or 'none'}")
     for f in report.findings:
         if f.status in ("note", "rejected"):
             title = " ".join(f.title.splitlines())
@@ -102,6 +106,8 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
             print(f"  {name}")
         for reason, count in sorted(skipped.items()):
             print(f"Left out: {count} {reason}")
+        if len(files) >= 2:
+            print("Contracts together: one additional model call.")
         print("Nothing was audited yet. Add --yes to start.")
         return 0
 
@@ -119,9 +125,14 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
             _print_report(report)
 
     failed = [name for name, report in zip(names, reports) if report.error]
+    cross = review(files, args.path) if len(files) >= 2 else None
     if args.json:
-        print(json.dumps([report.model_dump(mode="json") for report in reports], indent=2, ensure_ascii=False))
+        output = reports + ([cross] if cross is not None else [])
+        print(json.dumps([report.model_dump(mode="json") for report in output], indent=2, ensure_ascii=False))
     else:
+        if cross is not None:
+            print("\nContracts together")
+            _print_report(cross)
         print(f"\nSummary ({len(reports)} files)")
         for name, report in zip(names, reports):
             gaps = report.error or any(not c.checked for c in report.coverage)
@@ -129,9 +140,17 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
             print(f"  {name}: {state}{len(_kept(report))} findings{', some parts not checked' if gaps else ''}")
 
     if args.sarif is not None:
-        sarif = to_sarif([(report, _sarif_uri(path, args.path)) for path, report in zip(files, reports)])
+        entries = []
+        for path, name, report in zip(files, names, reports):
+            if cross is not None:
+                findings = report.findings + [f for f in cross.findings if f.contract == name]
+                report = report.model_copy(update={"findings": findings})
+            entries.append((report, _sarif_uri(path, args.path)))
+        if cross is not None:
+            entries.append((cross.model_copy(update={"findings": []}), _sarif_uri(args.path, args.path)))
+        sarif = to_sarif(entries)
         args.sarif.write_text(json.dumps(sarif, indent=2, ensure_ascii=False), encoding="utf-8")
-    return 1 if failed else 0
+    return 1 if failed or (cross is not None and cross.error) else 0
 
 
 if __name__ == "__main__" and main():

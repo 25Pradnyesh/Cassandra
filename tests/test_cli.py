@@ -9,6 +9,8 @@ import pytest
 
 from cassandra_audit import cli, doctor, project, setup
 from cassandra_audit.agents import __main__ as agents
+from cassandra_audit.agents import cross
+from cassandra_audit.llm import Usage
 from cassandra_audit.mcp_server import tools
 from cassandra_audit.rag import corpus, retrieval
 from cassandra_audit.schema import Coverage, Report
@@ -59,6 +61,7 @@ def test_audit_options_and_status(monkeypatch, tmp_path, capsys, error, status):
 def test_audit_folder_previews_without_a_model(tmp_path, monkeypatch, capsys):
     monkeypatch.setattr(project, "MAX_BYTES", 100)
     monkeypatch.setattr(agents, "audit", lambda *args: pytest.fail("preview called audit"))
+    monkeypatch.setattr(cross, "complete", lambda *args: pytest.fail("preview called cross review"))
     folder = tmp_path / "lib"
     for name, source in {
         "src/Z.sol": "contract Z { function f() public {} }",
@@ -86,7 +89,8 @@ def test_audit_folder_previews_without_a_model(tmp_path, monkeypatch, capsys):
         "3 contract files to audit, about 270,000 input tokens:", "  A.sol", "  src/Z.sol", "  src/lib/Own.sol",
         "Left out: 1 build folders", "Left out: 1 dependency folders", "Left out: 1 files that are too large",
         "Left out: 1 files without function bodies", "Left out: 1 hidden folders", "Left out: 2 test and script files",
-        "Left out: 3 test, script and mock folders", "Nothing was audited yet. Add --yes to start."]
+        "Left out: 3 test, script and mock folders", "Contracts together: one additional model call.",
+        "Nothing was audited yet. Add --yes to start."]
     assert not sarif.exists()
 
 
@@ -112,6 +116,7 @@ def test_audit_folder_keeps_reports_after_a_failure(tmp_path, monkeypatch, capsy
         return Report(target=path.name, coverage=[Coverage(surface="calls", checked=path.name == "C.sol")])
 
     monkeypatch.setattr(agents, "audit", audit)
+    monkeypatch.setattr(cross, "complete", lambda prompt, output: (output(findings=[], pairs=[]), Usage()))
     args = ["audit", "test", "--yes", "--break", "access_control=2"]
     if as_json:
         args += ["--json", "--sarif", "report.sarif"]
@@ -121,17 +126,18 @@ def test_audit_folder_keeps_reports_after_a_failure(tmp_path, monkeypatch, capsy
     assert err.splitlines() == ["1 of 3: A.sol", "2 of 3: B.sol", "B.sol: RuntimeError: worker failed", "3 of 3: C.sol"]
     if as_json:
         reports = json.loads(out)
-        assert [report["target"].replace("\\", "/") for report in reports] == ["A.sol", "test/B.sol", "C.sol"]
+        assert [report["target"].replace("\\", "/") for report in reports] == ["A.sol", "test/B.sol", "C.sol", "test"]
         assert reports[1]["error"] == "RuntimeError: worker failed"
         runs = json.loads((tmp_path / "report.sarif").read_text(encoding="utf-8"))["runs"]
         assert len(runs) == 1
         invocation = runs[0]["invocations"][0]
         assert not invocation["executionSuccessful"]
         assert [n["message"]["text"].split(":")[0] for n in invocation["toolExecutionNotifications"]] == [
-            "test/A.sol", "test/B.sol",
+            "test/A.sol", "test/B.sol", "test",
         ]
     else:
         assert "A.sol: 0 findings, 0 notes" in out and "C.sol: 0 findings, 0 notes" in out
+        assert "Contracts together" in out
         assert out.splitlines()[-3:] == ["  A.sol: 0 findings, some parts not checked",
                                          "  B.sol: FAILED, 0 findings, some parts not checked", "  C.sol: 0 findings"]
 
