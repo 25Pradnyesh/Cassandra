@@ -1,0 +1,1320 @@
+{
+ "check gpt-6.2-sol": {
+  "2023-07-pooltogether/Vault/fixed#9": {
+   "title": "Burning shares while undercollateralized permanently caps exchange rate and locks recovered/yield assets",
+   "reason": "real",
+   "verdict": "real"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#3": {
+   "title": "Reentrancy via ERC20.transfer/_mint hooks in transfer before state updates",
+   "reason": "Line 589 runs before the share updates at lines 601, 625, and 643, but whether a hook can reenter as the sender depends on the concrete subclass, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#5": {
+   "title": "Division by zero and share price inflation in updateTotalRebasingShares",
+   "reason": "During an active distribution, an extreme reduction in shares can round the ratio at lines 214\u2013215 to zero and make line 218 revert, while a small nonzero ratio can overstate rewards and cause a later subtraction at line 235 to underflow.",
+   "verdict": "minor"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#7": {
+   "title": "Arithmetic underflow on 0-value or dust transferFrom to a rebasing address",
+   "reason": "A zero-value transfer can round the recipient\u2019s balance back to fewer shares and revert at line 721 without changing the recipient\u2019s state, but adding even one wei at line 712 offsets that rounding loss.",
+   "verdict": "minor"
+  },
+  "2024-01-curves/Curves/fixed#1": {
+   "title": "Push-Payment Revert Griefing by Subject or Referral Recipient",
+   "reason": "A curve subject can set a reverting referral recipient at line 160 after users buy in, and lines 237\u2013244 make both buys and sells revert while either fee recipient rejects payment, even when the fee is zero.",
+   "verdict": "real"
+  },
+  "2024-01-curves/Curves/fixed#12": {
+   "title": "Excess msg.value is not refunded and remains permanently locked in the contract",
+   "reason": "Line 271 accepts payment above the execution-time price plus fees, so a buyer whose quote falls before execution can lose the difference because the buy neither refunds nor credits it and the shown code provides no way to reclaim it.",
+   "verdict": "real"
+  },
+  "2024-01-curves/FeeSplitter/fixed#1": {
+   "title": "Unbounded duplicate pushes to userTokens in onBalanceChange",
+   "reason": "Line 100 appends the token on every callback with a positive balance, so duplicates can make the view loop at lines 53\u201361 run out of gas, but the missing Curves and Security code leaves it unclear whether ordinary user actions can repeatedly trigger the manager-only callback at line 97.",
+   "verdict": "cannot tell"
+  },
+  "2024-07-basin/WellUpgradeable/fixed#0": {
+   "title": "Unprotected reinitializer(2) in WellUpgradeable.init allows arbitrary ownership takeover",
+   "reason": "Line 55 leaves the Well at initializer version 1, so any caller can use the unguarded reinitializer at line 34 to become owner at line 39 if token validation passes, though upgrades remain subject to lines 68\u201385.",
+   "verdict": "real"
+  },
+  "2024-07-benddao/IsolateLogic/fixed#1": {
+   "title": "CEI violation in executeIsolateLiquidate allows draining remainBidAmounts via reentrancy",
+   "reason": "Line 446 pays the surplus before line 454 deletes the loan, but whether a callback can reenter and both liquidations can complete depends on the debt token, external entry point, and vault accounting, none of which are shown.",
+   "verdict": "cannot tell"
+  },
+  "2024-07-benddao/YieldAccount/fixed#0": {
+   "title": "Unprotected initialize() can be front-run to hijack YieldAccount ownership",
+   "reason": "Lines 37\u201339 let the first caller assign the roles that control fund movements, but the deployment code is not shown, so it is unclear whether any funded or future-funded account is exposed before initialization.",
+   "verdict": "cannot tell"
+  },
+  "2024-08-phi/Cred/fixed#8": {
+   "title": "Front-running / Griefing via lastTradeTimestamp Reset in batchBuyShareCred",
+   "reason": "Any caller can pay for a batch purchase on a holder\u2019s behalf without consent, resetting that holder\u2019s 10-minute sell lock at line 763 for both single and batch sells (lines 627 and 765), though the supply cap at lines 868\u2013870 prevents indefinite resets through purchases alone if no shares are sold.",
+   "verdict": "real"
+  },
+  "2024-08-phi/PhiFactory/fixed#1": {
+   "title": "Art creator can front-run active claims via updateArtSettings to extract excess ETH or alter token properties",
+   "reason": "Lines 248 and 269\u2013276 let the artist change the fee and token settings without factory-owner approval, while lines 740 and 769\u2013771 let a direct claimant pay the increased fee up to the ETH they sent and receive a smaller refund; claim and batchClaim do not pass the caller\u2019s excess ETH to that refund logic because lines 303\u2013304 and 320\u2013321 forward only the recalculated fee.",
+   "verdict": "real"
+  },
+  "2025-01-liquid-ron/LiquidRon/fixed#1": {
+   "title": "Front-running operator fee reduction via deposit and redeem sandwich",
+   "reason": "An ordinary depositor can capture part of the fee savings on already-accrued rewards at existing holders\u2019 expense because lines 113 and 283\u2013295 immediately reprice unharvested rewards and lines 317\u2013330 allow entry and exit at the prevailing share price when the vault is unpaused and has enough liquidity.",
+   "verdict": "real"
+  },
+  "2025-04-forte/Float128/fixed#1": {
+   "title": "Exponent underflow wraparound in Float128.sub",
+   "reason": "For the supplied extreme exponents, line 281 wraps the biased exponent to 16378, line 289 drops the smaller operand, and normalization returns 10^8261 instead of 9 \u00d7 10^-8124.",
+   "verdict": "minor"
+  },
+  "2025-04-forte/Float128/fixed#8": {
+   "title": "Silent 14-bit exponent wraparound in Float128.toPackedFloat",
+   "reason": "For a mantissa of 1 and the extreme exponent \u22128192, normalization lowers the exponent to \u22128229 and line 1131 truncates the biased exponent to 14 bits, encoding 10^8192 instead of 10^-8192.",
+   "verdict": "minor"
+  },
+  "2025-05-blackhole/GaugeFactoryCL/fixed#0": {
+   "title": "Unprotected initialize() can be front-run to hijack contract ownership and permissionsRegistry",
+   "reason": "Lines 40\u201342 let the first caller become owner and set the registry, but the deployment is not shown, so it is unclear whether the factory is exposed before initialization or initialized atomically at deployment.",
+   "verdict": "cannot tell"
+  },
+  "2026-01-tempo-feeamm/FeeAMM/fixed#0": {
+   "title": "Reentrancy in FeeAMM.executeFeeSwap allows reserve underflow and validatorToken drain",
+   "reason": "Anyone can mint a pool with a callback-capable user token, so reentrancy at line 113 can pass the same reserve check at line 109 twice before the unchecked subtraction at line 116 wraps, allowing line 118 to pay out validator tokens held for other pools.",
+   "verdict": "real"
+  },
+  "2026-01-tempo-mpp-streams/TempoStreamChannel/fixed#0": {
+   "title": "Missing domain separation in closeHash allows cross-chain/cross-deployment replay of payerSignature",
+   "reason": "Lines 365\u2013368 do not bind the payer\u2019s approval to a chain or contract, so line 326 can finalize a channel without the grace period, but only in the unusual case where another chain or deployment has a matching channel ID and a valid destination voucher for the same amount.",
+   "verdict": "minor"
+  }
+ },
+ "gpt-6.2-sol": {
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#1": {
+   "title": "Broken onlyManager check allows anyone to wipe victim fees and bloat userTokens via onBalanceChange",
+   "reason": "Security.onlyManager never rejects unauthorized callers, so an outsider can erase a holder\u2019s uncredited fees at line 99 and add duplicate entries at line 100 until the aggregate lookup exceeds its gas budget.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#4": {
+   "title": "Withdrawing all tokens to ERC20 causes totalSupply to return 0 and addFees to revert",
+   "reason": "With holder fees enabled, wrapping the entire supply makes line 92 reject sells that leave no unwrapped tokens, including external sells, but Curves._buyCurvesToken credits any positive purchase before calling addFees, so buys still work.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#5": {
+   "title": "Uncredited fees permanently lost on balance change",
+   "reason": "With holder fees enabled, a successful buy or sell resets the trader\u2019s fee offset at line 99 without first crediting accrued fees, so the trader loses those fees.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#6": {
+   "title": "Double-claiming and draining of fees via token transfers",
+   "reason": "Curves._transfer changes balances without settling either account\u2019s fee offset, so lines 66\u201369 can credit the same historical fees more than once and deplete the shared fee pool.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#7": {
+   "title": "Precision cancellation in addFees and totalSupply traps fee dust",
+   "reason": "The precision factors at lines 46 and 94 cancel, leaving an undistributed remainder of less than the circulating supply in wei per call, which is negligible at ordinary supply sizes.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/ERC20Airdrop2/fixed#1": {
+   "title": "Slither: unchecked-transfer",
+   "reason": "Line 94 ignores the transfer result, so if the configured token returns false without transferring, line 93 reduces the beneficiary\u2019s remaining entitlement and line 96 logs a withdrawal, but the token implementation is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/WellUpgradeable/fixed#0": {
+   "title": "Unprotected reinitializer(2) in WellUpgradeable.init allows anyone to seize ownership",
+   "reason": "On a proxy with a valid token configuration, line 55 leaves initialization at version 1 without setting an owner, so any caller can claim ownership through lines 34\u201339, although upgrades still require the checks on lines 66\u201385.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-04-virtuals/ServiceNft/fixed#1": {
+   "title": "Reusing a datasetId across multiple models overwrites prior _impacts[datasetId] and _maturities[datasetId]",
+   "reason": "Lines 102\u2013105 replace the dataset\u2019s impact and maturity without restoring the share deducted from the first model, but the contribution and DAO implementations are not shown, so it is unclear whether both models can be approved with the same dataset ID.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2025-04-virtuals/ServiceNft/fixed#2": {
+   "title": "Unconditional update of _coreServices to a lower-maturity model enables maturity double-counting",
+   "reason": "Line 81 replaces the baseline even when lines 95\u201397 award zero impact, so a later model can be credited again for maturity already counted, but the DAO implementation is not shown and line 61 restricts minting to that DAO.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#0": {
+   "title": "Cross-instance and cross-chain signature replay in withdraw(address,bytes)",
+   "reason": "Line 175 binds the signature to the destination but not the pool or chain, and lines 178\u2013179 track use only locally, so an outsider can trigger a withdrawal to the signed destination and incur any approved purchase cost on another deployment where the signer has unlocked tokens.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#1": {
+   "title": "Unchecked IERC20.transferFrom return value in TimelockTokenPool._withdraw",
+   "reason": "Line 227 ignores a false return, which would leave the withdrawal recorded and allow line 228 to collect payment without delivering Taiko tokens, but the configured Taiko token implementation is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#4": {
+   "title": "Slither: divide-before-multiply",
+   "reason": "Lines 205\u2013206 round down the cumulative unlocked amount before pricing it, so later withdrawals account for fractions that add up to a whole token and the final shortfall is limited to the price of less than one token per grant.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#0": {
+   "title": "Reentrancy in FeeAMM.executeFeeSwap allows uint128 reserve underflow and cross-pool token drain",
+   "reason": "Line 113 calls an unrestricted token after the reserve check at line 109 but before the unchecked subtraction at line 116, so an attacker-controlled callback can invalidate the check and cause line 118 to pay out tokens backing other pools.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#1": {
+   "title": "Unchecked uint128 reserveUserToken addition overflow in FeeAMM.executeFeeSwap",
+   "reason": "Line 105 bounds only the input, so the addition at line 115 can wrap, understate LP reserves, and distort mint pricing, but reaching the limit requires an extreme nominal token balance.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#2": {
+   "title": "Unchecked uint128 reserveValidatorToken addition overflow in FeeAMM.mint",
+   "reason": "Line 203 bounds only the deposit, so line 211 can wrap the validator reserve and reduce LP claims or distort later mint pricing, but only at an extreme nominal token balance.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#3": {
+   "title": "Unchecked uint256 multiplication overflow in FeeAMM.mint",
+   "reason": "The multiplication at line 196 can wrap before division and undercount minted shares or cause a revert at line 199, but this requires an extreme product, not merely a supply above 2^128.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#4": {
+   "title": "Unchecked uint256 multiplication overflow in FeeAMM._calculateBurnAmounts",
+   "reason": "At extreme liquidity and reserve values, the products at lines 282 and 284 can wrap and underpay the LP even though line 252 deducts the full share amount.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#6": {
+   "title": "Unchecked ERC20 transferFrom and transfer return values in executeFeeSwap",
+   "reason": "Lines 113 and 118 ignore an ERC-20 false return, so a failed input transfer can still trigger a payout and a failed output transfer can leave the caller charged without receiving tokens.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#7": {
+   "title": "Unchecked ERC20 transferFrom and transfer return values in rebalanceSwap",
+   "reason": "Lines 157\u2013162 ignore an ERC-20 false return, so an ordinary caller can receive user tokens after a failed validator-token payment or pay for an output that never arrives.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#8": {
+   "title": "Unchecked ERC20 transferFrom return value in mint",
+   "reason": "Lines 205\u2013209 ignore an ERC-20 false return, so lines 211\u2013214 can credit an unpaid deposit and issue shares redeemable against real pool assets.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#9": {
+   "title": "Unchecked ERC20 transfer return values in burn",
+   "reason": "Lines 257\u2013258 ignore an ERC-20 false return, so a failed nonzero payout can leave the LP without the owed tokens after lines 252\u2013255 have already reduced shares and reserves.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#10": {
+   "title": "Denial of service in burn via unconditional zero-amount ERC20 transfers",
+   "reason": "Lines 257\u2013258 always attempt both transfers, so a zero output can block withdrawal of the other asset, but only if the token on the zero-output side reverts on zero-value transfers.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#11": {
+   "title": "Zero-output executeFeeSwap on uninitialized or identical-token pool locks dust and bricks mint",
+   "reason": "A one-unit swap on an empty pool can pass line 109 with zero output and set a nonzero user reserve at line 115, blocking mint at line 196; rebalancing can remove the dust but leaves a positive validator reserve and zero LP supply, so it does not restore initialization.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#12": {
+   "title": "Fee-on-transfer tokens desynchronize Pool reserves from actual token balances",
+   "reason": "Line 211 credits the nominal deposit rather than the amount received, so a fee-on-transfer token can leave withdrawals underfunded, but this requires a pool using a token with that transfer behavior.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#0": {
+   "title": "Arithmetic underflow in _calcRate on imbalanced reserves due to +/- 1 wei rounding",
+   "reason": "Line 351 reverts if the recomputed reserve exceeds the original, but the one-unit stopping tests bound successive iterates rather than the error, and the supplied code does not establish that a swap can reach such a state with the deployed amplification parameter or that a Well or Pump update would fail.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#1": {
+   "title": "Silent return of 0 on non-convergence in calcReserveAtRatioSwap",
+   "reason": "If integer truncation at lines 393 or 398 stalls the swap search outside the tolerance without an earlier revert, line 240 returns the unassigned named result as zero, but this edge case depends on the lookup-table values and no downstream harm is shown.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#2": {
+   "title": "Silent return of 0 on non-convergence in calcReserveAtRatioLiquidity",
+   "reason": "If integer truncation stalls the liquidity search outside the tolerance and the rate calculation at line 292 keeps succeeding, line 305 returns the unassigned named result as zero, but this edge case depends on the lookup-table values and no downstream harm is shown.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#0": {
+   "title": "Inverted boolean logic in onlyOperator locks out all authorized operators",
+   "reason": "Line 92 rejects every non-owner regardless of approval, but the owner can still perform the restricted operations and can clear their own operator flag through lines 105\u2013106.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#2": {
+   "title": "Immediate operatorFee update in setOperatorFee can be front-run/sandwiched around deposits and redemptions",
+   "reason": "Lines 113, 284 and 295 immediately reprice unharvested rewards, so an ordinary depositor can profit at existing holders\u2019 expense around a routine owner fee reduction if the vault has enough liquid WRON for redemption.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#3": {
+   "title": "Swapped arguments in pruneValidatorList() drop unclaimed rewards from totalAssets()",
+   "reason": "Line 225 reverses the reward lookup arguments, but whether public pruning omits claimable rewards depends on whether the unshown staking implementation retains rewards after full unstaking and returns zero for the reversed lookup.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#4": {
+   "title": "Virtual +1 offset in _convertToAssets() underpays epoch redemptions and strands WRON in escrow",
+   "reason": "Lines 371 and 425 apply the virtual offsets to an already funded epoch, which can underpay claimants and leave unrecoverable escrow dust, though the added shortfall is typically only a few smallest units.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#8": {
+   "title": "Slither: unchecked-transfer",
+   "reason": "Line 373 ignores the transfer result, but whether a failed escrow transfer returns false rather than reverting and the subsequent unwrap can still succeed depends on the unshown WRON implementation and the vault\u2019s balance.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-stablecoin-dex/StablecoinDEX/fixed#0": {
+   "title": "Integer division truncation in fillOrder allows takers to underpay on small partial fills",
+   "reason": "Lines 341\u2013346 allow nonzero dust fills and round the quote payment down, but each fill costs the maker less than one smallest unit of the quote token.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-stablecoin-dex/StablecoinDEX/fixed#2": {
+   "title": "Fee-on-transfer tokens desynchronize balances and totalDeposits from actual token reserves",
+   "reason": "Lines 172\u2013178 accept fee-on-transfer tokens without an allowlist and credit the requested amount rather than the amount received, so withdrawals at lines 201 and 415 can leave later depositors of the same token unable to withdraw their full balances.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#0": {
+   "title": "Reentrancy in executeIsolateRedeem allows draining escrowed bid funds via executeIsolateAuction",
+   "reason": "For the stated refund callback, the refund at line 263 and larger deposit at line 270 leave the vault balance too high for the exact balance-decrease check in the helper called at line 344, reverting the redemption.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#1": {
+   "title": "Reentrancy in executeIsolateLiquidate allows double-claiming remaining bid amount before loan deletion",
+   "reason": "The auction validation at line 214 rejects a bid from the NFT owner, and the vault balance check on the payout at line 446 would independently revert if a nested payout reduced the balance a second time.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#2": {
+   "title": "Last bidder can permanently block post-auction liquidation",
+   "reason": "In the shown auction logic, lines 244 and 322 close bidding and redemption at expiry, while line 426 gives the winning bidder sole control over settlement, leaving the borrower's NFT and the escrow locked if the bidder never settles.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#3": {
+   "title": "Double-counted extraBorrowAmount in updateInterestRates during isolate liquidation",
+   "reason": "Line 463 adds the shortfall to a total that already includes it, but the liquidation code as supplied cannot compile because line 466 passes three arguments to a helper that accepts two.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#1": {
+   "title": "Zero-value delegated transfers can erase another holder\u2019s rebasing shares",
+   "reason": "Line 687 accepts a zero transfer with zero allowance, and lines 692\u2013701 can round away one sender share, but canceling pending rewards at line 741 requires that share to be the last one in the pool.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#2": {
+   "title": "Rounding the remaining share ratio down can block exits and transfers",
+   "reason": "Lines 214\u2013218 can round a very small remaining share ratio down enough to overstate rewards and trigger the subtraction revert at line 235, or round the ratio to zero and revert the withdrawal itself.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#3": {
+   "title": "Rebase enrollment can succeed with zero shares",
+   "reason": "Lines 293\u2013298 enroll accounts even when their balance buys zero shares, so a high share price in a thin pool can exclude small entrants from rewards while lines 317\u2013323 preserve their principal.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#4": {
+   "title": "Reward realization can temporarily block another holder\u2019s exit and transfers",
+   "reason": "When reward realization leaves shares unchanged, line 173 preserves the price schedule while lines 231\u2013238 restart reward accrual from a rounded-down balance, allowing a temporary rounding shortfall to block another holder's exit or transfer at line 235.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#6": {
+   "title": "New entrants can capture rewards from earlier distributions",
+   "reason": "Lines 291\u2013298 issue shares at the current price and lines 212\u2013223 spread the remaining price increase across the enlarged pool, so a late entrant can receive most of an earlier distribution's unvested rewards at existing holders' expense.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#8": {
+   "title": "Small distributions can repeatedly delay existing rewards",
+   "reason": "Lines 340 and 365\u2013384 let any funded account use a small positive distribution to restart the 30-day vesting period for all outstanding rewards, leaving holders who exit on the original schedule with less.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#10": {
+   "title": "The last exit erases undelivered rewards",
+   "reason": "Lines 323\u2013326 mint only accrued rewards on exit, and the last exit clears the remaining reward target at lines 190\u2013201, permanently discarding tokens already burned for the distribution.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#11": {
+   "title": "Distribution can count a reward that no balance can claim",
+   "reason": "Lines 366\u2013369 round down the share-price increment while lines 383\u2013384 credit the full reward, so supply can include one smallest token unit that no holder can claim and the last exit clears.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#1": {
+   "title": "A still-valid creation authorization can restore a superseded credential root",
+   "reason": "Lines 227\u2013232 let the original submitter reuse a still-valid authorization with a fresh art ID, and line 648 overwrites the shared root that line 389 uses to determine eligibility for every Merkle artwork under that credential.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#2": {
+   "title": "Public claim forwarding bypasses the contract-caller restriction",
+   "reason": "The public wrapper makes external self-calls on lines 304 and 321, so the caller check on lines 737\u2013738 sees the exempt factory rather than the contract that initiated the claim.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#3": {
+   "title": "A third party can submit another minter\u2019s proof with a different referrer",
+   "reason": "Line 395 authenticates the minter and leaf data but not the referrer, so a third party with the proof can pay for a claim that records their chosen referrer on line 406 and consumes supply on line 751.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#6": {
+   "title": "The protocol fee recipient can block all claims and factory withdrawals",
+   "reason": "The transfers on lines 773 and 818 revert if the configured recipient rejects the call, even at zero value, but this requires a fee destination that can reject ETH calls and the owner can replace it on lines 435\u2013440.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#8": {
+   "title": "A copied Merkle claim can consume additional mint supply",
+   "reason": "The proof on lines 394\u2013395 does not bind quantity, so a third party can pay for a larger mint to the same recipient within the remaining supply and leave too little for the pending claim to pass line 744.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#9": {
+   "title": "A copied signature can authorize a larger mint ahead of the original claim",
+   "reason": "The signed fields on line 363 omit quantity, so a third party can pay for a larger mint to the signed recipient within the remaining supply and leave too little for the pending claim to pass line 744.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#11": {
+   "title": "Claim wrappers can retain overpayments and subsidize later claims",
+   "reason": "The wrapper forwards the quote without checking what the payer sent, and the batch only checks the sum of caller-chosen allocations, so overpayments can fund later underpayments or be swept to the protocol fee destination.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#12": {
+   "title": "Protocol fee configured in basis points is charged as wei",
+   "reason": "The owner-only setter documents basis points on lines 444\u2013446, but lines 535 and 773 use the stored value as a flat wei charge per token, so a setting of 100 charges 100 wei rather than 1 percent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#0": {
+   "title": "Rounded-up deposits can create excess redeemable supply",
+   "reason": "Lines 213\u2013217 can credit a balance that line 206 values above the deposit amount, but the missing deposit and withdrawal callers determine whether users can redeem that excess.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#1": {
+   "title": "Rounded-up partial repayments can erase unpaid debt",
+   "reason": "Lines 405\u2013409 can clear the remaining scaled debt for less than the balance reported at line 336, but the missing repayment caller determines whether it accepts and collects that smaller amount.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#3": {
+   "title": "Rounded cross debt can be smaller than the principal paid out",
+   "reason": "Lines 377\u2013381 and 336 confirm that recorded debt can round below the amount passed in, but lines 449\u2013451 transfer whatever amount the caller supplies, so the missing borrow and repayment callers determine whether a liquidity shortfall occurs.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#0": {
+   "title": "Buy refund callback can bypass the share lock",
+   "reason": "Lines 638\u2013646 credit the shares and send the refund before recording the new lock timestamp, so the unguarded single-sale path can sell newly credited shares when the previous timestamp passes the check at line 627.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#1": {
+   "title": "Callbacks can change the supply recorded for an earlier trade",
+   "reason": "The callbacks at lines 644 and 649 can change supply through a nested trade before line 660 emits the outer trade with its original amount and price, misordering the logs and obscuring the intermediate supply without directly corrupting on-chain balances.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#2": {
+   "title": "Anyone can remove another holder's position index and block a full exit",
+   "reason": "The public removal function at line 699 lets anyone delete a holder\u2019s index entry without changing their balance or existence flag, hiding the position and causing either sell path to revert at line 679 on a full exit while the entry remains missing.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#3": {
+   "title": "Anyone can insert duplicate entries into another holder's position index",
+   "reason": "The public helper at lines 689\u2013695 appends IDs without authorization or deduplication, so an outsider can make lines 513\u2013517 report the same holding repeatedly and increase the cost of querying the full list.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#4": {
+   "title": "Third-party purchases can renew a holder's sell lock",
+   "reason": "Either gift purchase path can reset the recipient\u2019s timestamp at line 646 or 763 without consent, and the checks at lines 627 and 765 then block sales of the entire position for another ten minutes.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#5": {
+   "title": "Creation approval leaves the recorded creator unbound",
+   "reason": "Lines 245\u2013258 authenticate the submitter and metadata but not the creator, so an approved submitter can choose any nonzero address to be recorded as creator, receive royalties, and qualify to submit later updates with a valid signature.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#6": {
+   "title": "One creation approval can create multiple creds",
+   "reason": "Lines 245\u2013258 verify the approval, expiration, and submitter without consuming the approval, so the approved submitter can reuse it before expiration and receive a fresh cred ID each time creation succeeds at line 576.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#8": {
+   "title": "Curator pagination writes absolute indexes into page-sized arrays",
+   "reason": "Lines 515\u2013516 write absolute indexes into page-sized arrays before lines 522\u2013523 truncate them by match count, so pages can revert or omit holdings and outsiders can amplify the problem by padding a holder\u2019s list through line 689.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Ln/fixed#0": {
+   "title": "An undersized mantissa produces a materially incorrect logarithm",
+   "reason": "The public function\u2019s checks at lines 67 and 72 do not reject an undersized mantissa, so lines 129\u2013153 apply 38-digit normalization and the caller receives about \u22126.17 instead of \u221287.50.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Ln/fixed#1": {
+   "title": "Reciprocal preprocessing rounds valid inputs above one to one",
+   "reason": "Line 105 truncates the extra mantissa unit and line 106 adjusts the exponent, leaving exactly one for the reciprocal calculation and returning zero for a logarithm of about 10\u207b\u2077\u00b9.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#0": {
+   "title": "Exponent alignment can turn a nonzero sum into zero",
+   "reason": "Near the minimum exponent, alignment can wrap and mis-scale the smaller addend or leave a zero intermediate word that makes line 176 skip packing a representable positive sum.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#1": {
+   "title": "Cancellation can return a 72-digit mantissa without its format flag",
+   "reason": "Opposite-sign cancellation can leave an already normalized 72-digit mantissa for which lines 185\u2013208 skip both flagging and conversion, so line 244 returns a result that later comparisons treat as short-format.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#2": {
+   "title": "Exponent alignment can turn a nonzero difference into zero",
+   "reason": "Near the minimum exponent, alignment can wrap and mis-scale an operand or leave a zero intermediate word that makes line 378 skip packing a representable positive difference.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#3": {
+   "title": "Cancellation can return a 72-digit mantissa without its format flag",
+   "reason": "Same-sign subtraction can leave an already normalized 72-digit mantissa for which lines 387\u2013410 skip both flagging and conversion, so line 446 returns a result that later comparisons treat as short-format.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#4": {
+   "title": "Product exponents can wrap into a different magnitude",
+   "reason": "At extreme magnitudes, format conversion can wrap the intermediate exponent and line 553 silently discards any bits outside the 14-bit exponent field, allowing an out-of-range product to return at the wrong magnitude.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#5": {
+   "title": "Quotient exponents can wrap into a different magnitude",
+   "reason": "Both wrappers reach line 683, which silently truncates the exponent when an extreme ratio produces a normalized quotient outside the 14-bit range.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#6": {
+   "title": "Rescaling can reverse less-than ordering near the minimum exponent",
+   "reason": "For a short-format operand near the minimum exponent, rescaling can wrap the exponent and cause the unsigned comparisons at lines 876 and 884 to reverse same-sign ordering.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#7": {
+   "title": "Rescaling can reverse less-than-or-equal ordering near the minimum exponent",
+   "reason": "For a short-format operand near the minimum exponent, rescaling can wrap the exponent and make lines 933 and 941 return the wrong inclusive comparison against a same-sign bound.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#8": {
+   "title": "Less-than-or-equal rejects equal values with different encodings",
+   "reason": "Equal amounts in the two supported formats bypass the packed-word shortcut at line 899, then the strict mantissa checks at lines 931 and 939 reject equality after alignment.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#9": {
+   "title": "Rescaling can reverse greater-than ordering near the minimum exponent",
+   "reason": "For a short-format operand near the minimum exponent, rescaling can wrap the exponent and cause the unsigned comparisons at lines 990 and 998 to reverse same-sign ordering.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#10": {
+   "title": "Rescaling can reverse greater-than-or-equal ordering near the minimum exponent",
+   "reason": "For a short-format operand near the minimum exponent, rescaling can wrap the exponent and make lines 1047 and 1055 return the wrong inclusive comparison against a same-sign bound.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#11": {
+   "title": "Greater-than-or-equal rejects equal values with different encodings",
+   "reason": "Equal amounts in the two supported formats bypass the packed-word shortcut at line 1013, then the strict mantissa checks at lines 1045 and 1053 reject equality after alignment.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#12": {
+   "title": "Packed-word equality treats equal values as different",
+   "reason": "Both supported formats can encode the same ordinary amount, but line 1070 compares the raw words rather than the numeric values and therefore reports them as unequal.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#13": {
+   "title": "Packing silently truncates out-of-range normalized exponents",
+   "reason": "Near the exponent limits, normalization at line 1106 can move an in-range input exponent out of range, and line 1131 silently truncates it to 14 bits, changing the encoded magnitude.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#0": {
+   "title": "A withdrawal callback can expose pending payout assets to liquidation",
+   "reason": "Line 1030 burns shares before payout, but the configured yield vault is not shown, so it is unclear whether a user can reach the liquidation pair while the payout still counts as backing.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#1": {
+   "title": "A deposit callback can expose incoming principal to liquidation",
+   "reason": "Line 965 deposits the assets before line 966 mints the shares, but the configured yield vault is not shown, so an attacker-reachable callback after the deposit is credited is unverified.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#2": {
+   "title": "A caller can change another account\u2019s prize delegation",
+   "reason": "Line 994 lets any caller trigger sponsorship for the chosen receiver, and the supplied TWAB controller moves that receiver\u2019s existing balance out of prize delegation without consent.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#4": {
+   "title": "Liquidation can accrue more fees than the remaining yield backs",
+   "reason": "Lines 841 and 851 effectively round the net quote up, so line 580 can accrue fees beyond available yield at that limit, although the shortfall is ordinarily dust unless the fee is near 100%.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#8": {
+   "title": "Liquidation shares can be unredeemable while their backing sits idle",
+   "reason": "In the unusual case of an empty vault funded by a direct transfer, a partial liquidation can leave all backing idle while line 1032 still requires the inner vault to fund the entire redemption.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#9": {
+   "title": "One winner's hook can revert claims for other winners",
+   "reason": "A winner\u2019s hook can revert the entire batch because lines 1059 and 1074 do not catch failures, but the claimer can retry the other claims separately.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#15": {
+   "title": "Deposits issue shares against assets already backing the vault",
+   "reason": "Line 807 already counts idle assets as backing, but lines 948\u2013963 credit them toward a public depositor\u2019s payment and line 966 mints the full share amount, consuming yield and potentially leaving accrued fees unbacked.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#16": {
+   "title": "Liquidation can create a redemption haircut despite full asset backing",
+   "reason": "Line 586 can leave idle collateral untouched when liquidation mints new shares, and line 1182 excludes that collateral when setting the rate used for holders\u2019 redemptions.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#17": {
+   "title": "Minting accrued fees can transfer a collateral loss to issued shares",
+   "reason": "Line 398 checks backing only for shares already issued, so anyone can trigger the mint at line 405 and dilute holders when the accrued fees are no longer backed.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#19": {
+   "title": "Rounding each liquidation independently can erase the accrued fee",
+   "reason": "Line 580 rounds each fill independently and carries no remainder forward, so splitting swaps into sufficiently small fills can erase fees at base-unit granularity.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#21": {
+   "title": "A temporary withdrawal limit is treated as a loss of principal",
+   "reason": "Line 1182 treats the inner vault\u2019s current withdrawal limit as the position\u2019s value, so a temporary cap can cause a holder to redeem at a haircut even when the full payout fits under that cap.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#22": {
+   "title": "A recorded impairment caps redemptions after collateral recovers",
+   "reason": "Line 1146 can record an impaired rate before the payout, and lines 1184\u20131185 keep that rate as a ceiling even after the inner position recovers enough to back every remaining share.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#23": {
+   "title": "A complete loss is priced as full collateralization",
+   "reason": "When withdrawable backing is zero but old shares remain, line 1192 returns a par rate that admits new deposits, allowing the old shares to claim part of the new depositor\u2019s funds.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#24": {
+   "title": "A successful inner deposit can mint outer shares without adding backing",
+   "reason": "The supplied ERC-4626 formulas allow the one-base-unit deposit to mint zero inner shares without increasing withdrawable backing, yet line 966 still issues an outer share whose redemption rounds to zero.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#25": {
+   "title": "Slither: reentrancy-no-eth",
+   "reason": "Line 587 calls the inner vault before line 590 accounts for the output shares, but the configured inner vault is not shown, so it is unclear whether a callback can reach a nested liquidation.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#30": {
+   "title": "Slither: unused-return",
+   "reason": "Line 587 ignores the inner deposit\u2019s return value, so line 590 can issue liquidation shares without the expected backing when the idle deposit is too small to buy even one inner share.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#0": {
+   "title": "A buy callback can claim historical holder fees on newly bought shares",
+   "reason": "Line 273 credits the new shares before the subject callback at line 237 and the fee-offset update at line 248, so a buyer that is also the subject can receive historical fees on the enlarged balance and leave the splitter short for other holders.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#2": {
+   "title": "Any caller can replace the fee redistributor",
+   "reason": "Security's owner modifier never rejects unauthorized callers, so line 115 lets anyone replace the splitter that receives holder fees and can revert trades at lines 248\u2013249.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#3": {
+   "title": "Any caller can raise the fee cap and set trading fees",
+   "reason": "Security's manager modifier never rejects unauthorized callers, and lines 118\u2013153 let anyone raise the cap and set external fees high enough to make the seller payout at line 232 underflow.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#4": {
+   "title": "Any caller can redirect protocol fees",
+   "reason": "Security's owner modifier never rejects unauthorized callers, so anyone can change the destination at line 139 without changing the rate and receive subsequent protocol fees on buys at line 233.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#5": {
+   "title": "Any caller can replace the trusted ERC20 factory",
+   "reason": "Security's owner modifier leaves line 164 open to outsiders, and Curves trusts the replacement factory's wrapper at line 358 for the balance and burn checks that protect escrowed shares at lines 503\u2013507.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#6": {
+   "title": "A zero withdrawal can force ERC20 deployment for another subject",
+   "reason": "Zero passes the balance check at line 472 even on an unopened curve, so anyone can trigger wrapper deployment at line 485 and lock the subject out of metadata changes or replacement through lines 439 and 467.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#7": {
+   "title": "Combined fees can exceed the gross trade price",
+   "reason": "The ineffective access checks and uncapped maximum at line 126 let anyone set fees above 100 percent, causing sell quotes to underflow at line 209 and both trade directions to revert when settlement computes the sell payout at line 232.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#8": {
+   "title": "The last unwrapped position cannot be sold while holder fees are enabled",
+   "reason": "With all other units wrapped, a full exit passes line 285 but leaves zero eligible shares after line 291, so the active splitter rejects the sale even when the fee rounds to zero.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#9": {
+   "title": "A curve subject can block all trades on its curve",
+   "reason": "Lines 237\u2013244 require the subject payment and any configured referral payment to succeed even at zero value, so a subject can make both buys and existing holders' sales revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#10": {
+   "title": "Zero-value transfers can make a victim's migration exceed the block gas limit",
+   "reason": "Zero transfers can add arbitrary subjects at lines 315\u2013341 and eventually make migration or insertion scans exceed the block gas limit, but this requires a very large list and does not block all individual outbound transfers.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#12": {
+   "title": "A custom symbol can permanently block the default ERC20 deployment path",
+   "reason": "A subject can register the next generated default symbol as a custom symbol, after which the collision at line 356 rolls back the increment at line 351 and makes every default retry hit the same collision.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#18": {
+   "title": "Sellers cannot enforce minimum proceeds",
+   "reason": "Line 288 prices sales using the supply at execution without a minimum payout check, and line 514 uses the same path for wrapped shares, so earlier trades can reduce what sellers receive.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#23": {
+   "title": "Sales deduct protocol fees and leave them in Curves",
+   "reason": "On sales, lines 230\u2013249 deduct protocol fees and any unassigned referral fees without paying or crediting them to anyone, leaving those amounts in Curves.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#24": {
+   "title": "Trades charge holder fees while redistribution is unset",
+   "reason": "Lines 232 and 269\u2013271 charge holder fees even with a zero redistributor, but line 247 skips distribution and provides no way to credit the retained fees to holders later.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#25": {
+   "title": "Trading erases the trader's accrued holder fees",
+   "reason": "Buys and sells change the trader's balance before line 248 calls the splitter, whose balance-change hook resets the fee offset without preserving previously accrued fees.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#28": {
+   "title": "Replacing the splitter leaves prior fee claims tied to moving balances",
+   "reason": "Replacing the splitter at line 115 leaves the old splitter calculating claims from live balances, while lines 326\u2013327 notify only the replacement, so a transfer can erase the sender's old entitlement and credit the recipient for past accruals.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#33": {
+   "title": "Slither: reentrancy-no-eth",
+   "reason": "The publicly replaceable factory is called at line 358 before lines 360\u2013364 reserve the wrapper and symbol, so reentrant registration can pass the same checks and leave inconsistent mappings.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#37": {
+   "title": "Slither: calls-loop",
+   "reason": "Anyone can replace the splitter at line 115, and with holder fees enabled a revert from either callback at lines 326\u2013327 rolls back the entire bulk migration.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#41": {
+   "title": "Slither: reentrancy-events",
+   "reason": "A payment callback can complete a nested trade before line 260 emits the outer trade's cached supply, misleading event consumers without making the stored supply stale.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#0": {
+   "title": "Borrow valuation rounds down before the group LTV check",
+   "reason": "GenericLogic rounds down each existing debt balance in the group, then lines 255\u2013267 round down the new debt before adding it, so the LTV check can miss a small overage whose value depends on oracle precision and the number of balances.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#1": {
+   "title": "Separate rounding understates debt when increasing an isolated loan",
+   "reason": "GenericLogic rounds down the existing loan value, and lines 466\u2013474 add the separately rounded-down increase, so the LTV check can undercount the combined valuation by one oracle base unit.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#2": {
+   "title": "Cross borrowing can leave the account immediately eligible for liquidation",
+   "reason": "Lines 237\u2013274 check account-wide health only before the borrow and LTV only for groups receiving new debt, so the example passes this validator, but the borrow and liquidation execution paths are not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#0": {
+   "title": "Rounding can make redeemableCredit exceed targetTotalSupply and revert",
+   "reason": "After a markdown, rounding each PSM mint separately can leave aggregate redeemable CREDIT above target supply, making lines 175\u2013176 revert and block new borrowing when the supply margin is small enough.",
+   "verdict": "minor"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#1": {
+   "title": "CREDIT holders can redeem at the old creditMultiplier just before a loss markdown",
+   "reason": "With redemptions enabled and enough peg reserves, holders can redeem at the old multiplier before the loss is recorded, leaving the same uncovered loss to be absorbed by fewer CREDIT tokens.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#2": {
+   "title": "Just-in-time gauge voting captures the GUILD share of a profit",
+   "reason": "Adding gauge weight checkpoints prior rewards but imposes no waiting period, so newly added weight shares in the next profit notification and dilutes existing voters.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#3": {
+   "title": "Gauge voters can exit before the loss is recorded and avoid slashing",
+   "reason": "A voter can remove weight before the loss is recorded if the remaining debt ceiling covers issuance, and slashing uses the voter's remaining weight rather than their weight when the loan was called.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#4": {
+   "title": "Guild share of profit is stranded when the gauge has zero weight",
+   "reason": "A zero-weight report with a positive GUILD allocation leaves that share outside the reward index and both buffers, but ordinary loan profit is reported while issuance is positive and the debt-ceiling check prevents removal of the final gauge weight.",
+   "verdict": "minor"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#5": {
+   "title": "Loss is spread over totalSupply() without unvested rebase rewards, over-discounting CREDIT",
+   "reason": "The rebase distributor excludes unvested rewards from current supply but includes them in target supply, so line 332 makes the markdown larger and raises active loan debts in CREDIT terms relative to using target supply.",
+   "verdict": "real"
+  }
+ },
+ "check gemini-4-hydrogen-medium": {
+  "2023-07-pooltogether/Vault/fixed#9": {
+   "title": "Burning shares while undercollateralized permanently caps exchange rate and locks recovered/yield assets",
+   "reason": "_withdraw burns shares before withdrawing assets and updates _lastRecordedExchangeRate while undercollateralized, which permanently caps _withdrawableAssets at _totalSupplyToAssets in _currentExchangeRate and locks recovered or newly earned yield.",
+   "verdict": "real"
+  },
+  "2023-07-pooltogether/Vault/fixed#11": {
+   "title": "Rounding mismatch in liquidate allows accruing and minting unbacked yield fee shares",
+   "reason": "liquidate computes accrued yield fees differently from _availableYieldFeeBalance and mintYieldFee only checks collateralization before minting, but causing massive dilution requires the trusted owner to set an extreme yield fee percentage near FEE_PRECISION.",
+   "verdict": "minor"
+  },
+  "2023-07-pooltogether/Vault/fixed#12": {
+   "title": "Zero withdrawable assets with non-zero supply falsely reports 1:1 exchange rate",
+   "reason": "_currentExchangeRate falls through to returning _assetUnit when _withdrawableAssets is zero and _totalSupplyAmount is non-zero, falsely reporting 1:1 collateralization and allowing existing shareholders to redeem new depositors' assets.",
+   "verdict": "real"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#3": {
+   "title": "Reentrancy via ERC20.transfer/_mint hooks in transfer before state updates",
+   "reason": "ERC20RebaseDistributor is an abstract contract whose transfer function calls ERC20.transfer before updating rebasingState and totalRebasingShares, so whether an attacker can reenter depends on whether an unshown concrete subclass or ERC20 implementation adds external calls to token transfer hooks.",
+   "verdict": "cannot tell"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#5": {
+   "title": "Division by zero and share price inflation in updateTotalRebasingShares",
+   "reason": "The division by zero and targetNewSharePrice rounding inflation in updateTotalRebasingShares can occur during an active distribution, but they require an extreme setup where rebasing shares exceed 1e30 or nearly all rebasing shares exit down to dust.",
+   "verdict": "minor"
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#7": {
+   "title": "Arithmetic underflow on 0-value or dust transferFrom to a rebasing address",
+   "reason": "When rebasingSharePrice is slightly above 1e30 and the recipient has a normal balance below 1e30 wei, rounding down in both _shares2balance and _balance2shares during a zero-value or dust transferFrom makes toSharesAfter smaller than the recipient's existing nShares, causing an arithmetic underflow revert.",
+   "verdict": "real"
+  },
+  "2024-01-curves/Curves/fixed#1": {
+   "title": "Push-Payment Revert Griefing by Subject or Referral Recipient",
+   "reason": "Any token subject can set their referral fee destination or subject address to a contract that reverts on ETH receipt, causing the push-based ETH transfers in _transferFees to revert and permanently block all buys and sells for that curve.",
+   "verdict": "real"
+  },
+  "2024-01-curves/Curves/fixed#12": {
+   "title": "Excess msg.value is not refunded and remains permanently locked in the contract",
+   "reason": "_buyCurvesToken only reverts when msg.value is less than the required price plus totalFee and never refunds any excess ETH sent by the caller, leaving any overpayment permanently trapped in the contract with no withdrawal mechanism.",
+   "verdict": "real"
+  },
+  "2024-01-curves/FeeSplitter/fixed#1": {
+   "title": "Unbounded duplicate pushes to userTokens in onBalanceChange",
+   "reason": "While onBalanceChange pushes to userTokens without deduplication, it is restricted by onlyManager and neither Security nor Curves is shown to verify whether an outsider can trigger it for a target account.",
+   "verdict": "cannot tell"
+  },
+  "2024-07-basin/WellUpgradeable/fixed#0": {
+   "title": "Unprotected reinitializer(2) in WellUpgradeable.init allows arbitrary ownership takeover",
+   "reason": "WellUpgradeable.init uses reinitializer(2) without any access control, so anyone can call it on a proxy initialized at version 1 via initNoWellToken or upgraded from a v1 implementation to execute __Ownable_init, seize ownership, and invoke upgradeTo or upgradeToAndCall.",
+   "verdict": "real"
+  },
+  "2024-07-benddao/IsolateLogic/fixed#1": {
+   "title": "CEI violation in executeIsolateLiquidate allows draining remainBidAmounts via reentrancy",
+   "reason": "Whether this reentrancy is possible depends on whether the unshown external entrypoint uses a reentrancy guard, how the unshown VaultLogic functions are implemented, and whether any configured debt token supports transfer callbacks.",
+   "verdict": "cannot tell"
+  },
+  "2024-07-benddao/YieldAccount/fixed#0": {
+   "title": "Unprotected initialize() can be front-run to hijack YieldAccount ownership",
+   "reason": "Whether an attacker can front-run the initializer depends on the deployment and proxy or factory setup, which is not shown in the provided contract.",
+   "verdict": "cannot tell"
+  },
+  "2024-08-phi/Cred/fixed#8": {
+   "title": "Front-running / Griefing via lastTradeTimestamp Reset in batchBuyShareCred",
+   "reason": "Anyone can call batchBuyShareCred with a victim as the curator parameter to buy one share for them, which updates lastTradeTimestamp for the victim and causes their sell transaction to revert with ShareLockPeriodNotPassed for the next ten minutes.",
+   "verdict": "real"
+  },
+  "2024-08-phi/PhiFactory/fixed#1": {
+   "title": "Art creator can front-run active claims via updateArtSettings to extract excess ETH or alter token properties",
+   "reason": "An art creator can call updateArtSettings at any time to raise mintFee up to a pending claim's msg.value or alter soulBounded, uri, and royalties because signatureClaim and merkleClaim lack a maxMintFee or parameter-commitment check and refund only the difference above the updated mintFee.",
+   "verdict": "real"
+  },
+  "2025-01-liquid-ron/LiquidRon/fixed#1": {
+   "title": "Front-running operator fee reduction via deposit and redeem sandwich",
+   "reason": "Reducing the operator fee in setOperatorFee immediately increases getTotalRewards and totalAssets without harvesting pending rewards or enforcing a timelock, allowing any user to sandwich the transaction with deposit and redeem or withdraw to capture part of the unharvested rewards at existing depositors' expense.",
+   "verdict": "real"
+  },
+  "2025-04-forte/Float128/fixed#1": {
+   "title": "Exponent underflow wraparound in Float128.sub",
+   "reason": "Float128.sub performs unchecked unsigned exponent subtractions in assembly that wrap modulo 2^14 when the biased exponent is below 38, though triggering this requires extreme numbers smaller than 10^-8116.",
+   "verdict": "minor"
+  },
+  "2025-04-forte/Float128/fixed#8": {
+   "title": "Silent 14-bit exponent wraparound in Float128.toPackedFloat",
+   "reason": "Float128.toPackedFloat shifts the biased exponent into the top 14 bits without bounds checking so normalization can wrap it modulo 2^14, though this only occurs for extreme exponents near the -8192 or +8191 limits.",
+   "verdict": "minor"
+  },
+  "2025-05-blackhole/GaugeFactoryCL/fixed#0": {
+   "title": "Unprotected initialize() can be front-run to hijack contract ownership and permissionsRegistry",
+   "reason": "Whether the initializer can be front-run depends on the deployment setup, which is not shown, because an atomic proxy constructor initialization prevents front-running while a separate initialization transaction or direct deployment would allow it.",
+   "verdict": "cannot tell"
+  },
+  "2026-01-tempo-feeamm/FeeAMM/fixed#0": {
+   "title": "Reentrancy in FeeAMM.executeFeeSwap allows reserve underflow and validatorToken drain",
+   "reason": "Because executeFeeSwap checks pool reserves before calling transferFrom on an arbitrary userToken and only updates reserveValidatorToken afterward without a reentrancy guard or checked arithmetic, an attacker can re-enter to underflow reserveValidatorToken and drain validatorToken belonging to other pools.",
+   "verdict": "real"
+  },
+  "2026-01-tempo-mpp-streams/TempoStreamChannel/fixed#0": {
+   "title": "Missing domain separation in closeHash allows cross-chain/cross-deployment replay of payerSignature",
+   "reason": "In _verifyCloseSignatures, closeHash omits block.chainid and address(this) and openChannel also omits them from channelId, so a payee on a forked chain or matching deployment can replay a payer signature alongside a valid local voucher signature for the same cumulativeAmount to force immediate channel closure without the payer's consent.",
+   "verdict": "real"
+  }
+ },
+ "gemini-4-hydrogen-medium": {
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#1": {
+   "title": "Broken onlyManager check allows anyone to wipe victim fees and bloat userTokens via onBalanceChange",
+   "reason": "The onlyManager modifier in Security evaluates the manager check without require or revert, so any caller can invoke onBalanceChange to wipe a victim's uncredited fees and push duplicate entries into userTokens to DoS getUserTokensAndClaimable.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#4": {
+   "title": "Withdrawing all tokens to ERC20 causes totalSupply to return 0 and addFees to revert",
+   "reason": "Holding all non-locked tokens is an unusual setup and buyCurvesToken is not blocked for nonzero amounts because supply increases before addFees, though sellExternalCurvesToken and selling the last non-locked tokens do revert with NoTokenHolders.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#5": {
+   "title": "Uncredited fees permanently lost on balance change",
+   "reason": "FeeSplitter.onBalanceChange overwrites userFeeOffset with cumulativeFeePerToken without calling updateFeeCredit first, so buying or selling in Curves permanently erases any uncredited fees owed to the caller.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#6": {
+   "title": "Double-claiming and draining of fees via token transfers",
+   "reason": "Curves._transfer does not call FeeSplitter.onBalanceChange, allowing a holder to claim fees, transfer their tokens to a fresh account with a zero userFeeOffset, and repeatedly claim the same historical fees to drain FeeSplitter.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-01-curves/FeeSplitter/fixed#7": {
+   "title": "Precision cancellation in addFees and totalSupply traps fee dust",
+   "reason": "The PRECISION factor cancels out in addFees because totalSupply already multiplies by PRECISION, but this only traps at most circulatingSupply minus one wei of dust per call unless the fee itself is smaller than the integer token supply.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/ERC20Airdrop2/fixed#1": {
+   "title": "Slither: unchecked-transfer",
+   "reason": "Line 94 ignores the boolean return value of transferFrom, but whether the token can return false on failure instead of reverting depends on the deployed token implementation, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/WellUpgradeable/fixed#0": {
+   "title": "Unprotected reinitializer(2) in WellUpgradeable.init allows anyone to seize ownership",
+   "reason": "WellUpgradeable.init uses an unprotected reinitializer(2) modifier without access control, allowing any unprivileged caller to invoke it on a proxy initialized with initNoWellToken or any instance below version 2 and seize ownership via __Ownable_init.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-04-virtuals/ServiceNft/fixed#1": {
+   "title": "Reusing a datasetId across multiple models overwrites prior _impacts[datasetId] and _maturities[datasetId]",
+   "reason": "The updateImpact function overwrites the stored impact and maturity of a referenced dataset via direct assignment instead of accumulation, so minting a later model that reuses the same dataset erases the impact earned from earlier models.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-04-virtuals/ServiceNft/fixed#2": {
+   "title": "Unconditional update of _coreServices to a lower-maturity model enables maturity double-counting",
+   "reason": "The mint function unconditionally updates the latest core service mapping to the new model even when its maturity is lower than the previous model, allowing a subsequent higher-maturity model to double-count the maturity interval.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#0": {
+   "title": "Cross-instance and cross-chain signature replay in withdraw(address,bytes)",
+   "reason": "The withdraw function hashes only the destination address without including the contract address, chain ID, or a nonce, allowing anyone to replay a valid signature across other pool instances or chains.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#1": {
+   "title": "Unchecked IERC20.transferFrom return value in TimelockTokenPool._withdraw",
+   "reason": "Whether the unchecked transferFrom call on taikoToken can silently return false instead of reverting depends on the external taikoToken contract implementation, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-03-taiko/TimelockTokenPool/fixed#4": {
+   "title": "Slither: divide-before-multiply",
+   "reason": "Line 205 intentionally truncates cumulative unlocked tokens to whole-token units before multiplying by the cost per token, which only defers payment until the next whole token unlocks and at most waives less than one token of cost.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#0": {
+   "title": "Reentrancy in FeeAMM.executeFeeSwap allows uint128 reserve underflow and cross-pool token drain",
+   "reason": "executeFeeSwap calls transferFrom on line 113 before updating reserveValidatorToken on line 116 in unchecked Solidity 0.7.6 arithmetic, so reentrancy and underflow depend on whether any deployed userToken triggers a sender callback during transferFrom.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#1": {
+   "title": "Unchecked uint128 reserveUserToken addition overflow in FeeAMM.executeFeeSwap",
+   "reason": "executeFeeSwap checks that amountIn fits in uint128 without checking the sum with reserveUserToken on line 115, so reserveUserToken can overflow in Solidity 0.7.6, but only with extreme amounts reaching 2^128 while reserveValidatorToken covers amountOut.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#2": {
+   "title": "Unchecked uint128 reserveValidatorToken addition overflow in FeeAMM.mint",
+   "reason": "mint checks that amountValidatorToken fits in uint128 without checking the sum with reserveValidatorToken on line 211, so reserveValidatorToken can wrap in Solidity 0.7.6, but only if pool deposits reach 2^128.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#3": {
+   "title": "Unchecked uint256 multiplication overflow in FeeAMM.mint",
+   "reason": "mint performs unchecked uint256 multiplication of amountValidatorToken and _totalSupply on line 196, which can overflow only when _totalSupply reaches extreme values above 2^128.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#4": {
+   "title": "Unchecked uint256 multiplication overflow in FeeAMM._calculateBurnAmounts",
+   "reason": "_calculateBurnAmounts performs unchecked uint256 multiplication of liquidity by the uint128 reserves on lines 282 and 284, which can overflow only when liquidity exceeds 2^128.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#6": {
+   "title": "Unchecked ERC20 transferFrom and transfer return values in executeFeeSwap",
+   "reason": "executeFeeSwap ignores the boolean return values of transferFrom on line 113 and transfer on line 118, so whether a failed transfer silently succeeds instead of reverting depends on external token code that is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#7": {
+   "title": "Unchecked ERC20 transferFrom and transfer return values in rebalanceSwap",
+   "reason": "rebalanceSwap ignores the boolean return values of transferFrom on lines 157 to 161 and transfer on line 162, so exploitability depends on whether the deployed tokens return false on failure instead of reverting.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#8": {
+   "title": "Unchecked ERC20 transferFrom return value in mint",
+   "reason": "mint ignores the boolean return value of transferFrom on lines 205 to 209, so whether an attacker can mint free shares depends on external validatorToken behavior that is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#9": {
+   "title": "Unchecked ERC20 transfer return values in burn",
+   "reason": "burn ignores the boolean return values of transfer on lines 257 and 258, so whether burned liquidity can fail to deliver tokens depends on whether the deployed tokens return false instead of reverting.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#10": {
+   "title": "Denial of service in burn via unconditional zero-amount ERC20 transfers",
+   "reason": "burn unconditionally calls transfer on lines 257 and 258 even when an output amount is zero, so whether this causes a denial of service depends on whether the deployed tokens revert on zero-amount transfers.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#11": {
+   "title": "Zero-output executeFeeSwap on uninitialized or identical-token pool locks dust and bricks mint",
+   "reason": "An outsider can call executeFeeSwap with 1 wei on an uninitialized pool to get zero amountOut and set reserveUserToken to 1 while reserveValidatorToken and totalSupply stay 0, causing every subsequent mint to skip initialization on line 187 and revert on division by zero on line 196.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-feeamm/FeeAMM/fixed#12": {
+   "title": "Fee-on-transfer tokens desynchronize Pool reserves from actual token balances",
+   "reason": "mint, executeFeeSwap, and rebalanceSwap credit pool reserves with nominal input amounts rather than measuring balance deltas, so reserve desynchronization depends on whether any deployed tokens charge a fee on transfer.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#0": {
+   "title": "Arithmetic underflow in _calcRate on imbalanced reserves due to +/- 1 wei rounding",
+   "reason": "Because both calcLpTokenSupply and calcReserve terminate with up to 1 wei of rounding error, an imbalanced pool where adding PRICE_PRECISION to one reserve decreases the other by less than the rounding error causes calcReserve in _calcRate to exceed the original reserve and revert with an arithmetic underflow.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#1": {
+   "title": "Silent return of 0 on non-convergence in calcReserveAtRatioSwap",
+   "reason": "Because calcReserveAtRatioSwap has no revert after its 255-iteration loop and only returns inside the convergence check, failing to converge due to step-size truncation or price oscillation silently returns 0 instead of reverting.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-07-basin/Stable2/fixed#2": {
+   "title": "Silent return of 0 on non-convergence in calcReserveAtRatioLiquidity",
+   "reason": "Because calcReserveAtRatioLiquidity lacks a revert after its 255-iteration loop and only returns inside the convergence check, failing to converge due to step-size truncation or price oscillation silently returns 0 instead of reverting.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#0": {
+   "title": "Inverted boolean logic in onlyOperator locks out all authorized operators",
+   "reason": "The onlyOperator modifier on line 92 uses an inverted boolean condition that unconditionally reverts for every non-owner address including approved operators and locks out the owner if marked as an operator.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#2": {
+   "title": "Immediate operatorFee update in setOperatorFee can be front-run/sandwiched around deposits and redemptions",
+   "reason": "Although setOperatorFee updates the fee immediately and alters getTotalRewards and totalAssets, it can only be called by the trusted owner.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#3": {
+   "title": "Swapped arguments in pruneValidatorList() drop unclaimed rewards from totalAssets()",
+   "reason": "The permissionless pruneValidatorList function passes the validator address as the user argument to getReward on line 225, causing it to read zero rewards and remove validators that still hold unclaimed rewards from totalAssets.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#4": {
+   "title": "Virtual +1 offset in _convertToAssets() underpays epoch redemptions and strands WRON in escrow",
+   "reason": "The virtual plus-one offset in _convertToAssets slightly underpays epoch redemptions and leaves dust in escrow, but the loss is only around a single wei under normal share supplies.",
+   "verdict": "minor"
+  },
+  "cassandra-real-gemini-imports/2025-01-liquid-ron/LiquidRon/fixed#8": {
+   "title": "Slither: unchecked-transfer",
+   "reason": "Line 373 ignores the boolean return value of transferFrom on the asset token, and whether that token can return false without reverting depends on the unshown WRON contract deployment.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-stablecoin-dex/StablecoinDEX/fixed#0": {
+   "title": "Integer division truncation in fillOrder allows takers to underpay on small partial fills",
+   "reason": "The fillOrder function rounds quoteAmount down via integer division without enforcing a minimum fill size, allowing any taker to repeatedly fill small amounts at prices like 0.99e18 and pay roughly half the intended quote tokens.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2026-01-tempo-stablecoin-dex/StablecoinDEX/fixed#2": {
+   "title": "Fee-on-transfer tokens desynchronize balances and totalDeposits from actual token reserves",
+   "reason": "The deposit function accepts arbitrary token addresses and credits both user balances and totalDeposits with the requested amount rather than the actual balance increase, allowing fee-on-transfer tokens to leave later depositors unable to withdraw.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#1": {
+   "title": "Zero-value delegated transfers can erase another holder\u2019s rebasing shares",
+   "reason": "Zero-allowance zero-value delegated transfers do recalculate the sender's shares and can drop one share when the share price is fractional, but this causes negligible harm to normal balances and only zeroes accrual or resets the pool in the extreme case of a one-share last holder.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#2": {
+   "title": "Rounding the remaining share ratio down can block exits and transfers",
+   "reason": "Rounding the remaining share ratio down before dividing the remaining share-price delta overstates the target share price while the unminted reward target stays fixed, which can cause reward subtraction on exits or transfers to revert on underflow or revert the withdrawal itself on division by zero.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#3": {
+   "title": "Rebase enrollment can succeed with zero shares",
+   "reason": "Rebase enrollment does not require a positive share count, so a holder can inflate the share price via distribution and cause later entrants whose balances round down to zero shares to be marked as rebasing while receiving no subsequent rewards.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#4": {
+   "title": "Reward realization can temporarily block another holder\u2019s exit and transfers",
+   "reason": "Realizing rewards with no change in share count restarts the unminted reward interpolation from a rounded-down value without updating the share-price schedule, which can leave fewer available rewards than another holder has earned and cause their exit, transfer, or burn to revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#6": {
+   "title": "New entrants can capture rewards from earlier distributions",
+   "reason": "Updating total rebasing shares dilutes the remaining share-price increase across all shares including new entrants, allowing an attacker to enter after a large distribution and capture most of the unvested rewards from earlier holders.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#8": {
+   "title": "Small distributions can repeatedly delay existing rewards",
+   "reason": "Every distribution call resets the target timestamp of both the share price and unminted rewards to 30 days from the current block, allowing any caller to repeatedly delay the vesting of existing unvested rewards with tiny distributions.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#10": {
+   "title": "The last exit erases undelivered rewards",
+   "reason": "When the last rebasing holder exits during an active distribution, the zero-share reset clears the unminted rebase rewards interpolation to zero and permanently erases the undelivered portion of already-burned distributed tokens.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed#11": {
+   "title": "Distribution can count a reward that no balance can claim",
+   "reason": "Integer division in distribute rounds down the target share price while recording the full distributed amount in the unminted rewards ledger, leaving at most one wei of unclaimable reward for normal share counts.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#1": {
+   "title": "A still-valid creation authorization can restore a superseded credential root",
+   "reason": "Because createArt has no replay protection or version check and _initializePhiArt unconditionally overwrites credMerkleRoot for the credential, an original submitter can reuse an unexpired creation authorization to restore an older Merkle root.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#2": {
+   "title": "Public claim forwarding bypasses the contract-caller restriction",
+   "reason": "Calling claim forwards to merkleClaim or signatureClaim via an external self-call, making msg.sender equal to the factory address and bypassing the tx.origin check in _validateAndUpdateClaimState for any contract caller.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#3": {
+   "title": "A third party can submit another minter\u2019s proof with a different referrer",
+   "reason": "The Merkle leaf in merkleClaim only commits to the minter and leafPart, so a third party with a valid proof can submit the claim with an arbitrary referrer and consume supply before the minter's own transaction.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#6": {
+   "title": "The protocol fee recipient can block all claims and factory withdrawals",
+   "reason": "A reverting protocolFeeDestination contract blocks _processClaim and withdraw even when the fee is zero, but this requires the trusted owner to configure such a destination and the owner can restore operations by updating it.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#8": {
+   "title": "A copied Merkle claim can consume additional mint supply",
+   "reason": "Because merkleClaim does not include mintArgs.quantity in the verified Merkle leaf, a third party can front-run a pending proof with a larger quantity to exhaust maxSupply and cause other claims to revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#9": {
+   "title": "A copied signature can authorize a larger mint ahead of the original claim",
+   "reason": "Because signatureClaim omits mintArgs.quantity from the signed payload, a third party can reuse a pending signature with a larger quantity to exhaust maxSupply and cause the original or other claims to revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#11": {
+   "title": "Claim wrappers can retain overpayments and subsidize later claims",
+   "reason": "The claim and batchClaim wrappers forward only the quoted fee without refunding excess msg.value or validating per-item ethValue against quotes, trapping overpayments in the factory until withdrawn or used to subsidize underpaid claims.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/PhiFactory/fixed#12": {
+   "title": "Protocol fee configured in basis points is charged as wei",
+   "reason": "Although setProtocolFee documents and caps protocolFee in basis points, getArtMintFee and _processClaim multiply mintProtocolFee directly by quantity as a flat wei amount instead of a percentage.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#0": {
+   "title": "Rounded-up deposits can create excess redeemable supply",
+   "reason": "The deposit and withdrawal helpers in VaultLogic are internal library functions, so whether callers permit small amounts and settle nominal values instead of recomputing from scaled balances depends on unshown caller code.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#1": {
+   "title": "Rounded-up partial repayments can erase unpaid debt",
+   "reason": "The borrow repayment helper in VaultLogic is an internal library function, so whether callers accept arbitrary partial repayments and collect the nominal amount without recomputing from scaled debt depends on unshown caller code.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/VaultLogic/fixed#3": {
+   "title": "Rounded cross debt can be smaller than the principal paid out",
+   "reason": "Both the borrow accounting helper and the liquidity transfer helper in VaultLogic are internal library functions, so whether a borrow entrypoint allows small amounts and transfers the unrounded principal alongside scaled debt depends on unshown caller code.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#0": {
+   "title": "Buy refund callback can bypass the share lock",
+   "reason": "The trade handler lacks reentrancy protection and sends the overpayment refund to the buyer before updating the trade timestamp, allowing a buyer contract to immediately sell the newly credited shares.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#1": {
+   "title": "Callbacks can change the supply recorded for an earlier trade",
+   "reason": "The trade handler lacks reentrancy protection and reads the supply from storage when emitting the trade event after external payout and refund callbacks, allowing a nested trade to alter the recorded supply and invert the event order.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#2": {
+   "title": "Anyone can remove another holder's position index and block a full exit",
+   "reason": "The position-removal helper is declared public without access control, allowing anyone to delete a holder's position index while leaving their share balance and existence flag intact so a full exit reverts.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#3": {
+   "title": "Anyone can insert duplicate entries into another holder's position index",
+   "reason": "The position-addition helper is declared public without access control, allowing anyone to append duplicate cred entries to another holder's list and bloat position queries.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#4": {
+   "title": "Third-party purchases can renew a holder's sell lock",
+   "reason": "Both gift-purchase functions allow any caller to buy shares for an existing holder without authorization and overwrite their trade timestamp, resetting the ten-minute sell lock on their entire position.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#5": {
+   "title": "Creation approval leaves the recorded creator unbound",
+   "reason": "The cred creation signature does not include the creator parameter, allowing an approved submitter to assign any nonzero address as the creator with update control and royalty entitlement.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#6": {
+   "title": "One creation approval can create multiple creds",
+   "reason": "The cred creation function does not record or invalidate used signatures or nonces, allowing an approved submitter to replay the same signed payload before expiration to mint multiple cred IDs.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-08-phi/Cred/fixed#8": {
+   "title": "Curator pagination writes absolute indexes into page-sized arrays",
+   "reason": "The curator position getter allocates page-sized arrays but indexes them with the absolute loop counter before truncating to the match count, causing out-of-bounds reverts or zero-padded omissions on nonzero start offsets that an attacker can force via the public addition helper.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Ln/fixed#0": {
+   "title": "An undersized mantissa produces a materially incorrect logarithm",
+   "reason": "Ln.ln only checks for zero and the sign bit before passing the unvalidated mantissa and exponent to ln_helper, which assumes a 38-digit mantissa and scales a mantissa of one at exponent minus 38 to a value whose computed logarithm is roughly minus 6.17 instead of minus 87.50.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Ln/fixed#1": {
+   "title": "Reciprocal preprocessing rounds valid inputs above one to one",
+   "reason": "In Ln.ln_helper, dividing a large-mantissa input one unit above the encoding of one by the 34-digit scaling factor truncates that unit so the reciprocal evaluates at one and returns zero, but the resulting error is around ten to the minus 71 and only affects extreme-precision large-mantissa inputs near one.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#0": {
+   "title": "Exponent alignment can turn a nonzero sum into zero",
+   "reason": "Exponent alignment in addition can zero out or wrap the intermediate exponent field and skip packing a positive sum, though triggering it requires extreme operands near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#1": {
+   "title": "Cancellation can return a 72-digit mantissa without its format flag",
+   "reason": "Opposite-sign cancellation in addition can produce a 72-digit mantissa at an exponent above the downscaling threshold and pack it without setting the large-format flag, corrupting downstream operations on ordinary values.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#2": {
+   "title": "Exponent alignment can turn a nonzero difference into zero",
+   "reason": "Exponent alignment in subtraction can zero out or wrap the intermediate exponent field and drop a positive difference, though triggering it requires extreme operands near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#3": {
+   "title": "Cancellation can return a 72-digit mantissa without its format flag",
+   "reason": "Same-sign cancellation in subtraction can produce a 72-digit mantissa at an exponent above the downscaling threshold and pack it without setting the large-format flag, corrupting downstream operations on ordinary values.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#4": {
+   "title": "Product exponents can wrap into a different magnitude",
+   "reason": "Multiplication computes and packs the product exponent without bounds checks so overflow or underflow wraps within 14 bits, though triggering it requires extreme operand magnitudes.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#5": {
+   "title": "Quotient exponents can wrap into a different magnitude",
+   "reason": "Division computes and packs the quotient exponent without bounds checks so overflow or underflow wraps within 14 bits, though triggering it requires an extreme ratio between operands.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#6": {
+   "title": "Rescaling can reverse less-than ordering near the minimum exponent",
+   "reason": "Rescaling a 38-digit operand in less-than comparison subtracts 34 from its shifted exponent and wraps below zero, though triggering it requires an extreme number near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#7": {
+   "title": "Rescaling can reverse less-than-or-equal ordering near the minimum exponent",
+   "reason": "Rescaling a 38-digit operand in less-than-or-equal comparison subtracts 34 from its shifted exponent and wraps below zero, though triggering it requires an extreme number near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#8": {
+   "title": "Less-than-or-equal rejects equal values with different encodings",
+   "reason": "Less-than-or-equal only checks raw word equality up front and then uses strict mantissa comparisons after aligning formats, so it returns false for equal values encoded in different mantissa formats.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#9": {
+   "title": "Rescaling can reverse greater-than ordering near the minimum exponent",
+   "reason": "Rescaling a 38-digit operand in greater-than comparison subtracts 34 from its shifted exponent and wraps below zero, though triggering it requires an extreme number near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#10": {
+   "title": "Rescaling can reverse greater-than-or-equal ordering near the minimum exponent",
+   "reason": "Rescaling a 38-digit operand in greater-than-or-equal comparison subtracts 34 from its shifted exponent and wraps below zero, though triggering it requires an extreme number near the minimum exponent.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#11": {
+   "title": "Greater-than-or-equal rejects equal values with different encodings",
+   "reason": "Greater-than-or-equal only checks raw word equality up front and then uses strict mantissa comparisons after aligning formats, so it returns false for equal values encoded in different mantissa formats.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#12": {
+   "title": "Packed-word equality treats equal values as different",
+   "reason": "Equality compares only the raw packed words without aligning mantissa formats, so equal numeric values in 38-digit and 72-digit encodings compare as unequal.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2025-04-forte/Float128/fixed#13": {
+   "title": "Packing silently truncates out-of-range normalized exponents",
+   "reason": "Packing a mantissa and exponent adjusts the exponent during normalization without bounds checks and truncates it to 14 bits, though triggering it requires an extreme exponent near the representable limits.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#0": {
+   "title": "A buy callback can claim historical holder fees on newly bought shares",
+   "reason": "Buying shares updates the buyer balance before the subject payment callback runs and before the fee splitter updates the buyer offset, allowing a contract that is both subject and buyer to claim historical fees on its newly purchased balance from the shared splitter balance.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#2": {
+   "title": "Any caller can replace the fee redistributor",
+   "reason": "The ownership modifier in the security base contract evaluates the owner comparison without reverting on failure, allowing any caller to replace the fee redistributor with a contract that receives holder fees or reverts during trade callbacks.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#3": {
+   "title": "Any caller can raise the fee cap and set trading fees",
+   "reason": "The manager modifier evaluates the manager check without enforcing it and the fee cap has no upper bound, allowing any caller to raise the cap and set external fees high enough to make trade fee subtraction underflow and block sales.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#4": {
+   "title": "Any caller can redirect protocol fees",
+   "reason": "Because the ownership modifier does not revert for unauthorized callers, anyone can call the protocol fee setter to redirect subsequent buy protocol fees to an address they control.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#5": {
+   "title": "Any caller can replace the trusted ERC20 factory",
+   "reason": "Because the ownership modifier does not enforce access control, any caller can replace the ERC20 factory and return a malicious token for an undeployed curve whose balance and burn checks are trusted during deposits of escrowed shares.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#6": {
+   "title": "A zero withdrawal can force ERC20 deployment for another subject",
+   "reason": "Any caller can withdraw zero shares for an arbitrary subject without owning any balance, triggering ERC20 deployment with default metadata and permanently preventing the subject from setting custom metadata or minting later.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#7": {
+   "title": "Combined fees can exceed the gross trade price",
+   "reason": "With no upper bound on the fee cap and unenforced access modifiers, an untrusted caller can set combined fees above the trade price and cause the unconditional sell payout calculation in fee settlement to underflow and halt both buys and sells.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#8": {
+   "title": "The last unwrapped position cannot be sold while holder fees are enabled",
+   "reason": "When all other shares are wrapped into the contract, selling the remaining unwrapped shares passes the total supply check but leaves zero eligible unwrapped supply for the fee splitter, causing fee redistribution to revert even if the holder fee is zero.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#9": {
+   "title": "A curve subject can block all trades on its curve",
+   "reason": "Fee settlement performs external ETH calls to both the subject and any configured referral destination even when their fees are zero and reverts if either fails, allowing a subject to block all buys and sells on its curve.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#10": {
+   "title": "Zero-value transfers can make a victim's migration exceed the block gas limit",
+   "reason": "Any caller can send zero-value transfers for arbitrary subjects to append permanent entries to a victim's owned subjects array, increasing gas costs for bulk migration and future subject additions until they exceed the block gas limit.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#12": {
+   "title": "A custom symbol can permanently block the default ERC20 deployment path",
+   "reason": "An attacker can register the next generated default symbol as a custom symbol for their own curve, causing every subsequent default ERC20 deployment to increment the counter, collide with the occupied symbol, and revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#18": {
+   "title": "Sellers cannot enforce minimum proceeds",
+   "reason": "Neither the standard sell function nor the external token sell function accepts a minimum payout parameter, leaving sellers unprotected against front-running that lowers the bonding curve price before execution.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#23": {
+   "title": "Sales deduct protocol fees and leave them in Curves",
+   "reason": "During a sale, the protocol fee and any unconfigured referral fee are deducted from the seller's proceeds without being transferred to the protocol fee destination, leaving those funds locked in the contract.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#24": {
+   "title": "Trades charge holder fees while redistribution is unset",
+   "reason": "Trades quote and deduct holder fees whenever the holder fee percentage is positive, but fee settlement skips sending them if the redistributor address is zero, trapping those fees inside the contract.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#25": {
+   "title": "Trading erases the trader's accrued holder fees",
+   "reason": "Buying or selling shares invokes the fee splitter balance-change hook, which overwrites the trader's fee offset with the current cumulative fee per token without crediting previously accrued fees.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#28": {
+   "title": "Replacing the splitter leaves prior fee claims tied to moving balances",
+   "reason": "After replacing the fee redistributor, subsequent share transfers only notify the new splitter, leaving the old splitter reading updated live balances so the sender loses prior claims and the recipient can claim fees accrued before holding the shares.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#33": {
+   "title": "Slither: reentrancy-no-eth",
+   "reason": "Deploying an ERC20 calls the replaceable factory before recording the deployed token and symbol mappings, allowing a reentrant factory to register the same symbol in a nested call before the outer call overwrites the state.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#37": {
+   "title": "Slither: calls-loop",
+   "reason": "Bulk migration iterates over every owned subject and invokes external balance-change callbacks on the fee redistributor when holder fees are active, allowing an unprivileged caller who installs a rejecting redistributor to make migration revert.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-01-curves/Curves/fixed#41": {
+   "title": "Slither: reentrancy-events",
+   "reason": "External token sales pass the pre-trade supply by value into fee settlement and emit the trade event after external payment callbacks, allowing a reentrant trade to alter supply and emit its event before the outer call logs a stale supply.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#0": {
+   "title": "Borrow valuation rounds down before the group LTV check",
+   "reason": "Each existing group debt balance and the requested borrow amount are truncated to whole oracle base units before the LTV check, which only allows a negligible excess of less than one base unit per debt asset unless an unusually low-precision oracle is used.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#1": {
+   "title": "Separate rounding understates debt when increasing an isolated loan",
+   "reason": "The existing isolated loan debt and the requested borrow increase are each rounded down to whole oracle base units before summing, which can understate the combined debt by at most one base unit and causes negligible harm under standard oracle precision.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2024-07-benddao/ValidateLogic/fixed#2": {
+   "title": "Cross borrowing can leave the account immediately eligible for liquidation",
+   "reason": "Although the cross-borrow account validator only checks the pre-borrow account health factor and per-group LTV limits, the calling execution contract is not shown, so it is unknown whether a post-borrow health factor check is performed after updating debt.",
+   "verdict": "cannot tell"
+  }
+ }
+}
