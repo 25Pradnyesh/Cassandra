@@ -298,6 +298,8 @@ elif prompt == "error":
 else:
     schema = json.loads(Path(args[args.index("--output-schema") + 1]).read_text(encoding="utf-8"))
     assert schema["required"] == ["bug_class"] and schema["additionalProperties"] is False
+    instructions = next(a for a in args if a.startswith("model_instructions_file="))
+    assert "smart contract auditor" in Path(json.loads(instructions.partition("=")[2])).read_text(encoding="utf-8")
     Path(args[args.index("-o") + 1]).write_text(json.dumps({"bug_class": prompt}), encoding="utf-8")
     if prompt == "odd log":
         print('{"type": "turn.completed", "usage": null}')

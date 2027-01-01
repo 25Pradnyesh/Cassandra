@@ -30,6 +30,9 @@ DISABLED = ["shell_tool", "plugins", "remote_plugin", "apps", "browser_use", "br
 DENIED = {"permissions": {"deny": [f"{tool}(*)" for tool in (
     "command", "read_file", "write_file", "read_url", "execute_url", "mcp")]}}
 
+# Codex adds its own coding instructions and a list of skills to every call, 7,700 tokens the auditor never uses.
+INSTRUCTIONS = "You are a smart contract auditor. Follow the user's message and answer in the requested JSON format."
+
 SKIP_FOR = 900  # seconds before a model that ran out is tried again
 _spent: dict[tuple[str, str], float] = {}  # (API base or empty for CLI, model) -> when to try it again
 
@@ -161,12 +164,16 @@ def _codex(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> t
     exe = shutil.which("codex")
     if not exe:
         raise RuntimeError("codex CLI not found; install it and run `codex login`")
-    schema_file, answer = Path(tmp, "schema.json"), Path(tmp, "answer.json")
+    schema_file, answer, instructions = (Path(tmp, name) for name in ("schema.json", "answer.json", "instructions.md"))
     schema_file.write_text(json.dumps(schema), encoding="utf-8")
+    instructions.write_text(INSTRUCTIONS, encoding="utf-8")
     code, out, err = _run([
         exe, "exec", "--json", "--ephemeral", "--skip-git-repo-check", "-s", "read-only",
         "--ignore-user-config", "--ignore-rules", *(f"--disable={f}" for f in DISABLED),
         "-c", 'web_search="disabled"', "-C", tmp, "-m", model,
+        "-c", f"model_instructions_file={json.dumps(str(instructions))}", "-c", "skills.include_instructions=false",
+        "-c", "include_permissions_instructions=false", "-c", "include_environment_context=false",
+        "-c", "agents.enabled=false",
         "-c", f'model_reasoning_effort="{os.getenv("CASSANDRA_EFFORT", "medium")}"',
         "--output-schema", str(schema_file), "-o", str(answer), "-"], prompt, timeout, tmp)
     if code or not answer.exists():
