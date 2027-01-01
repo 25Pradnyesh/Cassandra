@@ -392,6 +392,8 @@ def test_offline_stop_ends_process_tree_and_blocks_more_calls(fake_codex, monkey
 def test_gemini_answer_is_dropped_if_a_tool_ran(monkeypatch):
     def fake(cmd, prompt, timeout, cwd):
         assert "command(*)" in cmd[cmd.index("--settings") + 1]
+        prompt, _, rest = prompt.partition("\n")
+        assert '"bug_class"' in rest
         step = {"step_type": "tool", "tool_name": "search_web"} if prompt == "tool" else {"step_type": "finish"}
         status = "ERROR" if prompt == "quota" else "SUCCESS"
         result = {"status": status, "error": "limit reached", "structured_output": {"bug_class": prompt},

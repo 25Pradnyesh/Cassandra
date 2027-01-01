@@ -193,6 +193,8 @@ def _gemini(prompt: str, schema: dict, model: str, timeout: float, tmp: str) -> 
     exe = shutil.which("agy")
     if not exe:
         raise RuntimeError("agy (Antigravity) CLI not found; install it and run `agy login`")
+    # Without this it answers in prose, and the turn that turns prose into JSON often returns empty lists.
+    prompt += f"\nYour whole answer is one JSON object that fits this schema, without any other text:\n{json.dumps(schema)}"
     code, out, err = _run([
         exe, "--model", model, "--sandbox", "--disable-slash-commands", "--output-format", "stream-json",
         "--json-schema", json.dumps(schema), "--settings", json.dumps(DENIED)], prompt, timeout, tmp)
