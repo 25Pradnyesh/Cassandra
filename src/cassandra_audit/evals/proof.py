@@ -167,19 +167,25 @@ def main():
         return sum(len(lines) > 1 for _, lines in graph.function_bodies(read(case)))
 
     cases = sorted((c for c in load_benchmark(args.split) if len(split_source_lines(read(c))) <= 250),
-                   key=usable, reverse=True)[args.skip:args.skip + args.contracts]
+                   key=usable, reverse=True)[args.skip:]
     workers = list(graph.WORKERS)
-    jobs = []
+    jobs, used = [], 0
     for i, c in enumerate(cases, args.skip):
+        if used == args.contracts:
+            break
         source = read(c)
         effects = None
         if "effects" in arms:
             result = tools.slither(c.path.name, workspace=c.path.parent)
             effects = result.get("effects")
             if effects is None:
-                p.exit(1, f"Slither effects unavailable for {c.id}: {result.get('message', 'no effects returned')}\n")
+                print(f"{c.id} skipped, no Slither effects: {result.get('message', 'no effects returned')}")
+                continue
         jobs.extend((c.id, source, fault, arm, workers[i % len(workers)], run_number, effects)
                     for fault in faults for arm in arms for run_number in range(1, args.repeat + 1))
+        used += 1
+    if not jobs:
+        p.exit(1, "No contract to test.\n")
     numbered, model = graph.numbered, graph.complete
     graph.numbered = lambda source: numbered(local.shown)
     graph.complete = ask
