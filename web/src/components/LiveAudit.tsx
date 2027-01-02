@@ -46,7 +46,8 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const summary = useRef<HTMLElement>(null)
   const stopButton = useRef<HTMLButtonElement>(null)
   const sent = useRef(false) // a run picked up after a reload must not take the focus
-  const [id, target] = job?.split(' ') ?? []
+  const [id, ...words] = job?.split(' ') ?? []
+  const target = words.join(' ')
 
   useEffect(() => {
     void liveProvider().then((yes) => {
@@ -197,7 +198,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       <form className="live-form" onSubmit={submit} onDrop={(e) => { if (!job && !sending) void choose(e.dataTransfer.files[0]) }} aria-label="Audit your own contract">
         {job ? (
           <div className="waiting">
-            <h2 ref={waiting} tabIndex={-1}>Audit running for {target ?? 'your contract'}</h2>
+            <h2 ref={waiting} tabIndex={-1}>Audit running for {target || 'your contract'}</h2>
             <p>Small contracts have taken about two minutes. The report opens here when the run ends.</p>
             <div className="waiting-progress">
               <span className="waiting-time" aria-hidden="true">{seconds} s</span>

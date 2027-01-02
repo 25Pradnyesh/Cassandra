@@ -14,7 +14,7 @@ const VERIFIED = 'quote verified'
 const ELSEWHERE = 'quote is in the file, but not inside this function'
 const MISFITS = ['quote is not in the file', 'this name is not in the file']
 
-type Shown = { filename: string; source: string; result: ClaimResult }
+type Shown = { filename: string; source: string; result: ClaimResult; run?: string }
 const flat = (s: string) => s.replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim()
 const classes = (names: Iterable<string>) => [...names].map((c) => className(c).toLowerCase()).join(', ')
 
@@ -78,7 +78,7 @@ export function CheckPage() {
         {own ? (
           <section aria-labelledby="result-title">
             <div className="wrap check-intro"><h2 id="result-title" ref={heading} tabIndex={-1}>Result</h2></div>
-            <Result shown={own} />
+            <Result key={own.run} shown={own} />
           </section>
         ) : (
           <section aria-labelledby="result-title">
@@ -182,7 +182,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
       failed,
       done: (raw) => {
         try {
-          onResult({ filename, source, result: toClaimResult(raw) })
+          onResult({ filename, source, result: toClaimResult(raw), run: job })
           finish()
         } catch (e) {
           failed((e as Error).message)
@@ -254,7 +254,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
 /** The line where `Contract.name` starts, only to scroll there. 0 if it is not found. */
 function startOf(fn: string, lines: string[]): number {
   const [contract, name] = fn.split('.').map((s) => s.replace(/\$/g, '\\$'))
-  const from = lines.findIndex((l) => new RegExp(`\\b(contract|library|interface)\\s+${contract}\\b`).test(l))
+  const from = contract === '' ? -1 : lines.findIndex((l) => new RegExp(`\\b(contract|library|interface)\\s+${contract}\\b`).test(l))
   return lines.findIndex((l, i) => i > from && new RegExp(`\\b(function|modifier)\\s+${name}(?![\\w$])|^\\s*${name}\\s*\\(`).test(l)) + 1
 }
 

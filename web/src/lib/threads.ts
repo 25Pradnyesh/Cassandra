@@ -17,7 +17,8 @@ export function useThreads(grid: RefObject<HTMLElement | null>, code: RefObject<
       const v = view.getBoundingClientRect()
       const from = [...box.querySelectorAll<HTMLElement>('[data-for]')]
       const d = from.flatMap((el) => {
-        const q = el.getClientRects()[0]!
+        const q = el.getClientRects()[0]
+        if (!q) return [] // not shown
         const to = q.top + q.height / 2
         if (to < (stacked ? v.bottom : 0)) return [] // scrolled past, or under the code window
         return el.dataset.for!.split(',').map((n) => {
