@@ -5,7 +5,6 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassandra_audit.sarif import to_sarif
 from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 from scripts import github_action
 
@@ -73,9 +72,8 @@ def action(tmp_path, monkeypatch):
 def stub_audit(monkeypatch, action, report):
     def run(args, *, cwd, **kwargs):
         assert cwd == Path(github_action.__file__).resolve().parents[1]
-        assert args[1:5] == ["audit", str(action.path), "--json", "--sarif"]
+        assert args[1:] == ["audit", str(action.path), "--json"]
         assert all(action.key not in arg for arg in args)
-        Path(args[-1]).write_text(json.dumps(to_sarif(report, action.path.name)), encoding="utf-8")
         return SimpleNamespace(stdout=report.model_dump_json(), stderr=f"::error::{action.key}\n",
                                returncode=int(bool(report.error)))
 
@@ -130,6 +128,21 @@ def test_provider_key_is_not_published(action, monkeypatch, capsys):
     log = capsys.readouterr().out
     assert action.key not in log
     assert "| ::error::[redacted]" in log
+
+
+def test_single_test_file_uses_the_folder_audit_command(action, monkeypatch):
+    path = action.path.with_suffix(".t.sol")
+    action.path.rename(path)
+    path.write_text("interface C { function f() external; }", encoding="utf-8")
+    action.path = path
+    monkeypatch.setenv("CASSANDRA_CONTRACT", str(path))
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "pull_request")
+    monkeypatch.setenv("CASSANDRA_CHANGED_ONLY", "true")
+    monkeypatch.setenv("CASSANDRA_MAX_FILES", "0")
+    stub_audit(monkeypatch, action, Report(target=str(path)))
+
+    assert github_action.main() == 0
+    assert action.summary.read_text(encoding="utf-8").startswith("## Cassandra findings\n")
 
 
 @pytest.fixture
@@ -215,6 +228,15 @@ def test_folder_without_changed_contracts(folder, monkeypatch):
     assert audited == []
     assert "No contract files changed" in folder.summary.read_text(encoding="utf-8")
     assert read_run(folder)["results"] == []
+
+
+def test_full_folder_without_auditable_contracts_fails(action, monkeypatch):
+    monkeypatch.setenv("GITHUB_EVENT_NAME", "push")
+    monkeypatch.setenv("CASSANDRA_CONTRACT", action.path.parent.name)
+    audited = stub_folder(monkeypatch, action, b"", {})
+    assert github_action.main() == 1
+    assert audited == [] and not action.output.exists()
+    assert "No auditable contract files found." in action.summary.read_text(encoding="utf-8")
 
 
 @pytest.mark.parametrize("event, changed_only", [("push", "true"), ("pull_request", "false")])

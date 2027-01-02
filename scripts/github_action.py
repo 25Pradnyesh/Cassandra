@@ -89,9 +89,9 @@ def changed_paths(workspace: Path) -> set[bytes]:
     return set(diff.stdout.split(b"\0"))
 
 
-def run_audit(path: Path, key: str, *args: str) -> subprocess.CompletedProcess:
+def run_audit(path: Path, key: str) -> subprocess.CompletedProcess:
     exe = Path(sysconfig.get_path("scripts")) / ("cassandra.exe" if os.name == "nt" else "cassandra")
-    result = subprocess.run([str(exe), "audit", str(path), "--json", *args],
+    result = subprocess.run([str(exe), "audit", str(path), "--json"],
                             cwd=Path(__file__).resolve().parents[1],
                             capture_output=True, encoding="utf-8", errors="replace")
     # The bar keeps GitHub from running a "::command" that a contract or a server put into the text.
@@ -100,41 +100,48 @@ def run_audit(path: Path, key: str, *args: str) -> subprocess.CompletedProcess:
     return result
 
 
-def audit_folder(workspace: Path, folder: Path, key: str, fail_on: str) -> int:
-    try:
-        maximum = int(os.getenv("CASSANDRA_MAX_FILES", "5"))
-        if maximum < 0:
-            raise ValueError
-    except ValueError:
-        print("max-files must be a non-negative integer.")
-        return 1
-    changed_only = os.getenv("CASSANDRA_CHANGED_ONLY", "true")
-    if changed_only not in ("true", "false"):
-        print("changed-only must be true or false.")
-        return 1
-    pull_request = changed_only == "true" and os.getenv("GITHUB_EVENT_NAME") == "pull_request"
-    try:
-        changed = changed_paths(workspace) if pull_request else None
-        files, skipped = audit_files(folder)
-    except ValueError as error:
-        print(str(error).replace(key, "[redacted]"))
-        return 1
-    except OSError:
-        print("Could not list contracts in the requested folder.")
-        return 1
-    if changed is not None:
-        selected = [path for path in files if os.fsencode(path.relative_to(workspace).as_posix()) in changed]
-        skipped["unchanged contract files"] += len(files) - len(selected)
-        files = selected
-    if len(files) > maximum:
-        print(f"{len(files)} contract files to audit. Raise max-files or name a smaller folder.")
-        return 1
-    if not files:
-        message = "No contract files changed in the pull request." if pull_request else "No auditable contract files found."
-        append("GITHUB_STEP_SUMMARY", f"{message}\n")
-    for reason, count in sorted(skipped.items()):
-        if count:
-            append("GITHUB_STEP_SUMMARY", f"- Left out: {count} {reason}\n")
+def audit_contracts(workspace: Path, target: Path, key: str, fail_on: str) -> int:
+    single = target.is_file()
+    if single:
+        files = [target]
+    else:
+        try:
+            maximum = int(os.getenv("CASSANDRA_MAX_FILES", "5"))
+            if maximum < 0:
+                raise ValueError
+        except ValueError:
+            print("max-files must be a non-negative integer.")
+            return 1
+        changed_only = os.getenv("CASSANDRA_CHANGED_ONLY", "true")
+        if changed_only not in ("true", "false"):
+            print("changed-only must be true or false.")
+            return 1
+        pull_request = changed_only == "true" and os.getenv("GITHUB_EVENT_NAME") == "pull_request"
+        try:
+            changed = changed_paths(workspace) if pull_request else None
+            files, skipped = audit_files(target)
+        except ValueError as error:
+            print(str(error).replace(key, "[redacted]"))
+            return 1
+        except OSError:
+            print("Could not list contracts in the requested folder.")
+            return 1
+        if changed is not None:
+            selected = [path for path in files if os.fsencode(path.relative_to(workspace).as_posix()) in changed]
+            skipped["unchanged contract files"] += len(files) - len(selected)
+            files = selected
+        if len(files) > maximum:
+            print(f"{len(files)} contract files to audit. Raise max-files or name a smaller folder.")
+            return 1
+        if not files:
+            message = "No contract files changed in the pull request." if pull_request else "No auditable contract files found."
+            append("GITHUB_STEP_SUMMARY", f"{message}\n")
+        for reason, count in sorted(skipped.items()):
+            if count:
+                append("GITHUB_STEP_SUMMARY", f"- Left out: {count} {reason}\n")
+        if not files and not pull_request:
+            print(message)
+            return 1
 
     reports, high = [], 0
     escaped_key = json.dumps(key, ensure_ascii=False)[1:-1]
@@ -155,13 +162,18 @@ def audit_folder(workspace: Path, folder: Path, key: str, fail_on: str) -> int:
         except (OSError, RuntimeError, ValueError):
             report = Report(target=uri, error="The audit produced no usable report.")
         summary, count = summarize(report.model_dump(), key)
-        append("GITHUB_STEP_SUMMARY", f"\n# {markdown(uri, key)}\n\n{summary}")
+        append("GITHUB_STEP_SUMMARY", summary if single else f"\n# {markdown(uri, key)}\n\n{summary}")
         high += count
+        redaction = ""
         if key in uri or key in encoded_uri:
-            uri = ""
-            report = Report(target="", error="The file path contained the API key and was discarded.")
+            redaction = "The file path contained the API key and was discarded."
         elif escaped_key in report.model_dump_json():
-            report = Report(target="", error="The report contained the API key and was discarded.")
+            redaction = "The report contained the API key and was discarded."
+        if redaction:
+            if single:
+                print(redaction)
+                return 1
+            report, uri = Report(target="", error=redaction), ""
         reports.append((report, uri))
     return publish(to_sarif(reports), key, any(report.error for report, _ in reports), fail_on, high)
 
@@ -182,30 +194,7 @@ def main() -> int:
     except (OSError, RuntimeError, ValueError):
         print("contract must resolve to a .sol file or folder inside GITHUB_WORKSPACE and cannot start with '-'.")
         return 1
-    if path.is_dir():
-        return audit_folder(workspace, path, key, fail_on)
-
-    # Keep the raw report in temporary storage until it is ready to publish.
-    with tempfile.TemporaryDirectory(dir=os.environ["RUNNER_TEMP"]) as tmp:
-        sarif = Path(tmp) / "audit.sarif"
-        result = run_audit(path, key, "--sarif", str(sarif))
-        try:
-            report = json.loads(result.stdout)
-            data = json.loads(sarif.read_text(encoding="utf-8"))
-        except (OSError, ValueError):
-            append("GITHUB_STEP_SUMMARY", "## What was not checked\n\nThe audit produced no usable report.\n")
-            print("The audit did not produce a usable report.")
-            return 1
-
-    summary, high = summarize(report, key)
-    append("GITHUB_STEP_SUMMARY", summary)
-    # The CLI writes paths relative to its working directory. GitHub needs the caller's paths.
-    uri = quote(path.relative_to(workspace).as_posix())
-    for run in data["runs"]:
-        for finding in run["results"]:
-            for location in finding["locations"]:
-                location["physicalLocation"]["artifactLocation"]["uri"] = uri
-    return publish(data, key, bool(result.returncode or report["error"]), fail_on, high)
+    return audit_contracts(workspace, path, key, fail_on)
 
 
 def publish(data: dict, key: str, failed: bool, fail_on: str, high: int) -> int:
