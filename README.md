@@ -239,7 +239,7 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
   other, the fix does nothing while a fee is set to zero.
 - It stays noisy: the 28 fixed contracts got 125 other findings, about 2 each from Gemini and 9 each from Codex. No person has
   checked these. On 2 January two AI models read them against the code. Codex read all 125: 63 real, 45 minor, 3 wrong, 14 cannot tell.
-  Gemini read 99. Both called the same 45 of those 99 real. Take that as an upper limit: on 20 findings that Claude had read before, both
+  Gemini read them too: 79 real, 26 minor, 3 wrong, 17 cannot tell. Both called the same 57 real. Take that as an upper limit: on 20 findings that Claude had read before, both
   models found all 6 real ones, but neither recognised any of the 3 wrong ones.
 - In the first run the fixed files gave hints in comments, so its "0 of 32" is weak evidence. The second run had them removed.
 - In the first run, fixed files got 78 other findings, about 3 each. Claude read a random 20 against the code: **6 real** (30%, 95% CI

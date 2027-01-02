@@ -1315,6 +1315,136 @@
    "title": "Cross borrowing can leave the account immediately eligible for liquidation",
    "reason": "Although the cross-borrow account validator only checks the pre-borrow account health factor and per-group LTV limits, the calling execution contract is not shown, so it is unknown whether a post-borrow health factor check is performed after updating debt.",
    "verdict": "cannot tell"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#0": {
+   "title": "Reentrancy in executeIsolateRedeem allows draining escrowed bid funds via executeIsolateAuction",
+   "reason": "VaultLogic.erc20TransferOutBidAmount checks that the pool token balance decreases by exactly the refunded bid amount after the transfer, so reentering executeIsolateAuction to deposit a higher bid and refund the old bid changes the pool balance by the positive bid delta and causes the outer transfer check to revert.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#1": {
+   "title": "Reentrancy in executeIsolateLiquidate allows double-claiming remaining bid amount before loan deletion",
+   "reason": "VaultLogic.erc20TransferOutBidAmount verifies that the pool token balance decreased by exactly the single transfer amount after calling safeTransfer, so reentering executeIsolateLiquidate to transfer the remaining bid amount a second time causes the outer balance check to revert.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#2": {
+   "title": "Last bidder can permanently block post-auction liquidation",
+   "reason": "Once the auction duration expires, executeIsolateAuction and executeIsolateRedeem both revert while executeIsolateLiquidate restricts settlement solely to loanData.lastBidder at line 426, allowing any winning bidder to permanently stall liquidation and lock the escrowed bid and NFT collateral.",
+   "verdict": "real"
+  },
+  "cassandra-real-gemini-imports/2024-07-benddao/IsolateLogic/fixed#3": {
+   "title": "Double-counted extraBorrowAmount in updateInterestRates during isolate liquidation",
+   "reason": "Because vars.totalBorrowAmount already includes the debt shortfall vars.totalExtraAmount, passing their sum to InterestLogic.updateInterestRates at line 463 double-counts vars.totalExtraAmount in liquidityAdded and understates the utilization and interest rates until the next rate update.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#0": {
+   "title": "A withdrawal callback can expose pending payout assets to liquidation",
+   "reason": "Whether an attacker can reenter liquidation between burning shares and transferring assets depends on whether the configured yield vault or asset implementation exposes a withdrawal callback, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#1": {
+   "title": "A deposit callback can expose incoming principal to liquidation",
+   "reason": "Whether an attacker can reenter liquidation before minting the depositor's shares depends on whether the configured yield vault or asset implementation exposes a deposit callback, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#2": {
+   "title": "A caller can change another account\u2019s prize delegation",
+   "reason": "Any caller can pass an existing depositor as the receiver to the sponsor functions, which calls the TWAB controller to reassign that receiver's delegation to the sponsorship address without their consent.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#4": {
+   "title": "Liquidation can accrue more fees than the remaining yield backs",
+   "reason": "Because the liquidatable balance rounds the fee down while liquidation reconstructs gross yield from the output amount, a swap at the quoted limit can mint and accrue total shares exceeding available yield and allow fee minting to dilute depositors.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#8": {
+   "title": "Liquidation shares can be unredeemable while their backing sits idle",
+   "reason": "When underlying tokens are sent directly to an empty vault and a liquidation buys fewer shares than that idle balance, liquidation leaves the assets idle while minting shares and causes subsequent redemptions to revert in the yield vault.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#9": {
+   "title": "One winner's hook can revert claims for other winners",
+   "reason": "Any winner can register a reverting before-claim or after-claim hook, causing batch prize claims that include that winner to revert and waste the claimer's gas until resubmitted separately.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#15": {
+   "title": "Deposits issue shares against assets already backing the vault",
+   "reason": "Because the internal deposit function only transfers the excess over the vault's existing underlying balance from the caller, a depositor can mint shares backed by pre-existing idle assets without paying for them.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#16": {
+   "title": "Liquidation can create a redemption haircut despite full asset backing",
+   "reason": "When a liquidation mints fewer shares than the vault's idle asset balance, those idle assets remain uninvested while the exchange rate calculation only counts withdrawable assets from the yield vault, artificially depressing the redemption rate.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#17": {
+   "title": "Minting accrued fees can transfer a collateral loss to issued shares",
+   "reason": "Because the collateralization check only considers minted total supply without accrued yield fee shares, anyone can mint accrued fees after a partial loss and dilute existing depositors below full backing.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#19": {
+   "title": "Rounding each liquidation independently can erase the accrued fee",
+   "reason": "Rounding the fee to zero per liquidation without carrying remainders forward does allow fees to be erased, though doing so requires splitting liquidations into dust-sized fills of a few base units per transaction and causes negligible harm.",
+   "verdict": "minor"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#21": {
+   "title": "A temporary withdrawal limit is treated as a loss of principal",
+   "reason": "Because the exchange rate calculation prices all vault shares using the yield vault's maximum currently permitted withdrawal, a temporary withdrawal cap on the yield vault forces redemptions to pay out at a discounted rate even without any loss of principal.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#22": {
+   "title": "A recorded impairment caps redemptions after collateral recovers",
+   "reason": "Because burning shares updates the last recorded exchange rate after a loss and the exchange rate calculation caps withdrawable assets at that recorded rate, a subsequent recovery in the yield vault cannot restore the redemption rate for remaining holders.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#23": {
+   "title": "A complete loss is priced as full collateralization",
+   "reason": "When withdrawable assets in the yield vault fall to zero while shares remain outstanding, the exchange rate calculation falls back to one asset unit per share and permits new deposits that are immediately diluted by the previously worthless shares.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#24": {
+   "title": "A successful inner deposit can mint outer shares without adding backing",
+   "reason": "Because the internal deposit function ignores the shares returned by the inner yield vault deposit, a deposit whose inner share calculation rounds to zero still mints outer shares and leaves the vault undercollateralized.",
+   "verdict": "real"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#25": {
+   "title": "Slither: reentrancy-no-eth",
+   "reason": "Whether a nested liquidation can exploit the yield budget before the outer liquidation mints its output shares depends on whether the configured yield vault or asset implementation exposes a deposit callback, which is not shown.",
+   "verdict": "cannot tell"
+  },
+  "cassandra-real-codex-imports/2023-07-pooltogether/Vault/fixed#30": {
+   "title": "Slither: unused-return",
+   "reason": "Because liquidation ignores the return value of the inner yield vault deposit, an inner deposit that consumes idle assets while rounding to zero inner shares still mints unbacked outer shares.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#0": {
+   "title": "Rounding can make redeemableCredit exceed targetTotalSupply and revert",
+   "reason": "SimplePSM rounding can make redeemableCredit exceed targetTotalSupply and revert totalBorrowedCredit, but only in the unusual setup where creditMultiplier is below 1e18 and there is essentially no borrowed credit in the system.",
+   "verdict": "minor"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#1": {
+   "title": "CREDIT holders can redeem at the old creditMultiplier just before a loss markdown",
+   "reason": "An ordinary user can front-run a foreseeable loss-reporting transaction with SimplePSM.redeem at the old creditMultiplier, avoiding their share of the markdown and increasing the loss borne by remaining holders.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#2": {
+   "title": "Just-in-time gauge voting captures the GUILD share of a profit",
+   "reason": "Any user can front-run a profit notification with GuildToken.incrementGauge, capture a pro-rata share of the GUILD profit split when notifyPnL updates gaugeProfitIndex, and exit via decrementGauge, diluting long-term voters.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#3": {
+   "title": "Gauge voters can exit before the loss is recorded and avoid slashing",
+   "reason": "Gauge voters can front-run a loss-reporting transaction with GuildToken.decrementGauge before notifyGaugeLoss updates lastGaugeLoss, escaping slashing whenever the remaining debt ceiling covers the gauge's issuance.",
+   "verdict": "real"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#4": {
+   "title": "Guild share of profit is stranded when the gauge has zero weight",
+   "reason": "GuildToken._decrementGaugeWeight on the debt ceiling check together with LendingTerm.debtCeiling returning zero at zero weight prevents a gauge's weight from reaching zero while it has active issuance, and LendingTerm always calls notifyPnL before reducing issuance to zero.",
+   "verdict": "wrong"
+  },
+  "cassandra-real-claude-imports/2023-12-ethereumcreditguild/ProfitManager/fixed#5": {
+   "title": "Loss is spread over totalSupply() without unvested rebase rewards, over-discounting CREDIT",
+   "reason": "ProfitManager.notifyPnL computes the creditMultiplier markdown using CreditToken.totalSupply rather than targetTotalSupply, omitting unvested rebase rewards from ERC20RebaseDistributor.distribute and over-discounting CREDIT while inflating borrower debt.",
+   "verdict": "real"
   }
  }
 }
