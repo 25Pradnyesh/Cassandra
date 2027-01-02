@@ -7,7 +7,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from cassandra_audit import cli, doctor, project, setup
+from cassandra_audit import cli, doctor, llm, project, setup
 from cassandra_audit.agents import __main__ as agents
 from cassandra_audit.agents import cross
 from cassandra_audit.llm import Usage
@@ -140,6 +140,46 @@ def test_audit_folder_keeps_reports_after_a_failure(tmp_path, monkeypatch, capsy
         assert "Contracts together" in out
         assert out.splitlines()[-3:] == ["  A.sol: 0 findings, some parts not checked",
                                          "  B.sol: FAILED, 0 findings, some parts not checked", "  C.sol: 0 findings"]
+
+
+def test_audit_folder_stops_when_all_models_reach_their_limit(tmp_path, monkeypatch, capsys):
+    for name in ("A.sol", "B.sol", "C.sol", "D.sol"):
+        (tmp_path / name).write_text("contract C { function f() public {} }", encoding="utf-8")
+    calls, models = [], []
+
+    def provider(prompt, schema, model, timeout, tmp):
+        models.append(model)
+        raise RuntimeError("You've hit your usage limit.")
+
+    def audit(path, chaos):
+        calls.append(path.name)
+        if path.name == "A.sol":
+            return Report(target=str(path), input_tokens=31)
+        try:
+            llm.complete("audit", Report)
+        except RuntimeError as exc:
+            return Report(target=str(path), error=str(exc))
+
+    monkeypatch.setenv("CASSANDRA_MODEL", "gpt-first,gpt-last")
+    monkeypatch.delenv("CASSANDRA_API_URL", raising=False)
+    monkeypatch.setattr(llm, "_spent", {})
+    monkeypatch.setattr(llm, "_codex", provider)
+    monkeypatch.setattr(agents, "audit", audit)
+    monkeypatch.setattr(agents, "review", lambda *args: pytest.fail("cross review ran after the limit"))
+    sarif = tmp_path / "report.sarif"
+    assert cli.main(["audit", str(tmp_path), "--yes", "--json", "--sarif", str(sarif)]) == 1
+    out, err = capsys.readouterr()
+    assert calls == ["A.sol", "B.sol"] and models == ["gpt-first", "gpt-last"]
+    first, failed, *pending, together = json.loads(out)
+    assert first["input_tokens"] == 31 and failed["error"] == "You've hit your usage limit."
+    assert [r["error"] for r in pending] == ["usage limit reached before this file was audited"] * 2
+    coverage, = together["coverage"]
+    assert together["error"] == "usage limit reached" and not coverage["checked"]
+    assert coverage["reason"] == "Contracts were not checked together"
+    assert err.lower().count("run again later") == 1 and sarif.is_file()
+    with pytest.raises(RuntimeError, match="usage limit"):
+        llm.complete("audit", Report)
+    assert models == ["gpt-first", "gpt-last"] * 2
 
 
 @pytest.mark.parametrize("as_json", [False, True])

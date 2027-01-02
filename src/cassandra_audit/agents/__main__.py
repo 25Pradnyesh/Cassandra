@@ -8,6 +8,7 @@ from pathlib import Path
 
 from cassandra_audit.agents.cross import SURFACE, review
 from cassandra_audit.agents.graph import WORKERS, audit
+from cassandra_audit.llm import all_models_spent
 from cassandra_audit.project import audit_files
 from cassandra_audit.sarif import to_sarif
 from cassandra_audit.schema import Coverage, Finding, Report
@@ -122,9 +123,12 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
 
     reports = []
     stopped = False
+    limit_reached = False
     for i, (path, name) in enumerate(zip(files, names), 1):
         if stopped:
             report = Report(target=str(path), error="stopped before this file was audited")
+        elif limit_reached:
+            report = Report(target=str(path), error="usage limit reached before this file was audited")
         else:
             print(f"{i} of {len(files)}: {name}", file=sys.stderr)
             try:
@@ -135,13 +139,20 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
             except Exception as exc:
                 report = Report(target=str(path), error=f"{type(exc).__name__}: {exc}")
         reports.append(report)
-        if report.error:
+        if report.error and not limit_reached:
             print(f"{name}: {' '.join(report.error.splitlines())}", file=sys.stderr)
+            if not stopped and all_models_spent():
+                limit_reached = True
+                print("All models have reached their usage limit. Run again later.", file=sys.stderr)
         if not args.json:
             _print_report(report)
 
     cross = None
-    if not stopped and len(files) >= 2:
+    if limit_reached and len(files) >= 2:
+        cross = Report(target=str(args.path), error="usage limit reached", coverage=[
+            Coverage(surface=SURFACE, checked=False, reason="Contracts were not checked together"),
+        ])
+    elif not stopped and len(files) >= 2:
         try:
             cross = review(files, args.path)
         except KeyboardInterrupt:

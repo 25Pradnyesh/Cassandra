@@ -171,6 +171,23 @@ def test_same_name_in_two_contracts_is_not_missing():
     assert result.functions == {"A.f": V.VERIFIED, "B.f": V.ELSEWHERE}
 
 
+def test_overloads_are_judged_against_their_own_bodies():
+    source = """contract Vault {
+        function pay(uint256 amount) public { total = amount; }
+        function pay(Types.Account[] memory accounts, address recipient) public { owner = recipient; }
+        function balance() public {}
+    }"""
+    quote = "total = amount;"
+    report = f"I checked it. {quote}"
+    result = verify([claim(["Vault.pay"], [quote])], report, source)
+    assert result.functions == {"Vault.pay(uint256)": V.VERIFIED, "Vault.pay(Types.Account[],address)": V.ELSEWHERE,
+                                "Vault.balance": None}
+    result = verify([claim(["Vault::pay(Types.Account[], address)"], [quote])], report, source)
+    assert result.functions == {"Vault.pay(uint256)": None, "Vault.pay(Types.Account[],address)": V.ELSEWHERE,
+                                "Vault.balance": None}
+    assert [row.function for row in result.rows] == ["Vault.pay(Types.Account[],address)"]
+
+
 def test_the_model_cannot_add_claims_or_quotes():
     result = verify([claim(["setFee"], ["feeBps = newFee;"]), claim(["draw"], said="Draw is fine.")],
                     "I checked it.", SOURCE)

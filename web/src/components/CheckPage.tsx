@@ -253,6 +253,8 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
 
 /** The line where `Contract.name` starts, only to scroll there. 0 if it is not found. */
 function startOf(fn: string, lines: string[]): number {
+  // A name alone can point to the wrong overload.
+  if (fn.includes('(')) return 0
   const [contract, name] = fn.split('.').map((s) => s.replace(/\$/g, '\\$'))
   const from = contract === '' ? -1 : lines.findIndex((l) => new RegExp(`\\b(contract|library|interface)\\s+${contract}\\b`).test(l))
   return lines.findIndex((l, i) => i > from && new RegExp(`\\b(function|modifier)\\s+${name}(?![\\w$])|^\\s*${name}\\s*\\(`).test(l)) + 1

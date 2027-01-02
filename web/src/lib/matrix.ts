@@ -111,6 +111,7 @@ export function buildMatrix(report: Report, source: string): Matrix {
 
 /** `setFee` when that is unambiguous, otherwise `Treasury.setFee`. */
 export function shortName(fn: string, all: string[]): string {
-  const short = fn.slice(fn.lastIndexOf('.') + 1)
-  return all.filter((f) => f.slice(f.lastIndexOf('.') + 1) === short).length > 1 ? fn : short
+  const unqualified = (f: string) => f.replace(/^[^(]*\./, '')
+  const short = unqualified(fn)
+  return all.filter((f) => unqualified(f) === short).length > 1 ? fn : short
 }

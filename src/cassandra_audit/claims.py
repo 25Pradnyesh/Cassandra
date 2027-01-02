@@ -9,6 +9,7 @@ Plain code then compares every quote with the contract.
 import argparse
 import re
 import sys
+from collections import Counter
 from enum import StrEnum
 from pathlib import Path
 from typing import Literal
@@ -101,6 +102,30 @@ def _name(raw: str) -> str:
     return ".".join(words)
 
 
+def _parameters(declaration: str) -> str:
+    _, opening, tail = strip_comments(declaration).partition("(")
+    if not opening:
+        return ""
+    types, tokens, depth = [], [], 0
+    for match in _TOKEN.finditer(tail):
+        token = match[0]
+        if depth == 0 and token in (",", ")"):
+            if (len(tokens) > 1 and re.fullmatch(r"[\w$]+", tokens[-1]) and tokens[-2] != "."
+                    and tokens[-1] not in ("payable", "external", "internal", "pure", "view",
+                                           "memory", "storage", "calldata")):
+                tokens.pop()
+            if tokens:
+                type_name = " ".join(t for t in tokens if t not in ("memory", "storage", "calldata"))
+                types.append(re.sub(r"\s*([^\w$\s])\s*", r"\1", type_name))
+            if token == ")":
+                return "(" + ",".join(types) + ")"
+            tokens.clear()
+        else:
+            depth += (token in ("(", "[")) - (token in (")", "]"))
+            tokens.append(token)
+    return ""
+
+
 def _parts(quote: str) -> list[str]:
     """Patterns to find in `_code` text, in this order. Reports shorten code with dots."""
     parts, last = [""], None
@@ -166,10 +191,15 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
     text = split_source_lines(source)
     source = "\n".join(text)
     code, said_text = _code(source), "".join(report.split())
-    # shortcut: overloads share a name, so one verified body counts for all; key by signature when that matters.
-    bodies = [(f"{b.contract}.{b.name}", range(b.first, b.last + 1), _code(b.text)) for b in function_spans(source)]
+    spans = list(function_spans(source))
+    counts = Counter((b.contract, b.name) for b in spans)
+    bodies = {}
+    for b in spans:
+        name, parameters = f"{b.contract}.{b.name}", _parameters(b.declaration) or "()"
+        key = name + parameters if counts[b.contract, b.name] > 1 else name
+        bodies[key] = name, parameters, range(b.first, b.last + 1), _code(b.text)
     bare = strip_comments(source).split("\n")
-    result = Result(functions={name: None for name, *_ in bodies}, rows=[])
+    result = Result(functions=dict.fromkeys(bodies), rows=[])
     for claim in claims:
         said = "".join(claim.said.split())
         if not said or said not in said_text:
@@ -177,17 +207,20 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
             continue
         quotes = [q for q in claim.quotes if "".join(q.split()) in said_text]
         for raw in dict.fromkeys(claim.functions):
-            name = _name(raw)
+            name, parameters = _name(raw), _parameters(raw)
             if not name:  # such as `the function`: it names nothing that could be looked up
                 continue
-            targets = [f for f in result.functions if name in ("*", f) or f.endswith(f".{name}")
-                       or f.startswith(f"{name}.")]
-            for function in targets or [name]:
+            targets = [f for f, (owner, types, _, _) in bodies.items()
+                       if name == "*" or (name in (owner, owner.partition(".")[2])
+                                          and (not parameters or parameters == types))
+                       or (not parameters and owner.startswith(f"{name}."))]
+            for function in targets or [name + parameters]:
                 # Public variables have getters and imported functions have callers: real names, but no body here.
                 known = targets or _mentions(name, "\n".join(bare))
                 verdicts, matched = [Verdict.NO_QUOTE if known else Verdict.NO_FUNCTION], set()
-                for owner, span, body in bodies:
-                    for q in quotes if owner == function else []:
+                if targets:
+                    _, _, span, body = bodies[function]
+                    for q in quotes:
                         verdicts.append(_judge(q, claim.lines, body, code, text, span))
                         if verdicts[-1] is Verdict.VERIFIED:
                             matched |= _locate(q, claim.lines, bare, span)
@@ -199,7 +232,7 @@ def verify(claims: list[Claim], report: str, source: str) -> Result:
                 if targets:
                     old = result.functions[function]
                     result.functions[function] = min([best, old or best], key=RANK.index)
-    result.named = [f for f, v in result.functions.items() if v is None and _mentions(f, report)]
+    result.named = [f for f, v in result.functions.items() if v is None and _mentions(f.partition("(")[0], report)]
     return result
 
 

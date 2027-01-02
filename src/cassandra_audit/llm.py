@@ -272,6 +272,11 @@ def cli(model: str) -> str:
     return "agy" if model.startswith("gemini") else "claude" if model.startswith("claude") else "codex"
 
 
+def all_models_spent() -> bool:
+    base, now = _chat_api.api_base(), time.monotonic()
+    return all(_spent.get((base, model), 0) > now for model in models())
+
+
 def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None = None) -> tuple[T, Usage]:
     """Return a validated `output`. Its fields must have no defaults (strict JSON schema)."""
     # Windows looks in the current folder first, which may be the untrusted project being audited.
@@ -296,10 +301,10 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
         except RuntimeError as e:
             quota = isinstance(e, _chat_api.QuotaReached) if base else SPENT.search(str(e))
             too_long = isinstance(e, _TooLong)
-            if i + 1 == len(left) or not (quota or too_long):
-                raise
             if quota:
                 _spent[base, model] = time.monotonic() + SKIP_FOR
+            if i + 1 == len(left) or not (quota or too_long):
+                raise
             print(f"{model} {'cannot read a prompt this long' if too_long else 'is busy or has reached its limit'}, "
                   f"using {left[i + 1]}", file=sys.stderr)
         else:
