@@ -19,7 +19,7 @@ from threading import Lock
 
 from pydantic import BaseModel
 
-from cassandra_audit.agents.graph import audit
+from cassandra_audit.agents.graph import audit, list_functions, static_analysis
 from cassandra_audit.evals.__main__ import git, run_case, save
 from cassandra_audit.evals.benchmark import ROOT, Case
 from cassandra_audit.evals.score import wilson
@@ -54,6 +54,12 @@ def match(bug: str, report: Report) -> dict:
     result = "found" if any(f.status in FOUND for f in hits) else "note" if hits else "missed"
     return {"result": result, "findings": [f"{f.contract}.{f.function}: {f.title}" for f in hits],
             "reason": answer.reason}
+
+
+def slither(path: Path, root: Path) -> Report:
+    source = path.read_text("utf-8")
+    found = static_analysis({"path": str(path), "root": str(root), "source": source, "functions": list_functions(source)})
+    return Report(target=str(path), findings=found["alerts"])
 
 
 def locate(root: Path, file: str) -> Path:
@@ -97,6 +103,7 @@ def main() -> None:
     p.add_argument("--jobs", type=int, default=3)
     p.add_argument("--versions", nargs="+", choices=["buggy", "fixed"], default=["buggy", "fixed"])
     p.add_argument("--projects", action="store_true", help="read the imports too")
+    p.add_argument("--auditor", choices=["cassandra", "slither"], default="cassandra")
     p.add_argument("--unseen", action="store_true", help="the audits of scripts/fetch_unseen.py, only buggy versions")
     p.add_argument("--name", default="", help="suffix of the result file")
     args = p.parse_args()
@@ -108,7 +115,7 @@ def main() -> None:
     # Smallest first, so a run that hits the plan's limit still covers as many contracts as possible.
     cases = sorted(manifest["cases"], key=lambda c: c["lines"])[args.skip:args.limit]
     model = f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} effort={os.getenv('CASSANDRA_EFFORT', 'medium')}"
-    out = ROOT / "results" / f"cassandra-real{'-unseen' if args.unseen else ''}{args.name}.json"
+    out = ROOT / "results" / f"{args.auditor}-real{'-unseen' if args.unseen else ''}{args.name}.json"
     commit = git("rev-parse", "HEAD:src/cassandra_audit/agents")
     record = {"model": model, "dataset_commit": manifest["commit"], "agents_tree": commit,
               "input": "project" if args.projects else "file", "reports": {}, "matches": {}}
@@ -130,7 +137,7 @@ def main() -> None:
         else:
             root = CACHE / ("projects" if args.projects else "cases") / case["id"] / version
             path = locate(root, case["file"]) if args.projects else next(root.glob("*.sol"))
-            report = run_case(partial(audit, root=root), Case(id=key, path=path, gold=[]))
+            report = run_case(partial(slither if args.auditor == "slither" else audit, root=root), Case(id=key, path=path, gold=[]))
             report.target = key
             with lock:
                 record["reports"][key] = report.model_dump(mode="json")

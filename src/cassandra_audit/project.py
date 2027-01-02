@@ -177,7 +177,7 @@ class _Resolver:
                 yield folder / lib / package / "contracts" / rest
 
     def find(self, source: Path, value: str) -> Path | None:
-        if not value or value.startswith("/") or ":" in value or "\\" in value or "\0" in value:
+        if not value or ":" in value or "\\" in value or "\0" in value:
             return None
         return next((found for c in self._candidates(source, value) if (found := self._file(c))), None)
 

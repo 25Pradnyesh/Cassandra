@@ -312,3 +312,11 @@ def test_libraries_of_a_repository_with_several_packages(tmp_path):
     assert core.root == repo and core.missing == ["@x/Z.sol"]
     own = project.load(repo / "packages/own/B.sol")
     assert names(own) == ["B.sol", "node_modules/@x/Y.sol"]
+
+
+def test_import_with_a_leading_slash_needs_a_remapping_into_the_project(tmp_path):
+    write(tmp_path, {"foundry.toml": '[profile.default]\nremappings = ["/=src"]\n',
+                     "src/A.sol": 'import "/lib/B.sol"; import "//host/share/C.sol"; import "/../../Key.sol"; contract A {}',
+                     "src/lib/B.sol": "contract B {}"})
+    found = project.load(tmp_path / "src/A.sol")
+    assert found.remaps == ["/lib/B.sol=src/lib/B.sol"] and found.missing == ["//host/share/C.sol", "/../../Key.sol"]

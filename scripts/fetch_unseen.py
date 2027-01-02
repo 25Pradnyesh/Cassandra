@@ -15,11 +15,24 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import yaml
-from fetch_projects import CACHE, ROOT, SETTINGS, clone, complete, package_folder
+from fetch_projects import CACHE, ROOT, SETTINGS, clone, complete, git, package_folder, unpack
 
 from cassandra_audit.agents.graph import list_functions
 from cassandra_audit.project import load
 
+# Libraries that these projects name in their own way: npm package and version, or repository and commit.
+LIBRARIES = {
+    "2024-01-init-capital-invitational": {
+        "contracts/.cache/OpenZeppelin/v4.9.3": ("@openzeppelin/contracts", "4.9.3"),
+        "contracts/.cache/OpenZeppelin-Upgradeable/v4.9.3": ("@openzeppelin/contracts-upgradeable", "4.9.3")},
+    "2024-04-noya": {"node_modules/@openzeppelin/contracts-5.0": ("@openzeppelin/contracts", "5.0.2")},
+    "2024-03-abracadabra-money": {
+        "lib/openzeppelin-contracts": ("https://github.com/OpenZeppelin/openzeppelin-contracts",
+                                       "e50c24f5839db17f46991478384bfda14acfb830"),
+        "lib/solmate": ("https://github.com/transmissions11/solmate", "0384dbaaa4fcb5715738a9254a7c0a4cb62cf458"),
+        "lib/solady": ("https://github.com/Vectorized/solady", "9deb9ed36a27261a8745db5b7cd7f4cdc3b1cd4e"),
+        "lib/BoringSolidity": ("https://github.com/Abracadabra-money/BoringSolidity",
+                               "16e10d3faa1a5eda32668619b6c560e925d85255")}}
 LINK = re.compile(r"github\.com/[^/\s]+/[^/\s]+/blob/[^/\s]+/([^\s)#\]]+\.sol)")
 
 
@@ -48,6 +61,16 @@ def build(config: Path) -> tuple[list[dict], list[str]]:
         return [], [f"{audit['id']}: no links"]
     ref = audit.get("base_commit") or "HEAD"
     repo = clone(audit["id"], ref, next(names[0] for names in linked.values() if names)).resolve()
+    for target, (source, version) in LIBRARIES.get(audit["id"], {}).items():
+        if (repo / target).exists():
+            continue
+        if source.startswith("https:"):
+            (repo / target).mkdir(parents=True)
+            git(repo / target, "init", "-q")
+            git(repo / target, "fetch", "-q", "--depth", "1", source, version)
+            git(repo / target, "-c", "advice.detachedHead=false", "checkout", "-q", "FETCH_HEAD")
+        else:
+            unpack(repo, source, version, target)
     cases, log = {}, []
     for bug in audit["vulnerabilities"]:
         names = (path for n in linked[bug["id"]] if (path := locate(repo, n)))

@@ -73,9 +73,9 @@ def wanted_version(folder: Path, name: str) -> str:
         return "latest"
 
 
-def unpack(folder: Path, name: str) -> str:
+def unpack(folder: Path, name: str, version: str = "", target: str = "") -> str:
     """Put the Solidity files of one npm package in node_modules. Its scripts never run."""
-    version = wanted_version(folder, name)
+    version = version or wanted_version(folder, name)
     npm = shutil.which("npm")
     out = subprocess.run([npm, "view", f"{name}@{version}", "version", "dist.tarball", "--json"],
                          capture_output=True, text=True, cwd=CACHE)
@@ -86,7 +86,7 @@ def unpack(folder: Path, name: str) -> str:
         return f"{name}@{version}: not on npm"
     with urllib.request.urlopen(url, timeout=120) as reply:
         archive = tarfile.open(fileobj=io.BytesIO(reply.read()))
-    target = (folder / "node_modules" / name).resolve()
+    target = (folder / (target or f"node_modules/{name}")).resolve()
     for member in archive:
         path = (target / Path(*Path(member.name).parts[1:])).resolve()
         if member.isfile() and path.suffix == ".sol" and path.is_relative_to(target):
