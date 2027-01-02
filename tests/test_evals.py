@@ -258,3 +258,64 @@ def test_real_match_counts_notes_apart(monkeypatch):
         monkeypatch.setattr(real, "complete", lambda *_, same=same: (real.Match(reason="", same=same), None))
         assert real.match("bug", report)["result"] == expected
     assert real.match("bug", Report(target="x"))["result"] == "missed"
+
+
+def test_real_summary_counts_failed_buggy_audits_as_misses():
+    from cassandra_audit.evals import real
+
+    cases = [{"id": name, "bugs": [{"id": "1"}, {"id": "2"}]} for name in ("ok", "failed", "skipped")]
+    record = {"reports": {}, "matches": {}}
+    for version in ("buggy", "fixed"):
+        for name in ("ok", "failed"):
+            key = f"{name}/{version}"
+            record["reports"][key] = Report(target=key, error="boom" if name == "failed" else "").model_dump()
+        record["matches"][f"ok/{version}/1"] = {"result": "found"}
+        record["matches"][f"ok/{version}/2"] = {"result": "missed"}
+    scores = real.summary(cases, record)
+    assert (scores["buggy"]["bugs"], scores["buggy"]["reported_ci95"]) == (4, wilson(1, 4))
+    assert (scores["fixed"]["bugs"], scores["fixed"]["reported_ci95"]) == (2, wilson(1, 2))
+
+
+def test_real_resumes_matching_without_repeating_audit(tmp_path, monkeypatch):
+    from cassandra_audit.evals import real
+
+    data = tmp_path / "data/real"
+    data.mkdir(parents=True)
+    (data / "manifest.json").write_text(json.dumps({"commit": "test", "cases": [
+        {"id": "case", "lines": 1, "audit": "audit", "bugs": [{"id": "1"}, {"id": "2"}]},
+    ]}), encoding="utf-8")
+    (tmp_path / "results").mkdir()
+    out = tmp_path / "results/cassandra-real.json"
+    case = tmp_path / "cases/case/buggy"
+    case.mkdir(parents=True)
+    (case / "A.sol").touch()
+    findings = tmp_path / "audit/findings"
+    findings.mkdir(parents=True)
+    for bug in ("1", "2"):
+        (findings / f"{bug}.md").write_text(bug, encoding="utf-8")
+    audits, matches = [], []
+
+    def run_case(audit, case):
+        audits.append(case.id)
+        return Report(target=case.id)
+
+    def match(bug, report):
+        assert report.target in json.loads(out.read_text("utf-8"))["reports"]
+        matches.append(bug)
+        if matches == ["1", "2"]:
+            raise RuntimeError("matching failed")
+        return {"result": "missed"}
+
+    monkeypatch.setattr(real, "ROOT", tmp_path)
+    monkeypatch.setattr(real, "CACHE", tmp_path)
+    monkeypatch.setattr(real, "FINDINGS", tmp_path)
+    monkeypatch.setattr(real, "git", lambda *args: "test")
+    monkeypatch.setattr(real, "run_case", run_case)
+    monkeypatch.setattr(real, "match", match)
+    monkeypatch.setattr(sys, "argv", ["real", "--versions", "buggy"])
+
+    real.main()
+    assert set(json.loads(out.read_text("utf-8"))["matches"]) == {"case/buggy/1"}
+    real.main()
+    assert audits == ["case/buggy"] and matches == ["1", "2", "2"]
+    assert set(json.loads(out.read_text("utf-8"))["matches"]) == {"case/buggy/1", "case/buggy/2"}

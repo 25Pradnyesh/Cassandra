@@ -15,6 +15,7 @@ import sys
 from concurrent.futures import ThreadPoolExecutor, as_completed
 from functools import partial
 from pathlib import Path
+from threading import Lock
 
 from pydantic import BaseModel
 
@@ -64,17 +65,28 @@ def locate(root: Path, file: str) -> Path:
 def summary(cases: list[dict], record: dict) -> dict:
     out = {}
     for version in ("buggy", "fixed"):
-        rows = [record["matches"].get(f"{c['id']}/{version}/{b['id']}") for c in cases for b in c["bugs"]]
-        rows = [r for r in rows if r]
-        reports = [Report.model_validate(r) for k, r in record["reports"].items() if k.endswith(f"/{version}")]
-        done = [r for r in reports if not r.error]
+        reports = {k: Report.model_validate(r) for k, r in record["reports"].items() if k.endswith(f"/{version}")}
+        rows = []
+        missed = 0
+        for case in cases:
+            key = f"{case['id']}/{version}"
+            if key not in reports:
+                continue
+            if reports[key].error:
+                if version == "buggy":
+                    missed += len(case["bugs"])
+                continue
+            rows.extend(record["matches"][name] for b in case["bugs"]
+                        if (name := f"{key}/{b['id']}") in record["matches"])
+        done = [r for r in reports.values() if not r.error]
         found = sum(r["result"] == "found" for r in rows)
+        bugs = len(rows) + missed
         out[version] = {
-            "bugs": len(rows), "reported": found, "reported_ci95": wilson(found, len(rows)),
+            "bugs": bugs, "reported": found, "reported_ci95": wilson(found, bugs),
             "as_note": sum(r["result"] == "note" for r in rows),
             "audits": len(done), "errors": len(reports) - len(done),
             "findings_called_bugs": sum(f.status in FOUND for r in done for f in r.findings),
-            "input_tokens": sum(r.input_tokens for r in reports)}
+            "input_tokens": sum(r.input_tokens for r in reports.values())}
     return out
 
 
@@ -105,7 +117,9 @@ def main() -> None:
                 p.error(f"{out.name} was made with another {key}: {old[key]}")
         record = old
 
-    def one(case: dict, version: str) -> tuple[str, dict, dict]:
+    lock = Lock()
+
+    def one(case: dict, version: str) -> tuple[str, Report, list[str]]:
         key = f"{case['id']}/{version}"
         saved = record["reports"].get(key)
         if saved and not saved["error"]:
@@ -115,27 +129,30 @@ def main() -> None:
             path = locate(root, case["file"]) if args.projects else next(root.glob("*.sol"))
             report = run_case(partial(audit, root=root), Case(id=key, path=path, gold=[]))
             report.target = key
-        found = {}
+            with lock:
+                record["reports"][key] = report.model_dump(mode="json")
+                save(out, record)
+        found = []
         for bug in case["bugs"] if not report.error else []:
             name = f"{key}/{bug['id']}"
             if name not in record["matches"]:
                 text = (FINDINGS / case["audit"] / "findings" / f"{bug['id']}.md").read_text("utf-8")[:8000]
-                found[name] = match(text, report)
-        return key, report.model_dump(mode="json"), found
+                result = match(text, report)
+                with lock:
+                    record["matches"][name] = result
+                    save(out, record)
+                found.append(result["result"])
+        return key, report, found
 
     todo = [(c, v) for c in cases for v in args.versions]
     with ThreadPoolExecutor(args.jobs) as pool:
         for i, job in enumerate(as_completed([pool.submit(one, *t) for t in todo]), 1):
             try:
                 key, report, found = job.result()
-            except Exception as e:  # matching failed: the next run tries again
+            except Exception as e:
                 print(f"[{i}/{len(todo)}] {type(e).__name__}: {str(e)[:300]}", flush=True)
                 continue
-            record["reports"][key] = report
-            record["matches"] |= found
-            save(out, record)
-            print(f"[{i}/{len(todo)}] {key} {report['seconds']:.0f}s {[m['result'] for m in found.values()]} "
-                  f"{report['error'][:200]}", flush=True)
+            print(f"[{i}/{len(todo)}] {key} {report.seconds:.0f}s {found} {report.error[:200]}", flush=True)
     record["scores"] = summary(manifest["cases"], record)
     save(out, record)
     print(json.dumps(record["scores"], indent=1))
