@@ -771,7 +771,7 @@ def test_stopping_static_analysis_closes_the_tool_server(vault, monkeypatch):
         stopped = pool.submit(graph.audit, vault, on_step=steps.append, cancel=cancel)
         handle = None
         try:
-            assert entered.wait(5)
+            assert entered.wait(30)  # a busy computer starts processes slowly
             pid = int(pid_file.read_text())
             if os.name == "nt":
                 import win32api
