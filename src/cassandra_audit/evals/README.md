@@ -5,8 +5,7 @@ uv run python scripts/fetch_benchmark.py          # once: downloads the data, re
 uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout|holdout2|logic [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
-Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
-is offline unless `WANDB_MODE` says otherwise. `--resume` keeps finished cases, reruns errors, and
+Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs). `--resume` keeps finished cases, reruns errors, and
 refuses to mix commits or models. It cannot see uncommitted edits, so commit before a long run.
 
 ## Slither baseline

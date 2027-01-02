@@ -106,11 +106,6 @@ def main() -> None:
     print(json.dumps({k: record[k] for k in ("scores", "judge") if k in record}, indent=1))
     print(f"saved {out}")
 
-    os.environ.setdefault("WANDB_MODE", "offline")
-    import wandb
-    with wandb.init(project="cassandra-evals", name=f"{out.stem}", dir=ROOT, config=record) as run:
-        run.log(record["scores"])
-
 
 if __name__ == "__main__":
     main()
