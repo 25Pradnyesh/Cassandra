@@ -188,10 +188,11 @@ def test_page_is_told_who_receives_the_file(client, monkeypatch):
     assert client.get("/api/config").json() == {"live": False, "sent_to": []}
 
 
-def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path):
+@pytest.mark.parametrize("encoding", ["utf-8", "utf-16"])
+def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path, encoding):
     file = tmp_path / "src" / "A.sol"
     file.parent.mkdir()
-    file.write_text(GOOD["source"], encoding="utf-8")
+    file.write_text(GOOD["source"], encoding=encoding)
     seen = []
     monkeypatch.setattr(server, "audit", lambda path, **kw: seen.append(path) or Report(target=str(path)))
     r = client.post("/api/file-audits", json={"path": f'"{file}"'})
@@ -238,6 +239,13 @@ def test_claim_check_round_trip(checker):
     response = checker.delete(f"/api/audits/{key}")
     assert response.status_code == 409 and response.json() == {"error": "claim checks cannot be stopped"}
     assert checker.get("/api/reports").json() == []
+
+
+def test_claim_check_accepts_two_full_files(checker):
+    padding = "\n" * 199_000  # each doubles in JSON
+    body = {"report": CHECK["report"] + padding, "contract": CHECK["contract"] + padding}
+    assert checker.post("/api/claims", json=body).status_code == 202
+    finish(checker, server._job["id"], "claims")
 
 
 @pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])

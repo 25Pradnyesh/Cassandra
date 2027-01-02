@@ -106,6 +106,10 @@ def test_line_quotes_preserve_tokens():
         assert bool(proven([check], source)) is matches
 
 
+def test_quotes_keep_their_line_after_a_comment_with_cr_only_line_endings():
+    assert cross._quote_lines("/* a\rb */\ruint256 x;") == {3: "\nuint256\nx\n;\n"}
+
+
 def test_import_links_files_but_comments_and_strings_do_not(tmp_path, monkeypatch):
     files = [
         _write(tmp_path, "A.sol", 'import "./src/B.sol" as Lib;\ncontract A {}'),

@@ -23,6 +23,7 @@ from cassandra_audit._chat_api import api_base, api_host
 from cassandra_audit.agents.graph import STEPS, audit
 from cassandra_audit.claims import check
 from cassandra_audit.llm import AuditCancellation, cli, models
+from cassandra_audit.project import decode
 from cassandra_audit.schema import Report
 from cassandra_audit.solidity import function_spans
 
@@ -110,7 +111,7 @@ def _audit(filename: str, source: str, *, on_step, cancel) -> dict:
 
 def _audit_file(path: str, *, on_step, cancel) -> dict:
     file = Path(path)
-    source = file.read_bytes().removeprefix(b"\xef\xbb\xbf").decode("utf-8", "replace")
+    source = decode(file.read_bytes(), "replace")
     report = audit(file, on_step=on_step, cancel=cancel)
     report.target = file.name
     return {"filename": file.name, "source": source, "report": report.model_dump(mode="json")}
@@ -177,6 +178,15 @@ def _start(kind: str, work, args: tuple[str, ...]) -> JSONResponse:
     return JSONResponse({"id": job["id"]}, 202)
 
 
+def _check_size(text: str) -> None:
+    try:
+        size = len(text.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise Refused("the file must be valid UTF-8") from None
+    if size > MAX_BYTES:
+        raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+
+
 async def start_audit(request: Request) -> JSONResponse:
     # JSON can use six bytes for each escaped ASCII byte, plus the filename and field names.
     filename, source = await _fields(request, "filename", "source", body_limit=6 * MAX_BYTES + 1024)
@@ -184,12 +194,7 @@ async def start_audit(request: Request) -> JSONResponse:
         raise Refused("filename must be letters, digits, - or _ and end in .sol")
     if not isinstance(source, str):
         raise Refused("the file is empty")
-    try:
-        size = len(source.encode("utf-8"))
-    except UnicodeEncodeError:
-        raise Refused("the file must be valid UTF-8") from None
-    if size > MAX_BYTES:
-        raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+    _check_size(source)
     if not source.strip():
         raise Refused("the file is empty")
     return _start("audit", _audit, (filename, source))
@@ -210,7 +215,10 @@ async def start_file_audit(request: Request) -> JSONResponse:
 
 
 async def start_check(request: Request) -> JSONResponse:
-    report, contract = await _fields(request, "report", "contract")
+    report, contract = await _fields(request, "report", "contract", body_limit=12 * MAX_BYTES + 1024)
+    for text in (report, contract):
+        if isinstance(text, str):
+            _check_size(text)
     if not isinstance(report, str) or not report.strip():
         raise Refused("the report is empty")
     if not isinstance(contract, str) or not any(function_spans(contract)):

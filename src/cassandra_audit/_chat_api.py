@@ -126,7 +126,9 @@ def _request(body: bytes, timeout: float = 240) -> dict:
             if e.code in (429, 503):
                 delay = _retry_delay(e.headers.get("Retry-After", ""), attempt)
                 if exhausted or attempt == 4 or time.monotonic() + delay > last_wait:
-                    raise QuotaReached("The chat API quota was reached.") from None
+                    # A server that stays busy also hands the prompt to the next model.
+                    raise QuotaReached("The chat API stayed unavailable (HTTP 503)." if e.code == 503 and not exhausted
+                                       else "The chat API quota was reached.") from None
                 time.sleep(delay)
             else:
                 detail = _error_text(error, key)

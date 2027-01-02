@@ -300,7 +300,7 @@ def complete[T: BaseModel](prompt: str, output: type[T], timeout: float | None =
                 raise
             if quota:
                 _spent[base, model] = time.monotonic() + SKIP_FOR
-            print(f"{model} {'cannot read a prompt this long' if too_long else 'has reached its limit'}, "
+            print(f"{model} {'cannot read a prompt this long' if too_long else 'is busy or has reached its limit'}, "
                   f"using {left[i + 1]}", file=sys.stderr)
         else:
             usage.model = model

@@ -82,8 +82,9 @@ def _select(sources: dict[str, str], pairs: list[tuple[str, str]]) -> dict[str, 
 
 
 def _quote_lines(source: str) -> dict[int, str]:
+    lines = split_source_lines(source)
     return {n: _code(line) for n, (line, code) in
-            enumerate(zip(split_source_lines(source), split_source_lines(strip_comments(source))), 1)
+            enumerate(zip(lines, strip_comments("\n".join(lines)).split("\n")), 1)
             if any(c.isalnum() or c == "_" for c in code)}
 
 

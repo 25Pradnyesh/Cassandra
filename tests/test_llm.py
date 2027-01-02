@@ -128,6 +128,12 @@ def test_api_limit_moves_to_next_model(api_server, monkeypatch, status, message,
     assert [body["model"] for _, _, body in requests] == ["gemini-api"] * tries + ["claude-api"]
 
 
+def test_a_busy_api_is_not_called_out_of_quota(api_server):
+    api_server(lambda body: (503, {"Retry-After": "0"}, {"error": "busy"}))
+    with pytest.raises(RuntimeError, match="stayed unavailable"):
+        llm.complete("contract A {}", Answer, timeout=10)
+
+
 def test_unknown_billing_model_does_not_trigger_fallback(api_server, monkeypatch):
     _, requests = api_server(lambda body: (400, {}, {"error": {"message": "Unknown model billing-assistant"}})
                              if body["model"] == "billing-assistant" else (200, {}, _api_answer()))
