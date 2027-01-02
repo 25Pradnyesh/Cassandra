@@ -194,7 +194,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 - Source reaches the model as fenced, untrusted text. The model has no shell, browser or network tools.
 - Slither and the compiler run on a staged copy with a clean environment and time and output limits.
   They can access the network.
-- The API binds to `127.0.0.1`, checks the `Host` and `Origin` headers, limits file size and runs one audit at a time.
+- The API binds to `127.0.0.1`, checks the `Host` and `Origin` headers, limits file size (1 MB) and runs one audit at a time, with up to five waiting.
 - Contract source is sent to the model provider behind the Codex login. The UI must say so before a run.
 
 ## 9. Measured so far

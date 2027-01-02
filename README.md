@@ -78,7 +78,7 @@ uv run cassandra audit examples/Treasury.sol
 ```
 
 To audit a whole project, give its folder: `uv run cassandra audit path/to/project` lists the contract files and the rough cost, and `--yes` starts the audits, one file after another.
-After that, one more call looks at the linked contracts together, for bugs that need two of them (not in version 1.1.0). Every place it names is compared with the files, but no judge reviews these findings.
+After that, one to four more calls look at the linked contracts together, for bugs that need two of them (not in version 1.1.0). Every place they name is compared with the files, and a judge reviews what they report. If every model reaches its usage limit, the run stops, keeps the finished reports and names the files it did not audit.
 
 `uv run cassandra serve` opens the local web page at http://127.0.0.1:8765 until you press Ctrl+C. Setup needs Node to build that page, see below.
 `uv run cassandra doctor` checks what's missing without calling a model.
@@ -152,10 +152,10 @@ This mode has only been tested with a local test server. No real API service has
 `remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first
 (`forge install`, or `npm install --ignore-scripts`: without that option a project you do not trust can run its own code on your computer).
 Slither compiles all of it. The agents read the imported code as background, the project's own files first, up to about
-40,000 characters. Each report lists what was read, left out or not found.
+40,000 characters. If they are longer, the bodies of functions that the contract does not use are left out first (not in version 1.1.0). Each report lists what was read, shortened, left out or not found.
 Linked imports, including pnpm packages, are followed when they resolve to Solidity files inside the project.
 
-The local web page shows saved reports and can start live audits. It keeps the latest 20 audit reports and their contract
+The local web page shows saved reports and can start live audits, one at a time with up to five waiting (the queue is not in version 1.1.0). It keeps the latest 20 audit reports and their contract
 source in `data/cache/reports/`.
 
 Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
@@ -316,13 +316,13 @@ What we concentrate on is the claim "no bug here":
 We also publish how often that check fails (see the damaged code rows above). From public pages and code. Of the other three we only ran Pashov's, once, on one practice contract.
 
 ## Not there yet
-- An audit of a single file can miss a bug that needs two contracts together. Only a folder audit looks for those, in one extra call that reads at most 150,000 characters.
+- An audit of a single file can miss a bug that needs two contracts together. Only a folder audit looks for those, in up to four extra calls of at most 150,000 characters each. It names the pairs that did not fit.
 - A quote shows that the agent had the line, not that its reasoning is right.
 - It does not replace a human audit, and there is no hosted version: you run it yourself.
 - No measured advantage over Slither with its low-severity alerts hidden, on either of the two unseen sets.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
-- Since 2 January the quote check also asks for every state variable and, in functions without state writes, calls or returns, for every `require` and `if`. It can still be fooled: 5 of 60 damaged functions passed, see above. If Slither cannot list those lines, one quote is enough and the report says so.
+- Since 2 January the quote check also asks for every state variable and, in functions without state writes, calls or returns, for every `require` and `if`. It can still be fooled: 5 of 60 damaged functions passed, see above. If Slither cannot list those lines, a simpler reading of the source does, and the report says so. On 20 contracts it asked for 154 of the 157 lines on Slither's list, and for 82 more statements. The other 3 were function headers.
 
 Found a security problem in Cassandra? See [SECURITY.md](SECURITY.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).
