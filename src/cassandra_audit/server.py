@@ -149,15 +149,15 @@ def _local_origin(request: Request) -> None:
         raise Refused("requests must come from the local page", 403)
 
 
-async def _fields(request: Request, *names: str) -> tuple:
+async def _fields(request: Request, *names: str, body_limit: int = MAX_BYTES) -> tuple:
     _local_origin(request)
     if request.headers.get("content-type", "").split(";")[0] != "application/json":
         raise Refused("send JSON", 415)
     body = bytearray()
     async for chunk in request.stream():
-        body += chunk
-        if len(body) > MAX_BYTES:
+        if len(body) + len(chunk) > body_limit:
             raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+        body += chunk
     try:
         data = json.loads(body)
         return tuple(data[name] for name in names)
@@ -178,10 +178,19 @@ def _start(kind: str, work, args: tuple[str, ...]) -> JSONResponse:
 
 
 async def start_audit(request: Request) -> JSONResponse:
-    filename, source = await _fields(request, "filename", "source")
+    # JSON can use six bytes for each escaped ASCII byte, plus the filename and field names.
+    filename, source = await _fields(request, "filename", "source", body_limit=6 * MAX_BYTES + 1024)
     if not isinstance(filename, str) or not re.fullmatch(r"[A-Za-z0-9_-]{1,80}\.sol", filename):
         raise Refused("filename must be letters, digits, - or _ and end in .sol")
-    if not isinstance(source, str) or not source.strip():
+    if not isinstance(source, str):
+        raise Refused("the file is empty")
+    try:
+        size = len(source.encode("utf-8"))
+    except UnicodeEncodeError:
+        raise Refused("the file must be valid UTF-8") from None
+    if size > MAX_BYTES:
+        raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+    if not source.strip():
         raise Refused("the file is empty")
     return _start("audit", _audit, (filename, source))
 

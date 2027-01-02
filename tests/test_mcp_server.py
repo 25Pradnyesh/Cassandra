@@ -204,6 +204,14 @@ def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
     assert tools.forge_test("testWithdraw", workspace=tmp_path)["ok"]
 
 
+def test_forge_build_ignores_a_non_table_profile(tmp_path, monkeypatch):
+    (tmp_path / "foundry.toml").write_text('profile = "default"\n', encoding="utf-8")
+    monkeypatch.setattr(tools, "_executable", lambda *_: Path("forge"))
+    monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
+    monkeypatch.setattr(_process, "run", lambda *args: {"ok": True})
+    assert tools.forge_build(workspace=tmp_path)["ok"]
+
+
 def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
     (tmp_path / "Example.sol").write_text("pragma solidity ^0.8.0;", encoding="utf-8")
     monkeypatch.setenv("CASSANDRA_API_KEY", "parent-only")
@@ -220,6 +228,14 @@ def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
     assert tools.slither("Example.sol", workspace=tmp_path) == {"ok": True, "findings": [], "effects": None}
     assert tools.forge_build(workspace=tmp_path)["ok"]
     assert seen == ["slither", "forge"]
+
+
+def test_partial_solidity_hyphen_range():
+    spec = "0.8 - 0.9"
+    assert not tools.satisfies((0, 7, 99), spec)
+    assert tools.satisfies((0, 8, 0), spec)
+    assert tools.satisfies((0, 9, 99), spec)
+    assert not tools.satisfies((0, 10, 0), spec)
 
 
 def test_real_slither_on_legacy_vault_and_modern_contract(tmp_path):

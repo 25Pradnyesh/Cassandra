@@ -14,9 +14,12 @@ from urllib.parse import urlsplit
 from urllib.request import HTTPRedirectHandler, ProxyHandler, Request, build_opener
 
 
-SPENT = re.compile(r"quota|RESOURCE_EXHAUSTED|\b429\b|limit reached|(usage|session|weekly|hour|rate|your) limit", re.I)
-EXHAUSTED = re.compile(r"insufficient[_ -]quota|\bbilling(?:\b|_)|(?:credit(?:s| balance)?|quota).{0,30}"
-                       r"(?:exhausted|depleted|used up|exceeded)|(?:out of|insufficient) credits?", re.I)
+EXHAUSTED = re.compile(r"\binsufficient[_ -]quota\b|\bexceeded your (?:current )?quota\b"
+                       r"|\bbilling[ _](?:(?:hard[ _])?limit(?:_reached)?|not[ _]active)\b"
+                       r"|\b(?:credits?|credit balance|quota).{0,30}\b(?:exhausted|depleted|used up|exceeded)\b"
+                       r"|\b(?:out of|insufficient) credits?\b", re.I)
+SPENT = re.compile(EXHAUSTED.pattern + r"|RESOURCE_EXHAUSTED|\b429\b|\blimit reached\b|\bquota reached\b"
+                   r"|\b(usage|session|weekly|hour|rate|your) limit\b", re.I)
 ANSWER_LIMIT = 10 * 1024 * 1024
 
 

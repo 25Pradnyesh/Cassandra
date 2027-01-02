@@ -128,6 +128,16 @@ def test_api_limit_moves_to_next_model(api_server, monkeypatch, status, message,
     assert [body["model"] for _, _, body in requests] == ["gemini-api"] * tries + ["claude-api"]
 
 
+def test_unknown_billing_model_does_not_trigger_fallback(api_server, monkeypatch):
+    _, requests = api_server(lambda body: (400, {}, {"error": {"message": "Unknown model billing-assistant"}})
+                             if body["model"] == "billing-assistant" else (200, {}, _api_answer()))
+    monkeypatch.setenv("CASSANDRA_MODEL", "billing-assistant,claude-api")
+    monkeypatch.setattr(llm, "_spent", {})
+    with pytest.raises(RuntimeError, match="HTTP 400. Unknown model billing-assistant"):
+        llm.complete("contract A {}", Answer)
+    assert [body["model"] for _, _, body in requests] == ["billing-assistant"]
+
+
 def test_api_wait_longer_than_the_time_limit_moves_to_next_model(api_server, monkeypatch):
     _, requests = api_server(lambda body: (429, {"Retry-After": "60"}, {"error": "try again"})
                              if body["model"] == "gemini-api" else (200, {}, _api_answer()))

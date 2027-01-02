@@ -59,6 +59,14 @@ def index_path(cache: Path) -> Path:
     return cache / f"index-v1-{signature.hexdigest()[:12]}"
 
 
+def read_chunks(index: Path) -> list[Chunk]:
+    try:
+        rows = json.loads((index / "chunks.json").read_text(encoding="utf-8"))
+        return [Chunk.model_validate(row) for row in rows] if isinstance(rows, list) else []
+    except (OSError, ValueError, RecursionError):
+        return []
+
+
 class Index:
     def __init__(self, cache: Path = CACHE):
         import portalocker
@@ -72,9 +80,7 @@ class Index:
         self.disk_lock = portalocker.Lock(self.path / "index.lock", timeout=300)
         manifest = self.path / "chunks.json"
         with self.disk_lock:
-            chunks = []
-            if manifest.is_file():
-                chunks = [Chunk.model_validate(row) for row in json.loads(manifest.read_text(encoding="utf-8"))]
+            chunks = read_chunks(self.path)
             with self._client() as db:
                 ready = chunks and db.collection_exists("chunks") and db.count("chunks").count == len(chunks)
                 if not ready:
@@ -119,7 +125,10 @@ class Index:
         return [self.hit(point.payload["id"], point.score) for point in points]
 
     def lexical(self, query: str, limit: int) -> list[Hit]:
-        scores = dict(zip(self.chunks, self.bm25.get_scores(tokens(query))))
+        words = tokens(query)
+        scores = {key: score for key, score, frequencies in
+                  zip(self.chunks, self.bm25.get_scores(words), self.bm25.doc_freqs)
+                  if any(word in frequencies for word in words)}
         ids = sorted(scores, key=lambda key: (-scores[key], key))[:limit]
         return [self.hit(key, scores[key]) for key in ids]
 

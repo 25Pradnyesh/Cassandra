@@ -120,12 +120,10 @@ def satisfies(version: tuple[int, ...], spec: str) -> bool:
     spec = " ".join(spec.split())  # long runs of spaces would cost quadratic time
     for alternative in spec.split("||"):
         alternative = alternative.strip()
-        range_match = re.fullmatch(r"(\d+\.\d+\.\d+)\s+-\s+(\d+\.\d+\.\d+)", alternative)
+        range_match = re.fullmatch(r"(\d+(?:\.\d+){0,2}) - (\d+(?:\.\d+){0,2})", alternative)
         if range_match:
-            low, high = (tuple(map(int, number.split("."))) for number in range_match.groups())
-            if low <= version <= high:
-                return True
-            continue
+            low, high = range_match.groups()
+            alternative = f">={low} <={high}"
         matches = list(_CONSTRAINT.finditer(alternative))
         if not matches or _CONSTRAINT.sub("", alternative).strip():
             raise ValueError(f"Unsupported Solidity pragma: {spec}")
@@ -365,8 +363,9 @@ def _forge(root: Path, command: str, match_test: str | None = None) -> dict:
         project.mkdir()
         config_path = _path(root, "foundry.toml")
         config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
-        profile = config.get("profile", {}).get("default", {})
-        config.update(profile)
+        profile = config.get("profile")
+        if isinstance(profile, dict) and isinstance(default := profile.get("default"), dict):
+            config.update(default)
         settings = ['[profile.default]', 'ffi = false', 'fs_permissions = []', 'offline = true']
         for key, default in (("src", "src"), ("test", "test"), ("script", "script"), ("libs", ["lib"])):
             value = config.get(key, default)

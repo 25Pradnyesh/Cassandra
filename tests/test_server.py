@@ -37,6 +37,14 @@ def test_audit_round_trip_hides_local_paths(client):
     assert result["source"] == GOOD["source"] and result["report"]["target"] == "A.sol"
 
 
+def test_upload_limit_uses_decoded_utf8_bytes(client):
+    source = GOOD["source"] + "\n" * 170_000
+    response = client.post("/api/audits", json=GOOD | {"source": source})
+    assert response.status_code == 202
+    assert finish(client, response.json()["id"])["result"]["source"] == source
+    assert client.post("/api/audits", json=GOOD | {"source": "\u00e9" * 100_001}).status_code == 413
+
+
 def test_finished_report_is_saved_even_with_a_report_error(client, monkeypatch):
     monkeypatch.setattr(server, "audit", lambda path, **kw: Report(
         target=str(path), error="some checks failed", coverage=[Coverage(surface="other", checked=True)]))

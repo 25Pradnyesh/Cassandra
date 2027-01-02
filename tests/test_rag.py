@@ -4,6 +4,7 @@ from types import SimpleNamespace
 import numpy as np
 import pypdf
 import pytest
+from rank_bm25 import BM25Okapi
 
 from cassandra_audit.rag import Hit, retrieval, search
 from cassandra_audit.rag.corpus import Chunk, audit_chunks, swc_chunks
@@ -71,6 +72,16 @@ def test_search_lazily_persists_and_reopens_index(tmp_path, monkeypatch):
     monkeypatch.setattr(retrieval, "load_corpus", lambda _: chunks)
     monkeypatch.setattr(retrieval, "_index", None)
     assert search("callback", k=1, rerank=False)[0] == hit
+
+
+def test_lexical_ranking_requires_a_shared_word():
+    index = retrieval.Index.__new__(retrieval.Index)
+    index.chunks = {key: Chunk(id=key, title=key, text=key, source="test") for key in ("alpha", "beta")}
+    index.bm25 = BM25Okapi([retrieval.tokens(index.passage(chunk)) for chunk in index.chunks.values()])
+
+    assert index.lexical("missing", 2) == []
+    match, = index.lexical("alpha", 2)
+    assert match.id == "alpha" and match.score == 0
 
 
 def test_reciprocal_rank_fusion_and_metrics():

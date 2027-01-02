@@ -211,7 +211,7 @@ def test_setup_from_another_folder_continues_after_failure(checkout, monkeypatch
 def test_setup_skips_finished_work_and_returns_doctor_status(checkout, monkeypatch):
     index = retrieval.index_path(checkout.cache)
     index.mkdir(parents=True)
-    (index / "chunks.json").touch()
+    (index / "chunks.json").write_text('[{"id":"a","title":"A","text":"text","source":"test"}]', encoding="utf-8")
     assert not doctor._past_bugs()[0]  # the database is missing
     database = index / "qdrant/collection/chunks/storage.sqlite"
     database.parent.mkdir(parents=True)
@@ -226,6 +226,22 @@ def test_setup_skips_finished_work_and_returns_doctor_status(checkout, monkeypat
     monkeypatch.setattr(doctor, "main", lambda: checkout.calls.append("doctor") or 1)
     assert setup.main() == 1
     assert checkout.calls == ["doctor"]
+
+
+def test_setup_rebuilds_a_cut_off_search_manifest(checkout, monkeypatch):
+    chunk = corpus.Chunk(id="a", title="A", text="text", source="test")
+    monkeypatch.setattr(retrieval, "load_corpus", lambda _: [chunk])
+    monkeypatch.setattr(retrieval, "embedder", lambda _: SimpleNamespace(
+        encode=lambda *a, **k: SimpleNamespace(tolist=lambda: [[1.0]])))
+    index = retrieval.Index(checkout.cache)
+    manifest = index.path / "chunks.json"
+    manifest.write_bytes(b"{")
+    monkeypatch.setattr(setup.subprocess, "run", lambda *a, **k: retrieval.Index(checkout.cache))
+
+    assert not doctor._past_bugs()[0]
+    setup._search()
+    assert doctor._past_bugs()[0]
+    assert json.loads(manifest.read_bytes()) == [chunk.model_dump()]
 
 
 def test_setup_rebuilds_the_page_after_an_update(checkout, monkeypatch):
