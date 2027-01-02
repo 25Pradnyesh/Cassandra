@@ -33,6 +33,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
   const [job, setJob] = useState<string | null>(null)
   const [seconds, setSeconds] = useState(0)
   const [progress, setProgress] = useState('')
+  const [waitingText, setWaitingText] = useState('')
   const [stopping, setStopping] = useState(false)
   const [note, setNote] = useState('')
   const [error, setError] = useState('')
@@ -87,6 +88,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     }
     return followJob(`/api/audits/${encodeURIComponent(id)}`, {
       seconds: setSeconds,
+      waiting: setWaitingText,
       progress: (finished, total) => setProgress(stepText(finished, total)),
       stopping: () => setStopping(true),
       stopped: () => {
@@ -149,7 +151,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
 
   const choose = async (file: File | undefined) => {
     if (!file) return
-    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
+    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than ${MAX_UPLOAD / 1000} kB.`)
     const text = await file.text().catch(() => null)
     if (text === null) return setError(`${file.name} could not be read.`)
     setPath('')
@@ -198,11 +200,11 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
       <form className="live-form" onSubmit={submit} onDrop={(e) => { if (!job && !sending) void choose(e.dataTransfer.files[0]) }} aria-label="Audit your own contract">
         {job ? (
           <div className="waiting">
-            <h2 ref={waiting} tabIndex={-1}>Audit running for {target || 'your contract'}</h2>
+            <h2 ref={waiting} tabIndex={-1}>Audit for {target || 'your contract'}</h2>
             <p>Small contracts have taken about two minutes. The report opens here when the run ends.</p>
             <div className="waiting-progress">
               <span className="waiting-time" aria-hidden="true">{seconds} s</span>
-              <span role="status">{stopping ? 'Stopping the audit…' : progress || 'Starting the audit'}</span>
+              <span role="status">{stopping ? 'Stopping the audit…' : waitingText || progress || 'Starting the audit'}</span>
             </div>
           </div>
         ) : (

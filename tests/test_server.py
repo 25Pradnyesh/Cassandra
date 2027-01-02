@@ -14,7 +14,8 @@ GOOD = {"filename": "A.sol", "source": "contract A {}"}
 
 @pytest.fixture
 def client(monkeypatch, tmp_path):
-    monkeypatch.setattr(server, "_job", {})
+    monkeypatch.setattr(server, "_pending", {})
+    monkeypatch.setattr(server, "_finished", {})
     monkeypatch.setattr(server, "REPORTS", tmp_path / "reports")
     monkeypatch.setattr(server, "audit", lambda path, **kw: Report(target=str(path), seconds=1))
     return TestClient(server.app, base_url="http://127.0.0.1:8765",
@@ -24,7 +25,7 @@ def client(monkeypatch, tmp_path):
 def finish(client, key, kind="audits"):
     for _ in range(100):
         state = client.get(f"/api/{kind}/{key}").json()
-        if state["status"] not in ("running", "stopping"):
+        if state["status"] not in ("waiting", "running", "stopping"):
             return state
         time.sleep(0.02)
     raise AssertionError("audit never finished")
@@ -38,11 +39,12 @@ def test_audit_round_trip_hides_local_paths(client):
 
 
 def test_upload_limit_uses_decoded_utf8_bytes(client):
-    source = GOOD["source"] + "\n" * 170_000
+    source = GOOD["source"].ljust(1_000_000, "\n")
     response = client.post("/api/audits", json=GOOD | {"source": source})
     assert response.status_code == 202
     assert finish(client, response.json()["id"])["result"]["source"] == source
-    assert client.post("/api/audits", json=GOOD | {"source": "\u00e9" * 100_001}).status_code == 413
+    rejected = client.post("/api/audits", json=GOOD | {"source": "\u00e9" * 500_001})
+    assert rejected.status_code == 413 and "1000 kB" in rejected.json()["error"]
 
 
 def test_finished_report_is_saved_even_with_a_report_error(client, monkeypatch):
@@ -56,7 +58,7 @@ def test_finished_report_is_saved_even_with_a_report_error(client, monkeypatch):
     assert entry == {"id": key, "filename": "A.sol", "time": entry["time"],
                      "findings": 0, "coverage_checked": 1, "coverage_total": 1}
     assert entry["time"]
-    monkeypatch.setattr(server, "_job", {})
+    monkeypatch.setattr(server, "_finished", {})
     assert client.get(f"/api/audits/{key}").status_code == 404
     assert client.get(f"/api/reports/{key}").json() == state["result"]
 
@@ -123,13 +125,33 @@ def test_crash_is_reported(client, monkeypatch):
     assert client.get("/api/reports").json() == []
 
 
-def test_only_one_audit_at_a_time(client, monkeypatch):
+def test_audits_wait_in_order_and_can_be_stopped(client, monkeypatch):
     gate = threading.Event()
-    monkeypatch.setattr(server, "audit", lambda path, **kw: gate.wait(5) and Report(target="x"))
-    key = client.post("/api/audits", json=GOOD).json()["id"]
-    assert client.post("/api/audits", json=GOOD).status_code == 409
-    gate.set()
-    assert finish(client, key)["status"] == "done"
+    seen = []
+
+    def work(path, **kw):
+        seen.append(path.name)
+        assert gate.wait(5)
+        return Report(target=str(path))
+
+    monkeypatch.setattr(server, "audit", work)
+    paths = []
+    try:
+        for i in range(6):
+            response = client.post("/api/audits", json=GOOD | {"filename": f"A{i}.sol"})
+            assert response.status_code == 202
+            paths.append(f"/api/audits/{response.json()['id']}")
+        state = client.get(paths[5]).json()
+        assert state["status"] == "waiting" and state["ahead"] == 5
+        assert client.post("/api/audits", json=GOOD).status_code == 409
+        assert client.delete(paths[1]).json() == {"status": "stopped"}
+        assert client.get(paths[5]).json()["ahead"] == 4
+    finally:
+        gate.set()
+    assert finish(client, paths[5].split("/")[-1])["status"] == "done"
+    assert client.get(paths[0]).json()["result"]["filename"] == "A0.sol"
+    assert client.get(paths[1]).json()["status"] == "stopped"
+    assert seen == ["A0.sol", "A2.sol", "A3.sol", "A4.sol", "A5.sol"]
 
 
 def test_stop_audit_waits_for_cleanup_and_does_not_save(client, monkeypatch):
@@ -159,7 +181,10 @@ def test_stop_audit_waits_for_cleanup_and_does_not_save(client, monkeypatch):
                 response = client.delete(url)
                 assert response.status_code == 202 and response.json() == {"status": "stopping"}
             assert client.get(url).json()["status"] == "stopping"
-            assert client.post("/api/audits", json=GOOD).status_code == 409
+            queued = client.post("/api/audits", json=GOOD)
+            queued_url = f"/api/audits/{queued.json()['id']}"
+            assert client.get(queued_url).json()["status"] == "waiting"
+            assert client.delete(queued_url).status_code == 200
         finally:
             cleanup.set()
         state = finish(client, key)
@@ -175,7 +200,7 @@ def test_stop_audit_waits_for_cleanup_and_does_not_save(client, monkeypatch):
 @pytest.mark.parametrize("headers", [{"origin": "https://evil.example"}, {"origin": "null"}])
 def test_other_sites_cannot_start_an_audit(client, headers):
     assert client.post("/api/audits", json=GOOD, headers=headers).status_code == 403
-    assert server._job == {}
+    assert server._pending == {}
 
 
 def test_page_is_told_who_receives_the_file(client, monkeypatch):
@@ -205,7 +230,7 @@ def test_a_file_in_a_project_is_audited_in_place(client, monkeypatch, tmp_path, 
 def test_only_a_full_path_to_a_contract_is_accepted(client, path):
     assert client.post("/api/file-audits", json={"path": path}).status_code == 400
     assert client.post("/api/file-audits", json={"path": path}, headers={"origin": "https://evil.example"}).status_code == 403
-    assert server._job == {}
+    assert server._pending == {}
 
 
 def test_rebound_host_is_refused(client):
@@ -214,7 +239,7 @@ def test_rebound_host_is_refused(client):
 
 @pytest.mark.parametrize("body, code", [
     ({"filename": "../A.sol", "source": "x"}, 400), ({"filename": "A.sol", "source": " "}, 400),
-    ({"filename": "A.sol"}, 400), ([1], 400), ({"filename": "A.sol", "source": "x" * 200_001}, 413)])
+    ({"filename": "A.sol"}, 400), ([1], 400), ({"filename": "A.sol", "source": "x" * 1_000_001}, 413)])
 def test_bad_input(client, body, code):
     assert client.post("/api/audits", json=body).status_code == code
 
@@ -244,8 +269,9 @@ def test_claim_check_round_trip(checker):
 def test_claim_check_accepts_two_full_files(checker):
     padding = "\n" * 199_000  # each doubles in JSON
     body = {"report": CHECK["report"] + padding, "contract": CHECK["contract"] + padding}
-    assert checker.post("/api/claims", json=body).status_code == 202
-    finish(checker, server._job["id"], "claims")
+    response = checker.post("/api/claims", json=body)
+    assert response.status_code == 202
+    finish(checker, response.json()["id"], "claims")
 
 
 @pytest.mark.parametrize("first, second", [("audits", "claims"), ("claims", "audits")])
@@ -255,15 +281,21 @@ def test_an_audit_and_a_claim_check_do_not_overlap(checker, monkeypatch, first, 
     monkeypatch.setattr(server, "check", lambda *a: gate.wait(5) and claims.Result(functions={}, rows=[]))
     bodies = {"audits": GOOD, "claims": CHECK}
     key = checker.post(f"/api/{first}", json=bodies[first]).json()["id"]
-    assert checker.post(f"/api/{second}", json=bodies[second]).status_code == 409
-    gate.set()
+    try:
+        queued = checker.post(f"/api/{second}", json=bodies[second])
+        assert queued.status_code == 202
+        next_key = queued.json()["id"]
+        assert checker.get(f"/api/{second}/{next_key}").json()["status"] == "waiting"
+    finally:
+        gate.set()
     assert finish(checker, key, first)["status"] == "done"
+    assert finish(checker, next_key, second)["status"] == "done"
 
 
 @pytest.mark.parametrize("change, headers, code", [
     ({}, {"origin": "https://evil.example"}, 403), ({}, {"content-type": "text/plain"}, 415),
     ({"report": " "}, {}, 400), ({"report": 1}, {}, 400), ({"contract": "contract A {}"}, {}, 400),
-    ({"contract": None}, {}, 400), ({"report": "x" * 200_001}, {}, 413)])
+    ({"contract": None}, {}, 400), ({"report": "x" * 1_000_001}, {}, 413)])
 def test_bad_claim_checks_are_refused(checker, change, headers, code):
     r = checker.post("/api/claims", json=CHECK | change, headers=headers)
-    assert r.status_code == code and r.json()["error"] and server._job == {}
+    assert r.status_code == code and r.json()["error"] and server._pending == {}

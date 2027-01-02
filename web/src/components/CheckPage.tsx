@@ -163,6 +163,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
   const [badFile, setBadFile] = useState('')
   const form = useRef<HTMLFormElement>(null)
   const [seconds, setSeconds] = useState(0)
+  const [waitingText, setWaitingText] = useState('')
   const [error, setError] = useState('')
   const [sending, setSending] = useState(false)
   const busy = sending || !!job
@@ -179,6 +180,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
     }
     return followJob(`/api/claims/${encodeURIComponent(job)}`, {
       seconds: setSeconds,
+      waiting: setWaitingText,
       failed,
       done: (raw) => {
         try {
@@ -215,7 +217,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
   const choose = async (file: File | undefined, put: (text: string, name: string) => void, field: string) => {
     if (!file) return
     setBadFile(field)
-    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
+    if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than ${MAX_UPLOAD / 1000} kB.`)
     const text = await file.text().catch(() => null)
     if (text === null) return setError(`${file.name} could not be read.`)
     put(text, file.name)
@@ -241,7 +243,7 @@ function Form({ onResult, sentTo }: { onResult: (r: Shown) => void; sentTo: stri
       <div className="live-go">
         <button type="submit" className="button" aria-disabled={busy}>{busy ? 'Checking' : 'Check quotes'}</button>
         <p>
-          <span role="status">{busy ? 'A model is listing the claims. Then code compares the quotes.' : ''}</span>
+          <span role="status">{busy ? waitingText || 'A model is listing the claims. Then code compares the quotes.' : ''}</span>
           {busy && <span aria-hidden="true"> {seconds} s</span>}
         </p>
         <p id="check-error" role="alert" className="report-error">{error}</p>

@@ -111,10 +111,10 @@ export async function loadClaimSample(): Promise<ClaimSample> {
 /** The local API. The public site has none, so its forms stay hidden. */
 type Answer = {
   live?: unknown; error?: string; id?: string; status?: string; seconds?: number; result?: unknown
-  finished_steps?: string[]; total_steps?: number
+  finished_steps?: string[]; total_steps?: number; ahead?: number
 }
 const read = async (res: Response): Promise<Answer> => (await res.json().catch(() => ({}))) as Answer
-export const MAX_UPLOAD = 200_000 // same as MAX_BYTES in server.py
+export const MAX_UPLOAD = 1_000_000 // same as MAX_BYTES in project.py
 
 /** Who receives an uploaded file, in words, or '' on the public site, which runs no audits. */
 export const liveProvider = (): Promise<string> =>
@@ -134,7 +134,7 @@ export async function startJob(url: string, body: object): Promise<string> {
   }).catch(() => { throw new Error('Could not reach the local server.') })
   const a = await read(res)
   if (res.ok && a.id) return a.id
-  if (res.status === 409) throw new Error('Another audit or check is running. Wait for it to finish, then try again.')
+  if (res.status === 409) throw new Error('The audit queue is full. Wait for a job to finish, then try again.')
   throw new Error(`Could not start: ${a.error ?? `the server answered ${res.status}`}.`)
 }
 
@@ -148,6 +148,7 @@ export async function stopAudit(id: string): Promise<void> {
 export function followJob(url: string, on: {
   seconds: (n: number) => void; done: (result: unknown) => void; failed: (why: string) => void
   progress?: (finished: string[], total: number) => void; stopping?: () => void; stopped?: () => void
+  waiting?: (message: string) => void
 }) {
   let timer = 0
   let stopped = false
@@ -161,6 +162,7 @@ export function followJob(url: string, on: {
       if (!res.ok) throw new Error(a.error)
       misses = 0
       on.seconds(Math.round(a.seconds ?? 0))
+      on.waiting?.(a.status === 'waiting' ? `Waiting, ${a.ahead ?? 0} before this one` : '')
       if (a.finished_steps && a.total_steps) on.progress?.(a.finished_steps, a.total_steps)
       if (a.status === 'stopping') on.stopping?.()
       if (a.status === 'stopped') return on.stopped?.()

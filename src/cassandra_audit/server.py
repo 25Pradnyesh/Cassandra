@@ -6,6 +6,7 @@ import re
 import tempfile
 import threading
 import time
+from collections.abc import Callable
 from datetime import UTC, datetime
 from pathlib import Path
 from uuid import uuid4
@@ -23,7 +24,7 @@ from cassandra_audit._chat_api import api_base, api_host
 from cassandra_audit.agents.graph import STEPS, audit
 from cassandra_audit.claims import check
 from cassandra_audit.llm import AuditCancellation, cli, models
-from cassandra_audit.project import decode
+from cassandra_audit.project import MAX_BYTES, decode
 from cassandra_audit.schema import Report
 from cassandra_audit.solidity import function_spans
 
@@ -33,13 +34,15 @@ SITE = ROOT / "web" / "dist"
 REPORTS = ROOT / "data" / "cache" / "reports"
 REPORT_LIMIT = 20
 REPORT_ID = re.compile(r"[0-9a-f]{32}")
-MAX_BYTES = 200_000
 # Jobs cost model quota, so a page on another site must not be able to start one.
 COMPANY = {"codex": "OpenAI", "agy": "Google", "claude": "Anthropic"}
 ORIGINS = {f"http://{host}:{port}" for host in ("127.0.0.1", "localhost") for port in (PORT, 5173)}
 
-# shortcut: one job at a time, with only the latest job's status kept in memory.
-_job: dict = {}
+# One job runs at a time to share model quota. Waiting jobs are lost when the program stops.
+WAIT_LIMIT = 5
+_pending: dict[str, tuple[dict, Callable[..., dict], tuple[str, ...]]] = {}
+_finished: dict[str, dict] = {}
+_working = False
 _lock = threading.Lock()
 
 
@@ -111,7 +114,11 @@ def _audit(filename: str, source: str, *, on_step, cancel) -> dict:
 
 def _audit_file(path: str, *, on_step, cancel) -> dict:
     file = Path(path)
-    source = decode(file.read_bytes(), "replace")
+    with file.open("rb") as stream:
+        data = stream.read(MAX_BYTES + 1)
+    if len(data) > MAX_BYTES:
+        raise Refused(f"file is larger than {MAX_BYTES // 1000} kB", 413)
+    source = decode(data, "replace")
     report = audit(file, on_step=on_step, cancel=cancel)
     report.target = file.name
     return {"filename": file.name, "source": source, "report": report.model_dump(mode="json")}
@@ -121,28 +128,47 @@ def _check(report: str, contract: str) -> dict:
     return check(report, contract).model_dump(mode="json")
 
 
-def _run(job: dict, work, args: tuple[str, ...]) -> None:
+def _run() -> None:
+    global _working
+
     def finished(step: str) -> None:
         with _lock:
             if job["status"] == "running":
                 job["finished_steps"].append(step)
 
-    cancel = job.get("cancel")
-    try:
-        result = work(*args, on_step=finished, cancel=cancel) if cancel else work(*args)
-        update = {"status": "done", "result": result}
-    except Exception as e:
-        update = {"status": "error", "error": (str(e) or type(e).__name__)[:500]}
-    with _lock:
-        if job["status"] == "stopping":
-            update = {"status": "stopped"}
-        elif cancel and update["status"] == "done":
-            try:
-                _save_report(job["id"], update["result"])
-            except Exception:
-                # The finished result is still available in memory.
-                pass
-        job.update(update, seconds=round(time.monotonic() - job["started"], 1))
+    while True:
+        with _lock:
+            if not _pending:
+                _working = False
+                return
+            key = next(iter(_pending))
+            job, work, args = _pending[key]
+            job.update(status="running", started=time.monotonic())
+        cancel = job.get("cancel")
+        try:
+            result = work(*args, on_step=finished, cancel=cancel) if cancel else work(*args)
+            update = {"status": "done", "result": result}
+        except Exception as e:
+            update = {"status": "error", "error": (str(e) or type(e).__name__)[:500]}
+        with _lock:
+            if job["status"] == "stopping":
+                update = {"status": "stopped"}
+            elif cancel and update["status"] == "done":
+                try:
+                    _save_report(key, update["result"])
+                except Exception:
+                    # The finished result is still available in memory.
+                    pass
+            job.update(update, seconds=round(time.monotonic() - job["started"], 1))
+            del _pending[key]
+            _remember(key, job)
+
+
+def _remember(key: str, job: dict) -> None:
+    _finished[key] = job
+    # Keep one full queue's worth of outcomes so each tab can pick up its result.
+    if len(_finished) > WAIT_LIMIT + 1:
+        del _finished[next(iter(_finished))]
 
 
 def _local_origin(request: Request) -> None:
@@ -167,15 +193,19 @@ async def _fields(request: Request, *names: str, body_limit: int = MAX_BYTES) ->
 
 
 def _start(kind: str, work, args: tuple[str, ...]) -> JSONResponse:
-    global _job
+    global _working
     with _lock:
-        if _job.get("status") in ("running", "stopping"):
-            raise Refused(f"{'an audit' if _job['kind'] == 'audit' else 'a claim check'} is already running", 409)
-        _job = job = {"id": uuid4().hex, "kind": kind, "status": "running", "started": time.monotonic()}
+        if len(_pending) >= WAIT_LIMIT + 1:
+            raise Refused("the audit queue is full", 409)
+        key = uuid4().hex
+        job = {"kind": kind, "status": "waiting"}
         if kind == "audit":
             job.update(cancel=AuditCancellation(), finished_steps=[])
-    threading.Thread(target=_run, args=(job, work, args), daemon=True).start()
-    return JSONResponse({"id": job["id"]}, 202)
+        if not _working:
+            threading.Thread(target=_run, daemon=True).start()
+            _working = True
+        _pending[key] = job, work, args
+    return JSONResponse({"id": key}, 202)
 
 
 def _check_size(text: str) -> None:
@@ -228,13 +258,18 @@ async def start_check(request: Request) -> JSONResponse:
 
 async def status(request: Request) -> JSONResponse:
     kind = "audit" if request.url.path.startswith("/api/audits/") else "check"
+    key = request.path_params["id"]
     with _lock:
-        job = _job
-        if job.get("id") != request.path_params["id"] or job["kind"] != kind:
+        job = _pending[key][0] if key in _pending else _finished.get(key)
+        if job is None or job["kind"] != kind:
             raise Refused(f"no such {kind}", 404)
         answer = {"status": job["status"], "error": job.get("error", ""),
-                  "seconds": job.get("seconds", round(time.monotonic() - job["started"], 1)),
+                  "seconds": job.get("seconds", 0),
                   "result": job.get("result")}
+        if job["status"] == "waiting":
+            answer["ahead"] = list(_pending).index(key)
+        elif job["status"] in ("running", "stopping"):
+            answer["seconds"] = round(time.monotonic() - job["started"], 1)
         if kind == "audit":
             answer.update(finished_steps=list(job["finished_steps"]), total_steps=len(STEPS))
     return JSONResponse(answer)
@@ -242,12 +277,17 @@ async def status(request: Request) -> JSONResponse:
 
 async def stop_audit(request: Request) -> JSONResponse:
     _local_origin(request)
+    key = request.path_params["id"]
     with _lock:
-        job = _job
-        if job.get("id") != request.path_params["id"]:
+        job = _pending[key][0] if key in _pending else _finished.get(key)
+        if job is None:
             raise Refused("no such audit", 404)
         if job["kind"] != "audit":
             raise Refused("claim checks cannot be stopped", 409)
+        if job["status"] == "waiting":
+            del _pending[key]
+            job["status"] = "stopped"
+            _remember(key, job)
         if job["status"] == "running":
             job["cancel"].stop()
             job["status"] = "stopping"

@@ -72,22 +72,27 @@ function mockJob(t: TestContext, ...answers: (Response | Promise<Response>)[]) {
   return { fetch, on }
 }
 
-test('followJob reports seconds and the result once and stops polling when done', async (t) => {
+test('followJob reports queue position, seconds and the result, then stops polling', async (t) => {
   const result = { report: 'finished' }
   const { fetch, on } = mockJob(t,
+    Response.json({ status: 'waiting', ahead: 2 }),
     Response.json({ status: 'running', seconds: 1.6 }),
     Response.json({ status: 'done', seconds: 3.4, result }),
   )
-  followJob(jobUrl, on)
+  const waiting = t.mock.fn()
+  followJob(jobUrl, { ...on, waiting })
   await setImmediate()
-  assert.deepEqual(on.seconds.mock.calls.map((call) => call.arguments), [[2]])
+  assert.deepEqual(waiting.mock.calls.map((call) => call.arguments), [['Waiting, 2 before this one']])
+  t.mock.timers.tick(2000)
+  await setImmediate()
+  assert.deepEqual(waiting.mock.calls.map((call) => call.arguments), [['Waiting, 2 before this one'], ['']])
   assert.equal(on.done.mock.callCount(), 0)
   t.mock.timers.tick(2000)
   await setImmediate()
   t.mock.timers.tick(10000)
   await setImmediate()
-  assert.equal(fetch.mock.callCount(), 2)
-  assert.deepEqual(on.seconds.mock.calls.map((call) => call.arguments), [[2], [3]])
+  assert.equal(fetch.mock.callCount(), 3)
+  assert.deepEqual(on.seconds.mock.calls.map((call) => call.arguments), [[0], [2], [3]])
   assert.deepEqual(on.done.mock.calls.map((call) => call.arguments), [[result]])
   assert.equal(on.failed.mock.callCount(), 0)
 })
@@ -161,9 +166,9 @@ test('cancelling followJob clears a scheduled poll and ignores an in-flight answ
   assert.equal(on.stopped.mock.callCount(), 0)
 })
 
-test('startJob reports a 409 as another job already running', async (t) => {
+test('startJob reports a 409 as a full queue', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => Response.json({}, { status: 409 }))
   await assert.rejects(startJob('/api/audits', {}), {
-    message: 'Another audit or check is running. Wait for it to finish, then try again.',
+    message: 'The audit queue is full. Wait for a job to finish, then try again.',
   })
 })
