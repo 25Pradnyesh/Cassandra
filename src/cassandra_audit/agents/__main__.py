@@ -117,7 +117,7 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
         for reason, count in sorted(skipped.items()):
             print(f"Left out: {count} {reason}")
         if len(files) >= 2:
-            print("Contracts together: one additional model call.")
+            print("Contracts together: linked files are reviewed in batches, with a judge if findings are reported.")
         print("Nothing was audited yet. Add --yes to start.")
         return 0
 

@@ -9,7 +9,7 @@ from pathlib import Path
 
 from pydantic import BaseModel, ConfigDict, Field
 
-from cassandra_audit.agents.graph import UNTRUSTED
+from cassandra_audit.agents.graph import JUDGE_RULINGS, UNTRUSTED, Judgement
 from cassandra_audit.llm import complete, fence_untrusted
 from cassandra_audit.project import _Resolver, decode, directives
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
@@ -67,18 +67,26 @@ def _connections(sources: dict[str, str], folder: Path) -> list[tuple[str, str]]
             if a in imports[b] or b in imports[a] or contracts[a] & mentions[b] or contracts[b] & mentions[a]]
 
 
-def _select(sources: dict[str, str], pairs: list[tuple[str, str]]) -> dict[str, str]:
+def _select(sources: dict[str, str], pairs: list[tuple[str, str]]):
     degree = Counter(name for pair in pairs for name in pair)
     listings = {name: numbered(sources[name]) for name in degree}
-    selected = {}
-    remaining = SOURCE_LIMIT
+    batches, omitted = [], []
     for pair in sorted(pairs, key=lambda pair: -sum(degree[name] for name in pair)):
-        added = {name: listings[name] for name in pair if name not in selected}
-        size = sum(len(listing) for listing in added.values())
-        if size <= remaining:
-            selected.update(added)
-            remaining -= size
-    return selected
+        a, b = pair
+        fits = [(selected, assigned) for selected, assigned in batches
+                if sum(len(listings[name]) for name in selected.keys() | set(pair)) <= SOURCE_LIMIT]
+        if fits:
+            selected, assigned = max(fits, key=lambda batch: len(batch[0].keys() & set(pair)))
+        elif len(batches) < 4 and len(listings[a]) + len(listings[b]) <= SOURCE_LIMIT:
+            selected, assigned = {}, []
+            batches.append((selected, assigned))
+        else:
+            omitted.append(pair)
+            continue
+        for name in pair:
+            selected[name] = listings[name]
+        assigned.append(pair)
+    return batches, omitted
 
 
 def _quote_lines(source: str) -> dict[int, str]:
@@ -100,46 +108,37 @@ def _finding(item: CrossFinding) -> Finding:
                    confidence=item.confidence, bug_class=item.bug_class, status="unreviewed", source="cross")
 
 
-def _review(files: list[Path], folder: Path, report: Report) -> None:
-    sources = {path.relative_to(folder).as_posix(): decode(path.read_bytes(), "replace")
-               for path in sorted(files, key=Path.as_posix)}
-    pairs = _connections(sources, folder)
-    selected = _select(sources, pairs)
-    connected = {name for pair in pairs for name in pair}
-    for names, reason in ((sources.keys() - connected, "No link to another file"),
-                          (connected - selected.keys(), "Left out under the source limit")):
-        if names:
-            report.coverage.append(Coverage(surface=SURFACE, checked=False,
-                                            reason=f"{reason}: {', '.join(sorted(names))}"))
-    if not selected:
-        return
-
+def _review_batch(sources: dict[str, str], selected: dict[str, str], pairs: list[tuple[str, str]],
+                  report: Report) -> None:
     prompt = (
         "Review the supplied Solidity files together. Report only bugs that require code from at least "
-        "two different files. Explain the steps and harm in plain language. No findings is a valid answer. "
+        "two different files. Examine only the listed pairs. Explain the harm in plain language. No findings is a valid answer. "
         "For each finding give places in at least two files. In pairs, list each pair you examined, with "
         "one place from each file showing where they meet. Use the exact relative file names, "
         "and give a numbered line and a quote of the complete source line without its number.\n"
-        f"Pairs to examine: {json.dumps([p for p in pairs if selected.keys() >= set(p)], ensure_ascii=False)}\n"
+        f"Pairs to examine: {json.dumps(pairs, ensure_ascii=False)}\n"
         + UNTRUSTED + "\n".join(f"File {json.dumps(name, ensure_ascii=False)}:\n{fence_untrusted('source', code)}"
                                 for name, code in selected.items()))
     try:
         result, usage = complete(prompt, CrossResult)
     except Exception:
         result, usage = complete(prompt, CrossResult)
-    report.input_tokens, report.output_tokens = usage.input_tokens, usage.output_tokens
-    report.models = [usage.model] if usage.model else []
+    report.input_tokens += usage.input_tokens
+    report.output_tokens += usage.output_tokens
+    if usage.model and usage.model not in report.models:
+        report.models.append(usage.model)
 
     lines = {name: _quote_lines(sources[name]) for name in selected}
+    before = len(report.findings)
     for item in result.findings:
         if len({p.file for p in item.places}) >= 2 and all(_matches(p, lines) for p in item.places):
             report.findings.append(_finding(item))
-    rejected = len(result.findings) - len(report.findings)
+    rejected = len(result.findings) - (len(report.findings) - before)
     if rejected:
         report.coverage.append(Coverage(surface=SURFACE, checked=False, claimed=True,
                                         reason=f"Findings without valid quotes across files: {rejected}"))
 
-    candidates = set(pairs)
+    candidates = {tuple(sorted(pair)) for pair in pairs}
     proven, claimed = {}, set()
     for pair in result.pairs:
         places = (pair.first, pair.second)
@@ -158,6 +157,69 @@ def _review(files: list[Path], folder: Path, report: Report) -> None:
             report.coverage.append(Coverage(surface=SURFACE, checked=checked, claimed=was_claimed,
                                             reason=f"{reason}: {names}",
                                             evidence=[hit for key in sorted(keys) for hit in proven.get(key, [])]))
+
+
+def _judge(sources: dict[str, str], report: Report) -> None:
+    findings = report.findings
+    listing = "\n".join(f"[{i}] {f.model_dump_json(exclude={'references', 'status', 'poc_path'})}"
+                        for i, f in enumerate(findings))
+    prompt = (
+        "You are the final judge of findings across Solidity files. Set duplicate_of to null.\n"
+        + JUDGE_RULINGS + f"{fence_untrusted('findings', listing)}\n" + UNTRUSTED
+        + "\n".join(f"File {json.dumps(name, ensure_ascii=False)}:\n{fence_untrusted('source', code)}"
+                    for name, code in sources.items()))
+    for attempt in range(2):
+        try:
+            result, usage = complete(prompt, Judgement)
+            break
+        except Exception as error:
+            if attempt:
+                reason = f"findings not reviewed, judge failed: {error}"[:300]
+                report.coverage.append(Coverage(surface="judge", checked=False, reason=reason))
+                return
+    report.input_tokens += usage.input_tokens
+    report.output_tokens += usage.output_tokens
+    if usage.model and usage.model not in report.models:
+        report.models.append(usage.model)
+    verdicts = {v.index: v for v in result.verdicts if 0 <= v.index < len(findings)}
+    for i, v in verdicts.items():
+        findings[i].status = {"bug": "unconfirmed", "note": "note", "wrong": "rejected"}[v.ruling]
+        if findings[i].status != "unconfirmed":
+            findings[i].explanation += f"\nJudge: {v.reason}"
+    if skipped := len(findings) - len(verdicts):
+        report.coverage.append(Coverage(surface="judge", checked=False,
+                                        reason=f"no verdict on {skipped} of {len(findings)} findings"))
+
+
+def _review(files: list[Path], folder: Path, report: Report) -> None:
+    sources = {path.relative_to(folder).as_posix(): decode(path.read_bytes(), "replace")
+               for path in sorted(files, key=Path.as_posix)}
+    pairs = _connections(sources, folder)
+    batches, omitted = _select(sources, pairs)
+    if unlinked := sources.keys() - {name for pair in pairs for name in pair}:
+        report.coverage.append(Coverage(surface=SURFACE, checked=False,
+                                        reason=f"No link to another file: {', '.join(sorted(unlinked))}"))
+    if omitted:
+        names = ", ".join(f"{a} and {b}" for a, b in sorted(omitted))
+        report.coverage.append(Coverage(surface=SURFACE, checked=False,
+                                        reason=f"Left out under the source limit: {names}"))
+    judged_sources, failed = {}, []
+    for selected, assigned in batches:
+        before = len(report.findings)
+        try:
+            _review_batch(sources, selected, assigned, report)
+        except Exception as error:
+            failed.extend(assigned)
+            failure = f"{type(error).__name__}: {error}"
+        if len(report.findings) > before:
+            judged_sources.update(selected)
+    if failed:
+        names = ", ".join(f"{a} and {b}" for a, b in sorted(failed))
+        report.coverage.append(Coverage(surface=SURFACE, checked=False, reason=f"Pairs not checked: {names}"))
+        if len(failed) == len(pairs) - len(omitted):
+            report.error = failure
+    if report.findings:
+        _judge(judged_sources, report)
 
 
 def review(files: list[Path], folder: Path) -> Report:

@@ -6,7 +6,7 @@ import pytest
 
 from cassandra_audit.agents import __main__ as agents
 from cassandra_audit.agents import cross
-from cassandra_audit.agents.graph import UNTRUSTED, proven
+from cassandra_audit.agents.graph import JUDGE_RULINGS, UNTRUSTED, Judgement, proven
 from cassandra_audit.llm import Usage
 from cassandra_audit.schema import Evidence, Report
 
@@ -50,19 +50,44 @@ def _complete(monkeypatch, findings=(), pairs=()):
     return prompts
 
 
-def test_cross_keeps_verified_finding_and_pair(contracts, tmp_path, monkeypatch):
+@pytest.mark.parametrize("ruling,status", [
+    ("bug", "unconfirmed"), ("note", "note"), ("wrong", "rejected"), (None, "unreviewed"),
+])
+def test_cross_judges_verified_findings(contracts, tmp_path, monkeypatch, ruling, status):
     first, second = _places()
     prompts = _complete(monkeypatch, [_finding([first, second])], [dict(first=first, second=second)])
+    scan = cross.complete
+    judgements = []
+
+    def complete(prompt, output):
+        if output is not Judgement:
+            return scan(prompt, output)
+        judgements.append(prompt)
+        if len(judgements) == 1 or ruling is None:
+            raise RuntimeError("stub judge timeout")
+        return output(verdicts=[dict(index=0, ruling=ruling, duplicate_of=None, reason="Verified reason.")]), Usage(
+            input_tokens=11, output_tokens=3, model="judge-stub")
+
+    monkeypatch.setattr(cross, "complete", complete)
     report = cross.review(contracts, tmp_path)
     finding, = report.findings
     assert report.target == str(tmp_path)
     assert (finding.contract, finding.function, finding.lines) == ("src/B.sol", "value", [2])
-    assert (finding.status, finding.source) == ("unreviewed", "cross")
+    assert (finding.status, finding.source) == (status, "cross")
     assert f"A.sol, read, line 2: {second['quote']}" in finding.explanation
-    coverage, = report.coverage
+    assert ("\nJudge: Verified reason." in finding.explanation) == (ruling in ("note", "wrong"))
+    coverage, *gaps = report.coverage
     assert (coverage.surface, coverage.checked) == ("contracts together", True)
     assert [hit.why for hit in coverage.evidence] == ["src/B.sol", "A.sol"]
-    assert report.input_tokens == 31 and report.models == ["stub"]
+    assert len(judgements) == 2 and judgements[0] == judgements[1]
+    assert JUDGE_RULINGS in judgements[0] and 'File "src/B.sol"' in judgements[0]
+    if ruling is None:
+        gap, = gaps
+        assert not gap.checked and gap.surface == "judge" and "findings not reviewed" in gap.reason
+        assert (report.input_tokens, report.output_tokens, report.models) == (31, 0, ["stub"])
+    else:
+        assert not gaps
+        assert (report.input_tokens, report.output_tokens, report.models) == (42, 3, ["stub", "judge-stub"])
     prompt, = prompts
     assert UNTRUSTED in prompt and "No findings is a valid answer" in prompt
     assert 'File "A.sol":\n<source-' in prompt and 'File "src/B.sol":\n<source-' in prompt
@@ -141,21 +166,38 @@ def test_files_without_links_do_not_call_complete(tmp_path, monkeypatch):
     assert not prompts and not report.error and "A.sol, B.sol" in report.coverage[0].reason
 
 
-def test_cross_source_limit_favors_more_connected_pairs(tmp_path, monkeypatch):
+def test_cross_batches_linked_pairs_under_the_source_limit(tmp_path, monkeypatch):
     padding = "//" + "x" * 40_000
-    sources = {"A": "B b;", "B": "", "X": "Y y;", "Y": "", "Z": "X x; Y y;", "TooLarge": "X x;"}
+    sources = {"A": "B b;", "B": "", "C": "D d;", "D": "", "E": "F f;", "F": "",
+               "G": "H h;", "H": "", "X": "Y y;", "Y": "", "Z": "X x; Y y;", "TooLarge": "X x;"}
     files = [
         _write(tmp_path, f"{name}.sol", f"contract {name} {{ {body} }}\n"
                + (padding * 4 if name == "TooLarge" else padding))
         for name, body in sources.items()
     ]
-    prompts = _complete(monkeypatch)
+    batches = []
+
+    def complete(prompt, output):
+        assert sum(len(code) for _, code in re.findall(r"<(source-\w+)>\n(.*?)\n</\1>", prompt, re.S)) <= 150_000
+        pairs = json.loads(re.search(r"^Pairs to examine: (.*)$", prompt, re.M)[1])
+        batches.append(pairs)
+        if pairs == [["A.sol", "B.sol"]]:
+            raise RuntimeError("stub timeout")
+        return output(pairs=[dict(zip(("first", "second"), [
+            dict(file=name, line=1, function="", quote=f"contract {name[:-4]} {{ {sources[name[:-4]]} }}")
+            for name in pair])) for pair in pairs], findings=[]), Usage(input_tokens=1)
+
+    monkeypatch.setattr(cross, "complete", complete)
     report = cross.review(files, tmp_path)
-    prompt, = prompts
-    assert sum(len(code) for _, code in re.findall(r"<(source-\w+)>\n(.*?)\n</\1>", prompt, re.S)) <= 150_000
-    assert re.findall(r'^File "(.*?)":', prompt, re.M) == ["X.sol", "Y.sol", "Z.sol"]
-    omitted, = [c for c in report.coverage if "source limit" in c.reason]
-    assert not omitted.checked and "A.sol, B.sol, TooLarge.sol" in omitted.reason
+    assert batches == [[["X.sol", "Y.sol"], ["X.sol", "Z.sol"], ["Y.sol", "Z.sol"]],
+                       [["A.sol", "B.sol"]], [["A.sol", "B.sol"]], [["C.sol", "D.sol"]], [["E.sol", "F.sol"]]]
+    assert [c.reason for c in report.coverage if c.checked] == [
+        "Pairs checked: X.sol and Y.sol, X.sol and Z.sol, Y.sol and Z.sol",
+        "Pairs checked: C.sol and D.sol", "Pairs checked: E.sol and F.sol"]
+    assert [c.reason for c in report.coverage if not c.checked] == [
+        "Left out under the source limit: G.sol and H.sol, TooLarge.sol and X.sol",
+        "Pairs not checked: A.sol and B.sol"]
+    assert not report.error and report.input_tokens == 3
 
 
 @pytest.mark.parametrize("recovers", [False, True])
@@ -174,8 +216,7 @@ def test_cross_retries_once(contracts, tmp_path, monkeypatch, recovers):
     assert report.error == ("" if recovers else "RuntimeError: stub timeout")
     coverage, = report.coverage
     assert not coverage.checked
-    assert coverage.reason == ("Pairs not checked: A.sol and src/B.sol" if recovers
-                               else "Contracts were not checked together")
+    assert coverage.reason == "Pairs not checked: A.sol and src/B.sol"
 
 
 def test_fewer_than_two_files_do_not_call_complete(tmp_path, monkeypatch, capsys):
@@ -203,6 +244,8 @@ def test_cross_sarif_uses_first_place_file(contracts, tmp_path, monkeypatch, cap
 
     def complete(prompt, output):
         assert audited == contracts
+        if output is Judgement:
+            return output(verdicts=[dict(index=0, ruling="bug", duplicate_of=None, reason="Verified.")]), Usage()
         return output.model_validate(dict(findings=[_finding([first, second])], pairs=[])), Usage()
 
     monkeypatch.setattr(cross, "complete", complete)

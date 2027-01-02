@@ -89,7 +89,7 @@ def test_audit_folder_previews_without_a_model(tmp_path, monkeypatch, capsys):
         "3 contract files to audit, about 105,000 input tokens:", "  A.sol", "  src/Z.sol", "  src/lib/Own.sol",
         "Left out: 1 build folders", "Left out: 1 dependency folders", "Left out: 1 files that are too large",
         "Left out: 1 files without function bodies", "Left out: 1 hidden folders", "Left out: 2 test and script files",
-        "Left out: 3 test, script and mock folders", "Contracts together: one additional model call.",
+        "Left out: 3 test, script and mock folders", "Contracts together: linked files are reviewed in batches, with a judge if findings are reported.",
         "Nothing was audited yet. Add --yes to start."]
     assert not sarif.exists()
 
