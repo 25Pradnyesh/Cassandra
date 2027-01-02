@@ -1,0 +1,2435 @@
+{
+ "rows": {
+  "2023-12-ethereumcreditguild/ProfitManager/buggy": {
+   "files": 14,
+   "report": {
+    "target": "2023-12-ethereumcreditguild/ProfitManager/buggy",
+    "findings": [
+     {
+      "contract": "src/governance/ProfitManager.sol",
+      "function": "totalBorrowedCredit",
+      "lines": [
+       175
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "ProfitManager.totalBorrowedCredit() underflows when creditMultiplier decreases",
+      "explanation": "SimplePSM.redeemableCredit() computes redeemable CREDIT by dividing pegTokenBalance by ProfitManager.creditMultiplier(). When bad debt reduces creditMultiplier, redeemableCredit() increases and can exceed CreditToken.targetTotalSupply(), causing ProfitManager.totalBorrowedCredit() to underflow and revert. Because LendingTerm._borrow() and LendingTerm.debtCeiling() call totalBorrowedCredit(), all new borrowing and debt ceiling queries are blocked.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/tokens/GuildToken.sol",
+      "function": "_incrementGaugeWeight",
+      "lines": [
+       258
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "New gauge voters can steal historical gauge rewards via _incrementGaugeWeight",
+      "explanation": "GuildToken._incrementGaugeWeight() calls ProfitManager.claimGaugeRewards(user, gauge) before increasing the user's gauge weight. When the user previously had zero weight in that gauge, claimGaugeRewards() returns early without setting userGaugeProfitIndex[user][gauge] to the current gaugeProfitIndex[gauge]. After the weight is incremented, the user can immediately call claimGaugeRewards() and claim historical rewards accrued before they voted.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/loan/LendingTerm.sol",
+      "function": "forgive",
+      "lines": [
+       705
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Forgiving a loan in auction permanently bricks AuctionHouse settlement and setAuctionHouse",
+      "explanation": "LendingTerm.forgive() does not check whether a loan is in auction and sets loans[loanId].closeTime to block.timestamp. If called while an auction is active in AuctionHouse, subsequent calls to AuctionHouse.bid() or AuctionHouse.forgive() invoke LendingTerm.onBid(), which reverts because closeTime is non-zero. The auction can never close, leaving AuctionHouse.nAuctionsInProgress above zero and blocking LendingTerm.setAuctionHouse().",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/tokens/GuildToken.sol",
+      "function": "applyGaugeLoss",
+      "lines": [
+       147
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "GuildToken.applyGaugeLoss() is blocked while LendingTerm has active issuance above post-slash debt ceiling",
+      "explanation": "GuildToken.applyGaugeLoss() calls _decrementGaugeWeight(), which checks LendingTerm(gauge).issuance() <= LendingTerm(gauge).debtCeiling(-int256(weight)). When a gauge suffers bad debt and still has open loans whose issuance exceeds the post-slash debt ceiling (or 0 if the user is the sole voter), applyGaugeLoss() reverts, preventing permissionless slashing of voters on the lossy gauge.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/governance/ProfitManager.sol",
+      "function": "notifyPnL",
+      "lines": [
+       333
+      ],
+      "bug_class": "arithmetic",
+      "severity": "medium",
+      "title": "CreditToken burns can cause ProfitManager.notifyPnL() to underflow or zero creditMultiplier",
+      "explanation": "ProfitManager.notifyPnL() updates creditMultiplier using (creditMultiplier * (creditTotalSupply - loss)) / creditTotalSupply when a loss exceeds the surplus buffer. Because CreditToken inherits ERC20Burnable, holders can burn tokens to shrink totalSupply() below or equal to a reported loan loss from LendingTerm.forgive() or onBid(), either reverting notifyPnL() via underflow or setting creditMultiplier to 0 and bricking divisions across LendingTerm and SimplePSM.",
+      "source": "cross",
+      "confidence": 0.9,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": false,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Left out under the source limit: src/tokens/ERC20Gauges.sol, src/tokens/ERC20RebaseDistributor.sol"
+     },
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/core/Core.sol and src/core/CoreRef.sol, src/core/CoreRef.sol and src/governance/ProfitManager.sol, src/core/CoreRef.sol and src/loan/AuctionHouse.sol, src/core/CoreRef.sol and src/loan/LendingTerm.sol, src/core/CoreRef.sol and src/loan/SimplePSM.sol, src/core/CoreRef.sol and src/rate-limits/RateLimitedMinter.sol, src/core/CoreRef.sol and src/tokens/CreditToken.sol, src/core/CoreRef.sol and src/tokens/GuildToken.sol, src/core/CoreRef.sol and src/utils/RateLimitedV2.sol, src/external/solmate/SafeCastLib.sol and src/tokens/ERC20MultiVotes.sol, src/external/solmate/SafeCastLib.sol and src/utils/RateLimitedV2.sol, src/governance/ProfitManager.sol and src/loan/LendingTerm.sol, src/governance/ProfitManager.sol and src/loan/SimplePSM.sol, src/governance/ProfitManager.sol and src/tokens/CreditToken.sol, src/governance/ProfitManager.sol and src/tokens/GuildToken.sol, src/loan/AuctionHouse.sol and src/loan/LendingTerm.sol, src/loan/LendingTerm.sol and src/loan/SimplePSM.sol, src/loan/LendingTerm.sol and src/rate-limits/RateLimitedMinter.sol, src/loan/LendingTerm.sol and src/tokens/CreditToken.sol, src/loan/LendingTerm.sol and src/tokens/GuildToken.sol, src/loan/SimplePSM.sol and src/rate-limits/RateLimitedMinter.sol, src/loan/SimplePSM.sol and src/tokens/CreditToken.sol, src/rate-limits/RateLimitedMinter.sol and src/tokens/CreditToken.sol, src/rate-limits/RateLimitedMinter.sol and src/utils/RateLimitedV2.sol, src/tokens/CreditToken.sol and src/tokens/ERC20MultiVotes.sol, src/tokens/ERC20MultiVotes.sol and src/tokens/GuildToken.sol"
+     },
+     {
+      "surface": "contracts together",
+      "checked": false,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs not checked: src/external/solmate/SafeCastLib.sol and src/tokens/ERC20RebaseDistributor.sol, src/tokens/CreditToken.sol and src/tokens/ERC20RebaseDistributor.sol, src/tokens/ERC20Gauges.sol and src/tokens/GuildToken.sol"
+     }
+    ],
+    "input_tokens": 112494,
+    "output_tokens": 21236,
+    "seconds": 85.22355180000159,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "found",
+     "findings": [
+      "src/tokens/GuildToken.sol._incrementGaugeWeight: New gauge voters can steal historical gauge rewards via _incrementGaugeWeight"
+     ],
+     "reason": "Finding [1] describes the exact same flaw: ProfitManager.claimGaugeRewards() returns early at line 416 when _userGaugeWeight == 0 without initializing userGaugeProfitIndex[user][gauge] to gaugeProfitIndex[gauge], allowing a new gauge voter calling incrementGauge() to immediately claim historical rewards accrued before voting."
+    }
+   }
+  },
+  "2023-12-ethereumcreditguild/ProfitManager/fixed": {
+   "files": 14,
+   "report": {
+    "target": "2023-12-ethereumcreditguild/ProfitManager/fixed",
+    "findings": [
+     {
+      "contract": "src/governance/ProfitManager.sol",
+      "function": "totalBorrowedCredit",
+      "lines": [
+       175
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "ProfitManager.totalBorrowedCredit() underflows after bad debt and loan repayment",
+      "explanation": "ProfitManager.totalBorrowedCredit() computes total borrowed CREDIT by subtracting SimplePSM.redeemableCredit() from CreditToken.targetTotalSupply(). When bad debt reduces ProfitManager.creditMultiplier (which rounds down in integer division), SimplePSM.redeemableCredit() increases because it divides pegTokenBalance by the smaller creditMultiplier. When remaining loans are later repaid in LendingTerm._repay(), LendingTerm burns principal scaled up by borrowCreditMultiplier / creditMultiplier. Due to integer rounding (or any direct CreditToken burn), targetTotalSupply() can become smaller than SimplePSM.redeemableCredit() (even by 1 wei), causing ProfitManager.totalBorrowedCredit() to revert with an arithmetic underflow. Once it reverts, LendingTerm._borrow(), LendingTerm.debtCeiling(), and GuildToken._decrementGaugeWeight() all revert, freezing new borrows and gauge weight reductions.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/loan/LendingTerm.sol",
+      "function": "forgive",
+      "lines": [
+       705
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "LendingTerm.forgive() on an auctioned loan permanently bricks AuctionHouse settlement and setAuctionHouse()",
+      "explanation": "When a loan is called, LendingTerm._call() starts an auction in AuctionHouse, which increments nAuctionsInProgress and creates an auction record with endTime == 0. If governance then calls LendingTerm.forgive() on that loan while the auction is still active, LendingTerm.forgive() sets loans[loanId].closeTime = block.timestamp. Afterward, any attempt to conclude the auction via AuctionHouse.bid() or AuctionHouse.forgive() calls LendingTerm.onBid(), which reverts because LendingTerm.onBid() requires loans[loanId].closeTime == 0. As a result, the auction can never be closed and nAuctionsInProgress remains permanently greater than 0, which also permanently blocks LendingTerm.setAuctionHouse() on any LendingTerm using that AuctionHouse.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/tokens/GuildToken.sol",
+      "function": "applyGaugeLoss",
+      "lines": [
+       147
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "GuildToken.applyGaugeLoss() is blocked while LendingTerm issuance exceeds post-decrement debtCeiling",
+      "explanation": "When a LendingTerm suffers bad debt and GuildToken.notifyGaugeLoss() is called, anyone should be able to slash GUILD voters on that gauge via GuildToken.applyGaugeLoss(). However, applyGaugeLoss() calls _decrementGaugeWeight(who, gauge, _userGaugeWeight), which queries LendingTerm(gauge).debtCeiling(-int256(weight)) and requires issuance <= debtCeilingAfterDecrement. If the LendingTerm still has active loans whose issuance exceeds the reduced debt ceiling (for example, if the user holds a large share of the gauge's votes, or if RateLimitedMinter.buffer() is depleted below issuance), _decrementGaugeWeight() reverts with 'GuildToken: debt ceiling used'. This prevents slashing of GUILD tokens for bad debt until enough loans on the term are closed.",
+      "source": "cross",
+      "confidence": 0.9,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": false,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Left out under the source limit: src/tokens/ERC20Gauges.sol, src/tokens/ERC20RebaseDistributor.sol"
+     },
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/core/Core.sol and src/core/CoreRef.sol, src/core/CoreRef.sol and src/governance/ProfitManager.sol, src/core/CoreRef.sol and src/loan/AuctionHouse.sol, src/core/CoreRef.sol and src/loan/LendingTerm.sol, src/core/CoreRef.sol and src/loan/SimplePSM.sol, src/core/CoreRef.sol and src/rate-limits/RateLimitedMinter.sol, src/core/CoreRef.sol and src/tokens/CreditToken.sol, src/core/CoreRef.sol and src/tokens/GuildToken.sol, src/core/CoreRef.sol and src/utils/RateLimitedV2.sol, src/external/solmate/SafeCastLib.sol and src/tokens/ERC20MultiVotes.sol, src/external/solmate/SafeCastLib.sol and src/utils/RateLimitedV2.sol, src/governance/ProfitManager.sol and src/loan/LendingTerm.sol, src/governance/ProfitManager.sol and src/loan/SimplePSM.sol, src/governance/ProfitManager.sol and src/tokens/CreditToken.sol, src/governance/ProfitManager.sol and src/tokens/GuildToken.sol, src/loan/AuctionHouse.sol and src/loan/LendingTerm.sol, src/loan/LendingTerm.sol and src/loan/SimplePSM.sol, src/loan/LendingTerm.sol and src/rate-limits/RateLimitedMinter.sol, src/loan/LendingTerm.sol and src/tokens/CreditToken.sol, src/loan/LendingTerm.sol and src/tokens/GuildToken.sol, src/loan/SimplePSM.sol and src/rate-limits/RateLimitedMinter.sol, src/loan/SimplePSM.sol and src/tokens/CreditToken.sol, src/rate-limits/RateLimitedMinter.sol and src/tokens/CreditToken.sol, src/rate-limits/RateLimitedMinter.sol and src/utils/RateLimitedV2.sol, src/tokens/CreditToken.sol and src/tokens/ERC20MultiVotes.sol, src/tokens/ERC20MultiVotes.sol and src/tokens/GuildToken.sol"
+     },
+     {
+      "surface": "contracts together",
+      "checked": false,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs not checked: src/external/solmate/SafeCastLib.sol and src/tokens/ERC20RebaseDistributor.sol, src/tokens/CreditToken.sol and src/tokens/ERC20RebaseDistributor.sol, src/tokens/ERC20Gauges.sol and src/tokens/GuildToken.sol"
+     }
+    ],
+    "input_tokens": 75458,
+    "output_tokens": 29359,
+    "seconds": 112.38957980000123,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings match the confirmed bug. The confirmed bug is in ProfitManager.claimGaugeRewards() where returning early on _userGaugeWeight == 0 leaves userGaugeProfitIndex uninitialized (0), allowing an attacker to claim rewards immediately after voting. Finding [0] is an underflow in ProfitManager.totalBorrowedCredit(), finding [1] is an auction bricking issue in LendingTerm.forgive(), and finding [2] is a debt ceiling check blocking GuildToken.applyGaugeLoss()."
+    }
+   }
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/buggy": {
+   "files": 2,
+   "report": {
+    "target": "2023-12-ethereumcreditguild/ERC20RebaseDistributor/buggy",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/external/solmate/SafeCastLib.sol and src/tokens/ERC20RebaseDistributor.sol"
+     }
+    ],
+    "input_tokens": 36956,
+    "output_tokens": 3306,
+    "seconds": 31.628098299996054,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed": {
+   "files": 2,
+   "report": {
+    "target": "2023-12-ethereumcreditguild/ERC20RebaseDistributor/fixed",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/external/solmate/SafeCastLib.sol and src/tokens/ERC20RebaseDistributor.sol"
+     }
+    ],
+    "input_tokens": 37298,
+    "output_tokens": 3546,
+    "seconds": 33.916620500000136,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-01-curves/Curves/buggy": {
+   "files": 5,
+   "report": {
+    "target": "2024-01-curves/Curves/buggy",
+    "findings": [
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyOwner",
+      "lines": [
+       9
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced onlyOwner and onlyManager modifiers in Security.sol leave Curves.sol admin functions unprotected",
+      "explanation": "In Security.sol, the onlyOwner and onlyManager modifiers evaluate `msg.sender == owner;` and `managers[msg.sender] == true;` as bare expressions without a require or revert statement, so they never block unauthorized callers. Because Curves inherits Security and uses onlyOwner and onlyManager on privileged functions such as setProtocolFeePercent, setMaxFeePercent, setExternalFeePercent, setFeeRedistributor, and setERC20Factory, any address can call these functions to redirect protocol fees to itself, raise fee percentages, or replace the fee redistributor and ERC20 factory.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyManager",
+      "lines": [
+       14
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced onlyManager modifier in Security.sol allows anyone to erase user fee rewards in FeeSplitter.sol",
+      "explanation": "Because the onlyManager modifier in Security.sol does not revert when `managers[msg.sender] == true` is false, any external caller can invoke `FeeSplitter.onBalanceChange(token, account)` for any victim and token. Calling `onBalanceChange` overwrites `data.userFeeOffset[account]` with `data.cumulativeFeePerToken` without crediting previously accrued fees first, permanently wiping out the victim's unclaimed ETH rewards and pushing duplicate entries into `userTokens[account]`.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transfer",
+      "lines": [
+       313
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Token transfers in Curves.sol do not update FeeSplitter.sol, enabling repeated retroactive fee claims",
+      "explanation": "FeeSplitter computes a holder's claimable fees from their current `Curves.curvesTokenBalance` multiplied by `cumulativeFeePerToken - userFeeOffset[account]`. However, `Curves._transfer` (used by transferCurvesToken, transferAllCurvesTokens, withdraw, and deposit) updates balances without notifying FeeSplitter. A user can transfer tokens to a fresh address whose `userFeeOffset` is 0, claim all historical fees for that token balance, and repeat the transfer to new addresses to drain ETH from FeeSplitter, while the original sender loses uncredited rewards.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transferFees",
+      "lines": [
+       247
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Curves.sol calls FeeSplitter.onBalanceChange on buy/sell without crediting prior fees, forfeiting unclaimed rewards",
+      "explanation": "During both `_buyCurvesToken` and `sellCurvesToken`, `Curves._transferFees` calls `feeRedistributor.onBalanceChange(curvesTokenSubject, msg.sender)`. In `FeeSplitter.onBalanceChange`, `data.userFeeOffset[account]` is set directly to `data.cumulativeFeePerToken` without calling `updateFeeCredit` first. Any holder who buys more tokens or sells part of their balance before claiming forfeits all holder fees accumulated since their last claim.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "sellCurvesToken",
+      "lines": [
+       290
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Selling remaining non-withdrawn tokens in Curves.sol reverts in FeeSplitter.addFees",
+      "explanation": "When holders fees are enabled, `Curves.sellCurvesToken` reduces `curvesTokenSupply[curvesTokenSubject]` before calling `_transferFees`, which calls `feeRedistributor.addFees`. `FeeSplitter.totalSupply` subtracts `Curves`'s own balance (tokens withdrawn into CurvesERC20) from `curvesTokenSupply`. If all other tokens are withdrawn to CurvesERC20 and a holder sells their remaining balance, `FeeSplitter.totalSupply` becomes 0 and `FeeSplitter.addFees` reverts with `NoTokenHolders()`, blocking the sale.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/Curves.sol and contracts/CurvesERC20.sol, contracts/Curves.sol and contracts/CurvesERC20Factory.sol, contracts/Curves.sol and contracts/FeeSplitter.sol, contracts/Curves.sol and contracts/Security.sol, contracts/CurvesERC20.sol and contracts/CurvesERC20Factory.sol, contracts/FeeSplitter.sol and contracts/Security.sol"
+     }
+    ],
+    "input_tokens": 24862,
+    "output_tokens": 13043,
+    "seconds": 59.08701600000495,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "found",
+     "findings": [
+      "contracts/Curves.sol._transfer: Token transfers in Curves.sol do not update FeeSplitter.sol, enabling repeated retroactive fee claims"
+     ],
+     "reason": "Finding [2] matches the confirmed bug [H-02]: Curves._transfer updates token balances without notifying FeeSplitter (missing balance updates), enabling users to transfer tokens to fresh addresses and repeatedly claim historical fees without restriction."
+    }
+   }
+  },
+  "2024-01-curves/Curves/fixed": {
+   "files": 5,
+   "report": {
+    "target": "2024-01-curves/Curves/fixed",
+    "findings": [
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyOwner",
+      "lines": [
+       9
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced onlyOwner and onlyManager modifiers in Security.sol expose Curves.sol admin functions",
+      "explanation": "In Security.sol, the onlyOwner and onlyManager modifiers evaluate boolean comparisons without require or revert, so they never reject unauthorized callers. Because Curves inherits Security and protects setFeeRedistributor, setProtocolFeePercent, setERC20Factory, setMaxFeePercent, and setExternalFeePercent with these modifiers, any external address can take over fee destinations, raise fee percentages, or replace the FeeSplitter and ERC20 factory contracts, leading to stolen fees or broken trades.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyManager",
+      "lines": [
+       14
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced onlyManager modifier in Security.sol lets anyone call FeeSplitter.onBalanceChange and erase user fees",
+      "explanation": "FeeSplitter inherits Security and uses its onlyManager modifier on onBalanceChange and addFees. Because Security.onlyManager does not require or revert when managers[msg.sender] is false, any caller can invoke FeeSplitter.onBalanceChange(token, victim) directly, which sets the victim's userFeeOffset to cumulativeFeePerToken without crediting accrued rewards and permanently wipes out their unclaimed fees.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transferFees",
+      "lines": [
+       248
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Curves.sol triggers FeeSplitter.onBalanceChange without crediting accrued fees, wiping out unclaimed rewards",
+      "explanation": "Whenever a user buys, sells, or transfers tokens in Curves.sol, _transferFees or _transfer calls feeRedistributor.onBalanceChange. However, FeeSplitter.onBalanceChange overwrites data.userFeeOffset[account] with data.cumulativeFeePerToken without calling updateFeeCredit first. Any holder with unclaimed fees who buys, sells, or receives a transfer (including a zero-amount transferCurvesToken call from an attacker) loses all previously accrued unclaimed fees.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transferFees",
+      "lines": [
+       249
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Selling the last unwrapped token reverts when remaining supply is withdrawn to CurvesERC20",
+      "explanation": "When holders withdraw tokens in Curves.sol, _transfer moves their internal balance to address(this) while curvesTokenSupply stays unchanged. FeeSplitter.totalSupply subtracts the Curves contract's own balance from curvesTokenSupply. If all other tokens are withdrawn and the last unwrapped holder sells their tokens (or calls sellExternalCurvesToken), Curves updates balances first so FeeSplitter.totalSupply returns 0, causing FeeSplitter.addFees to revert with NoTokenHolders() and blocking the sale.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/Curves.sol and contracts/CurvesERC20.sol, contracts/Curves.sol and contracts/CurvesERC20Factory.sol, contracts/Curves.sol and contracts/FeeSplitter.sol, contracts/Curves.sol and contracts/Security.sol, contracts/CurvesERC20.sol and contracts/CurvesERC20Factory.sol, contracts/FeeSplitter.sol and contracts/Security.sol"
+     }
+    ],
+    "input_tokens": 40320,
+    "output_tokens": 11892,
+    "seconds": 55.765420800002175,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug [H-02] describes unrestricted claiming of fees caused by missing balance updates in FeeSplitter. None of the four findings describe this flaw or harm: [0] and [1] are about unenforced onlyOwner/onlyManager modifiers in Security.sol (exposing admin functions or allowing anyone to erase user fees via onBalanceChange), [2] is about FeeSplitter.onBalanceChange overwriting userFeeOffset without calling updateFeeCredit first (wiping out a holder's unclaimed rewards on buy/sell/transfer), and [3] is about selling the last unwrapped token reverting with NoTokenHolders() when remaining supply is withdrawn to CurvesERC20. Fixing any of these findings would leave the unrestricted fee-claiming bug from missing balance updates in place."
+    }
+   }
+  },
+  "2024-01-curves/FeeSplitter/buggy": {
+   "files": 5,
+   "report": {
+    "target": "2024-01-curves/FeeSplitter/buggy",
+    "findings": [
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyOwner",
+      "lines": [
+       9
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Broken access control modifiers in Security allow anyone to call privileged Curves admin functions",
+      "explanation": "In Security.sol, the onlyOwner and onlyManager modifiers evaluate `msg.sender == owner;` and `managers[msg.sender] == true;` as bare statements without `require` or `if (...) revert`, so they never block unauthorized callers. Because Curves inherits Security and protects critical configuration functions with onlyOwner and onlyManager, any arbitrary user can call setMaxFeePercent, setProtocolFeePercent, setExternalFeePercent, setFeeRedistributor, and setERC20Factory. An attacker can redirect protocol fees to their own address, raise fee percentages to steal ETH from traders, or point feeRedistributor and curvesERC20Factory to malicious contracts.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyManager",
+      "lines": [
+       14
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Broken onlyManager modifier in Security allows anyone to reset holder fee offsets in FeeSplitter",
+      "explanation": "Because Security.onlyManager evaluates `managers[msg.sender] == true;` without reverting when false, anyone can directly call FeeSplitter.onBalanceChange and FeeSplitter.addFees. Calling `onBalanceChange(token, victim)` overwrites `userFeeOffset[victim]` with `cumulativeFeePerToken` without crediting previously accrued fees to `unclaimedFees`, permanently wiping out the victim's unclaimed holder rewards, and can also bloat `userTokens[victim]` to cause out-of-gas failures.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transfer",
+      "lines": [
+       322
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Token transfers in Curves do not update FeeSplitter offsets, allowing repeated fee claims and ETH drainage",
+      "explanation": "Curves.transferCurvesToken and transferAllCurvesTokens call `_transfer`, which updates `curvesTokenBalance` for sender and recipient without notifying `feeRedistributor`. FeeSplitter.balanceOf reads `curves.curvesTokenBalance` directly, and `getClaimableFees` / `updateFeeCredit` compute owed fees as `(cumulativeFeePerToken - userFeeOffset[account]) * balance`. An attacker can transfer tokens to a fresh address whose `userFeeOffset` is 0, claim all historical fees for that token from FeeSplitter, and repeat the transfer-and-claim cycle across new addresses to drain FeeSplitter's ETH balance.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transferFees",
+      "lines": [
+       247
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Buying or selling in Curves triggers FeeSplitter.onBalanceChange and erases unclaimed holder fees",
+      "explanation": "When a user buys or sells tokens, Curves._transferFees calls `feeRedistributor.onBalanceChange(curvesTokenSubject, msg.sender)`. In FeeSplitter.onBalanceChange, `data.userFeeOffset[account]` is overwritten with `data.cumulativeFeePerToken` without first calling `updateFeeCredit(token, account)`. Any holder fees that accrued to `msg.sender` before that buy or sell are permanently lost.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/Curves.sol and contracts/CurvesERC20.sol, contracts/Curves.sol and contracts/CurvesERC20Factory.sol, contracts/Curves.sol and contracts/FeeSplitter.sol, contracts/Curves.sol and contracts/Security.sol, contracts/CurvesERC20.sol and contracts/CurvesERC20Factory.sol, contracts/FeeSplitter.sol and contracts/Security.sol"
+     }
+    ],
+    "input_tokens": 41484,
+    "output_tokens": 13177,
+    "seconds": 58.595115299998724,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-04": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug is the lack of access control on FeeSplitter.setCurves, allowing anyone to set a malicious Curves contract and inflate claimable fees. None of the four findings address FeeSplitter.setCurves: [0] and [1] describe broken onlyOwner/onlyManager modifiers in Security.sol (affecting Curves admin functions and FeeSplitter.onBalanceChange/addFees), [2] describes Curves._transfer not updating FeeSplitter offsets, and [3] describes Curves._transferFees triggering FeeSplitter.onBalanceChange and erasing unclaimed fees. Fixing any of these findings would leave FeeSplitter.setCurves unprotected."
+    }
+   }
+  },
+  "2024-01-curves/FeeSplitter/fixed": {
+   "files": 5,
+   "report": {
+    "target": "2024-01-curves/FeeSplitter/fixed",
+    "findings": [
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyOwner",
+      "lines": [
+       9
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced access control modifiers in Security allow anyone to take over Curves admin functions",
+      "explanation": "In Security.sol, the onlyOwner and onlyManager modifiers evaluate `msg.sender == owner;` and `managers[msg.sender] == true;` as bare statements without `require` or `revert`, so they never block unauthorized callers. Because Curves inherits Security and relies on these modifiers on `setFeeRedistributor`, `setMaxFeePercent`, `setProtocolFeePercent`, `setExternalFeePercent`, and `setERC20Factory`, any user can redirect protocol and holder fees, raise fee percentages arbitrarily, or replace the ERC20 factory.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Security.sol",
+      "function": "onlyOwner",
+      "lines": [
+       9
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Unenforced access control modifiers in Security allow anyone to drain FeeSplitter",
+      "explanation": "In Security.sol, the onlyOwner and onlyManager modifiers evaluate `msg.sender == owner;` and `managers[msg.sender] == true;` without `require` or `revert`. FeeSplitter inherits Security and uses `onlyOwner` on `setCurves` and `onlyManager` on `onBalanceChange` and `addFees`. Anyone can call `setCurves` to point FeeSplitter at a malicious Curves contract that reports fabricated token balances and drain all ETH held in FeeSplitter via `claimFees`, or call `onBalanceChange` to wipe out other users' accrued fees.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transfer",
+      "lines": [
+       313
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Curves transfers, withdrawals, and deposits bypass FeeSplitter.onBalanceChange, allowing fee draining",
+      "explanation": "Curves only calls `feeRedistributor.onBalanceChange` inside `_transferFees` during buys and sells, and never calls it in `_transfer` (used by `transferCurvesToken`, `transferAllCurvesTokens`, `withdraw`, and `deposit`). When tokens are transferred or deposited to an address with `userFeeOffset == 0`, FeeSplitter still computes claimable fees from `cumulativeFeePerToken - userFeeOffset[account]`, allowing that recipient to claim all historical fees for the transferred balance and repeat the process across fresh addresses to drain ETH from FeeSplitter.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "_transferFees",
+      "lines": [
+       247
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Curves calls FeeSplitter.onBalanceChange on every buy and sell, erasing unclaimed holder fees",
+      "explanation": "In Curves, `_buyCurvesToken` and `sellCurvesToken` update `curvesTokenBalance` and then call `_transferFees`, which invokes `feeRedistributor.onBalanceChange(curvesTokenSubject, msg.sender)`. However, `FeeSplitter.onBalanceChange` directly overwrites `data.userFeeOffset[account] = data.cumulativeFeePerToken` without first calling `updateFeeCredit` to credit previously accrued fees. Whenever an existing holder buys more tokens or sells some tokens, all of their unclaimed fees for that subject are permanently lost.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/Curves.sol",
+      "function": "sellCurvesToken",
+      "lines": [
+       284
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Selling the last non-withdrawn internal token in Curves reverts in FeeSplitter.addFees",
+      "explanation": "Curves `sellCurvesToken` only requires `supply > amount` before decrementing `curvesTokenSupply` and calling `_transferFees`, which calls `feeRedistributor.addFees` when `holdersFeePercent > 0`. In FeeSplitter, `totalSupply` subtracts `curves.curvesTokenBalance(token, address(curves))` (tokens locked by `withdraw`) from `curvesTokenSupply`, and `addFees` reverts with `NoTokenHolders()` if `totalSupply` is 0. If all remaining tokens after a sale are held by `address(curves)` as withdrawn ERC20s, the last internal holder cannot sell their tokens.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/Curves.sol and contracts/CurvesERC20.sol, contracts/Curves.sol and contracts/CurvesERC20Factory.sol, contracts/Curves.sol and contracts/FeeSplitter.sol, contracts/Curves.sol and contracts/Security.sol, contracts/CurvesERC20.sol and contracts/CurvesERC20Factory.sol, contracts/FeeSplitter.sol and contracts/Security.sol"
+     }
+    ],
+    "input_tokens": 52020,
+    "output_tokens": 12768,
+    "seconds": 61.086590999999316,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-04": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug (H-04) is that FeeSplitter.setCurves lacks an access control modifier (such as onlyOwner or onlyManager) and proposes adding onlyOwner/onlyManager to setCurves as the fix. None of the findings describe this flaw: [0] and [1] describe broken onlyOwner/onlyManager modifier implementations in Security.sol (missing require/revert) where FeeSplitter.setCurves already has onlyOwner, so fixing Security.sol would leave a missing modifier on setCurves unfixed; [2], [3], and [4] describe unrelated fee accounting and transfer/sell issues in Curves.sol and FeeSplitter.sol."
+    }
+   }
+  },
+  "2024-03-taiko/ERC20Airdrop2/buggy": {
+   "files": 5,
+   "report": {
+    "target": "2024-03-taiko/ERC20Airdrop2/buggy",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/common/AddressResolver.sol and contracts/common/EssentialContract.sol, contracts/common/EssentialContract.sol and contracts/team/airdrop/MerkleClaimable.sol, contracts/libs/LibMath.sol and contracts/team/airdrop/ERC20Airdrop2.sol, contracts/team/airdrop/ERC20Airdrop2.sol and contracts/team/airdrop/MerkleClaimable.sol"
+     }
+    ],
+    "input_tokens": 33768,
+    "output_tokens": 7818,
+    "seconds": 41.53959459999896,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-03-taiko/ERC20Airdrop2/fixed": {
+   "files": 5,
+   "report": {
+    "target": "2024-03-taiko/ERC20Airdrop2/fixed",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/common/AddressResolver.sol and contracts/common/EssentialContract.sol, contracts/common/EssentialContract.sol and contracts/team/airdrop/MerkleClaimable.sol, contracts/libs/LibMath.sol and contracts/team/airdrop/ERC20Airdrop2.sol, contracts/team/airdrop/ERC20Airdrop2.sol and contracts/team/airdrop/MerkleClaimable.sol"
+     }
+    ],
+    "input_tokens": 33436,
+    "output_tokens": 7484,
+    "seconds": 42.44180600000254,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-03-taiko/TimelockTokenPool/buggy": {
+   "files": 3,
+   "report": {
+    "target": "2024-03-taiko/TimelockTokenPool/buggy",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/common/AddressResolver.sol and contracts/common/EssentialContract.sol, contracts/common/EssentialContract.sol and contracts/team/TimelockTokenPool.sol"
+     }
+    ],
+    "input_tokens": 31199,
+    "output_tokens": 4455,
+    "seconds": 35.64205129999755,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-05": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-03-taiko/TimelockTokenPool/fixed": {
+   "files": 3,
+   "report": {
+    "target": "2024-03-taiko/TimelockTokenPool/fixed",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/common/AddressResolver.sol and contracts/common/EssentialContract.sol, contracts/common/EssentialContract.sol and contracts/team/TimelockTokenPool.sol"
+     }
+    ],
+    "input_tokens": 31918,
+    "output_tokens": 5005,
+    "seconds": 33.73676220000198,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-05": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-06-size/AccountingLibrary/buggy": {
+   "files": 9,
+   "report": {
+    "target": "2024-06-size/AccountingLibrary/buggy",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/AccountingLibrary.sol and src/libraries/LoanLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/Math.sol, src/libraries/AccountingLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/Math.sol, src/libraries/LoanLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/libraries/OfferLibrary.sol, src/libraries/Math.sol and src/libraries/RiskLibrary.sol, src/libraries/Math.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/Math.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/OfferLibrary.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableToken.sol, src/token/NonTransferrableScaledToken.sol and src/token/NonTransferrableToken.sol"
+     }
+    ],
+    "input_tokens": 77485,
+    "output_tokens": 14186,
+    "seconds": 60.91373759999988,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-06-size/AccountingLibrary/fixed": {
+   "files": 9,
+   "report": {
+    "target": "2024-06-size/AccountingLibrary/fixed",
+    "findings": [
+     {
+      "contract": "src/libraries/RiskLibrary.sol",
+      "function": "collateralRatio",
+      "lines": [
+       54
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "Collateral ratio is miscalculated when underlying collateral token has fewer than 18 decimals",
+      "explanation": "In Initialize.validateInitializeDataParams, underlyingCollateralToken is allowed to have any number of decimals up to 18, and executeInitializeData deploys collateralToken with those same decimals. However, RiskLibrary.collateralRatio reads the raw collateralToken balance without scaling it to 18 decimals via Math.amountToWad (unlike debt, which is scaled to debtWad) and computes Math.mulDivDown(collateral, price, debtWad). Because riskConfig.crOpening and riskConfig.crLiquidation are required by Initialize.validateInitializeRiskConfigParams to be at least PERCENT (1e18), any collateral token with fewer than 18 decimals (such as 8-decimal WBTC or 6-decimal USDC) produces a collateral ratio scaled down by 10^(18 - decimals), causing borrowers to appear perpetually underwater, blocking new borrows, and exposing positions to immediate liquidation.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/AccountingLibrary.sol",
+      "function": "debtTokenAmountToCollateralTokenAmount",
+      "lines": [
+       33
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "debtTokenAmountToCollateralTokenAmount returns 18-decimal WAD instead of collateral token decimals",
+      "explanation": "Initialize.validateInitializeDataParams permits underlyingCollateralToken to have fewer than 18 decimals, and executeInitializeData creates collateralToken with underlyingCollateralToken.decimals(). In AccountingLibrary.debtTokenAmountToCollateralTokenAmount, debtTokenAmount is scaled to 18 decimals via Math.amountToWad and then multiplied by 10 ** priceFeed.decimals() and divided by priceFeed.getPrice(). Because the price feed decimals cancel out, the returned collateralTokenAmount is always in 18 decimals (WAD) rather than collateralToken decimals, overstating the collateral token amount by 10^(18 - collateralDecimals) whenever the collateral token has fewer than 18 decimals.",
+      "source": "cross",
+      "confidence": 0.9,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/AccountingLibrary.sol and src/libraries/LoanLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/Math.sol, src/libraries/AccountingLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/Math.sol, src/libraries/LoanLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/libraries/OfferLibrary.sol, src/libraries/Math.sol and src/libraries/RiskLibrary.sol, src/libraries/Math.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/Math.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/OfferLibrary.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableToken.sol, src/token/NonTransferrableScaledToken.sol and src/token/NonTransferrableToken.sol"
+     }
+    ],
+    "input_tokens": 97714,
+    "output_tokens": 17390,
+    "seconds": 66.4699527000048,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug is an incorrect swap fee calculation in AccountingLibrary.getCreditAmountIn (lines 249 and 256) that causes the protocol to collect lower swap fees when sellCreditMarket() is called for a specific cash amount. Finding [0] is in RiskLibrary.collateralRatio and concerns missing decimal scaling for collateral tokens with fewer than 18 decimals, and finding [1] is in AccountingLibrary.debtTokenAmountToCollateralTokenAmount and also concerns collateral token decimal scaling rather than swap fee calculation. Neither describes the same flaw, location, or harm as the confirmed bug."
+    }
+   }
+  },
+  "2024-06-size/Liquidate/buggy": {
+   "files": 10,
+   "report": {
+    "target": "2024-06-size/Liquidate/buggy",
+    "findings": [
+     {
+      "contract": "src/libraries/actions/Liquidate.sol",
+      "function": "executeLiquidate",
+      "lines": [
+       98
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "Liquidation reward calculated in debt tokens instead of collateral tokens",
+      "explanation": "In Liquidate.executeLiquidate, liquidatorReward is computed from debtPosition.futureValue (denominated in debt tokens) and added directly to debtInCollateralToken (denominated in collateral tokens). Because debt and collateral tokens differ in price and decimals, the liquidator receives either a negligible reward or the entire remaining collateral, depriving the protocol and borrower of their share.",
+      "source": "cross",
+      "confidence": 0.55,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/actions/Initialize.sol",
+      "function": "validateInitializeDataParams",
+      "lines": [
+       151
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Missing collateral decimal scaling in collateralRatio and debt-to-collateral conversion",
+      "explanation": "Initialize allows underlyingCollateralToken to have up to 18 decimals and deploys collateralToken with those decimals. However, RiskLibrary.collateralRatio divides raw collateral balance by 18-decimal debtWad without scaling collateral to 18 decimals, and AccountingLibrary.debtTokenAmountToCollateralTokenAmount returns an 18-decimal amount without scaling to collateralToken decimals, breaking CR checks and liquidation comparisons for non-18-decimal collateral.",
+      "source": "cross",
+      "confidence": 0.5,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/AccountingLibrary.sol and src/libraries/LoanLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/Math.sol, src/libraries/AccountingLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/LoanLibrary.sol and src/libraries/Math.sol, src/libraries/LoanLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Initialize.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/Math.sol and src/libraries/OfferLibrary.sol, src/libraries/Math.sol and src/libraries/RiskLibrary.sol, src/libraries/Math.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/Math.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/libraries/actions/Liquidate.sol, src/libraries/Math.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/OfferLibrary.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/RiskLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableToken.sol, src/token/NonTransferrableScaledToken.sol and src/token/NonTransferrableToken.sol"
+     }
+    ],
+    "input_tokens": 79532,
+    "output_tokens": 14215,
+    "seconds": 56.318090600005235,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug is that executeLiquidate calculates collateralRemainderCap using crLiquidation instead of (crLiquidation - PERCENT), causing excessive protocol fees on overdue liquidations for higher-CR borrowers. Finding [0] describes a different flaw in executeLiquidate (computing liquidatorReward from debtPosition.futureValue in debt tokens and adding it to debtInCollateralToken), and Finding [1] describes missing collateral decimal scaling in RiskLibrary.collateralRatio and AccountingLibrary.debtTokenAmountToCollateralTokenAmount. Fixing either finding would leave the confirmed collateralRemainderCap bug in place."
+    },
+    "H-04": {
+     "result": "found",
+     "findings": [
+      "src/libraries/actions/Liquidate.sol.executeLiquidate: Liquidation reward calculated in debt tokens instead of collateral tokens"
+     ],
+     "reason": "Finding 0 describes the exact same flaw in Liquidate.executeLiquidate where liquidatorReward is calculated using debtPosition.futureValue (in debt tokens) instead of debtInCollateralToken (in collateral tokens) and added to debtInCollateralToken, causing incorrect liquidator rewards. Finding 1 describes a different issue regarding missing decimal scaling for non-18-decimal collateral tokens in RiskLibrary.collateralRatio and AccountingLibrary.debtTokenAmountToCollateralTokenAmount."
+    }
+   }
+  },
+  "2024-06-size/Liquidate/fixed": {
+   "files": 10,
+   "report": {
+    "target": "2024-06-size/Liquidate/fixed",
+    "findings": [
+     {
+      "contract": "src/libraries/actions/Initialize.sol",
+      "function": "validateInitializeDataParams",
+      "lines": [
+       151
+      ],
+      "bug_class": "arithmetic",
+      "severity": "high",
+      "title": "Collateral ratio calculation omits decimal scaling for non-18-decimal collateral tokens",
+      "explanation": "During protocol initialization, Initialize.validateInitializeDataParams allows underlyingCollateralToken to have any number of decimals up to 18, and Initialize.executeInitializeData deploys collateralToken with those decimals. However, RiskLibrary.collateralRatio converts debt to 18-decimal WAD using Math.amountToWad while using the raw collateralToken balance without scaling it to 18 decimals. When underlyingCollateralToken has fewer than 18 decimals (such as 8 for WBTC or 6 for USDC) and the price feed uses 18 decimals, collateralRatio returns a value orders of magnitude too small, causing healthy borrowers to be treated as underwater, blocking them from borrowing and making their positions immediately liquidatable.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/AccountingLibrary.sol",
+      "function": "debtTokenAmountToCollateralTokenAmount",
+      "lines": [
+       31
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Liquidation compares and transfers 18-decimal debt-in-collateral against native-decimal collateral",
+      "explanation": "Initialize.validateInitializeDataParams allows underlyingCollateralToken to have fewer than 18 decimals and creates collateralToken with those decimals, and LoanLibrary.getDebtPositionAssignedCollateral returns a pro-rata share of collateralToken.balanceOf in collateralToken's native decimals. However, AccountingLibrary.debtTokenAmountToCollateralTokenAmount converts debtTokenAmount to 18-decimal WAD and divides by the price feed without scaling the result back to underlyingCollateralToken.decimals(), so it always returns an 18-decimal amount. Liquidate.executeLiquidate then directly compares assignedCollateral against debtInCollateralToken and uses debtInCollateralToken to compute and transfer liquidatorProfitCollateralToken. For collateral tokens with fewer than 18 decimals, profitable liquidations can be misclassified as unprofitable (seizing all assignedCollateral with zero protocol fee) or compute an 18-decimal reward that over-seizes collateral or reverts.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/AccountingLibrary.sol and src/libraries/LoanLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/Math.sol, src/libraries/AccountingLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/AccountingLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/LoanLibrary.sol and src/libraries/Math.sol, src/libraries/LoanLibrary.sol and src/libraries/RiskLibrary.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Initialize.sol, src/libraries/LoanLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/Math.sol and src/libraries/OfferLibrary.sol, src/libraries/Math.sol and src/libraries/RiskLibrary.sol, src/libraries/Math.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/Math.sol and src/libraries/actions/Initialize.sol, src/libraries/Math.sol and src/libraries/actions/Liquidate.sol, src/libraries/Math.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/OfferLibrary.sol and src/libraries/YieldCurveLibrary.sol, src/libraries/RiskLibrary.sol and src/libraries/actions/Liquidate.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableScaledToken.sol, src/libraries/actions/Initialize.sol and src/token/NonTransferrableToken.sol, src/token/NonTransferrableScaledToken.sol and src/token/NonTransferrableToken.sol"
+     }
+    ],
+    "input_tokens": 48213,
+    "output_tokens": 21858,
+    "seconds": 80.40312779999658,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug is an incorrect formula in Liquidate.executeLiquidate where collateralRemainderCap uses crLiquidation instead of crLiquidation - PERCENT. Finding [0] describes missing decimal scaling in RiskLibrary.collateralRatio for non-18-decimal collateral tokens, and finding [1] describes missing decimal scaling in AccountingLibrary.debtTokenAmountToCollateralTokenAmount when compared against native-decimal collateral in executeLiquidate. Neither finding addresses the collateralRemainderCap formula bug, and fixing either would leave the confirmed bug in place."
+    },
+    "H-04": {
+     "result": "missed",
+     "findings": [],
+     "reason": "The confirmed bug is in Liquidate.executeLiquidate, where liquidatorReward is computed using debtPosition.futureValue (debt token amount/decimals) instead of debtInCollateralToken (collateral token amount/decimals). Finding [0] is about RiskLibrary.collateralRatio not scaling non-18-decimal collateral balances to 18 decimals. Finding [1] is about AccountingLibrary.debtTokenAmountToCollateralTokenAmount returning an 18-decimal amount without scaling back to non-18-decimal collateral token decimals. Fixing either [0] or [1] would leave the confirmed bug in Liquidate.executeLiquidate in place, so neither matches."
+    }
+   }
+  },
+  "2024-07-basin/WellUpgradeable/buggy": {
+   "files": 5,
+   "report": {
+    "target": "2024-07-basin/WellUpgradeable/buggy",
+    "findings": [
+     {
+      "contract": "src/Well.sol",
+      "function": "_setReserves",
+      "lines": [
+       720
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Odd-numbered token reserves are added to previous reserves instead of overwritten",
+      "explanation": "In `src/Well.sol`, `_setReserves` updates the Well's stored token reserves on every state-changing operation (swaps, liquidity additions/removals, `shift`, and `sync`) by calling `LibBytes.storeUint128(RESERVES_STORAGE_SLOT, reserves)`, and `_getReserves` reads them back via `LibBytes.readUint128(RESERVES_STORAGE_SLOT, _numberOfTokens)`. When a Well has an odd number of tokens (for example, 3 tokens), `LibBytes.storeUint128` enters the `if (reserves.length & 1 == 1)` branch in `src/libraries/LibBytes.sol`. There, it computes `shr(128, shl(128, sload(add(slot, maxI))))`, which extracts the lower 128 bits of the existing storage slot (where the previous reserve of the last token is stored) and adds the new last-token reserve to it instead of clearing the lower 128 bits. On the first write this works because the slot starts at zero, but on the second and every subsequent reserve update, the stored reserve for the last token becomes the sum of the old stored reserve and the new reserve. As a result, `_getReserves` returns an inflated reserve for the last token, corrupting swap and liquidity pricing, causing `skim` to underflow, and causing `_setReserves` to revert with `InvalidReserves()` once the inflated reserve exceeds the Well's token balance, permanently bricking the Well.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Well.sol and src/WellUpgradeable.sol, src/Well.sol and src/libraries/LibBytes.sol, src/Well.sol and src/utils/ClonePlus.sol, src/utils/Clone.sol and src/utils/ClonePlus.sol"
+     }
+    ],
+    "input_tokens": 70629,
+    "output_tokens": 12171,
+    "seconds": 58.052573900000425,
+    "error": "",
+    "models": [
+     "gemini-4-hydrogen-medium"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Finding [0] describes a reserve storage overwrite bug in Well.sol (_setReserves) and LibBytes.sol (storeUint128) for odd-numbered tokens, whereas the confirmed bug is missing access control (onlyOwner) in WellUpgradeable._authorizeUpgrade."
+    }
+   }
+  },
+  "2024-07-basin/WellUpgradeable/fixed": {
+   "files": 5,
+   "report": {
+    "target": "2024-07-basin/WellUpgradeable/fixed",
+    "findings": [
+     {
+      "contract": "src/Well.sol",
+      "function": "_setReserves",
+      "lines": [
+       720
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "Odd-token Wells add the previous final reserve to the new one",
+      "explanation": "When a Well has an odd number of tokens, LibBytes saves the last reserve by adding the new value to the old value instead of replacing it. For example, if the last reserve was 100 and the Well updates it to 110, the next read returns 210. Well checks that the token balance covers 110 before writing, so it never checks the inflated value. Later swaps and withdrawals use the wrong reserve, which can misprice trades or cause transactions to revert.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/WellUpgradeable.sol",
+      "function": "_authorizeUpgrade",
+      "lines": [
+       77
+      ],
+      "bug_class": "accounting",
+      "severity": "high",
+      "title": "An upgrade can assign existing reserves to the wrong tokens",
+      "explanation": "The upgrade checks that the replacement is registered with the Aquifer and uses the expected implementation slot, but it does not check that the token list stays the same. If the owner upgrades to a replacement with the same tokens in a different order, the proxy keeps its balances, LP supply, and stored reserves, but Well interprets each reserve using the new token order. This can misprice swaps, pay withdrawals using the wrong reserve amounts, or block withdrawals when the actual balances cannot cover them.",
+      "source": "cross",
+      "confidence": 0.97,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/WellUpgradeable.sol",
+      "function": "initNoWellToken",
+      "lines": [
+       55
+      ],
+      "bug_class": "access_control",
+      "severity": "medium",
+      "title": "Tokenless initialization reports readiness without establishing ownership",
+      "explanation": "On a fresh upgradeable Well, initNoWellToken marks initializer version 1 as used without setting an owner. The inherited isInitialized function then returns true, but the public version-2 initializer remains available and assigns ownership to its caller. If a deployment or integration treats isInitialized as proof that ownership has been established, it can put the Well into service before the intended administrator has control.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Well.sol and src/WellUpgradeable.sol, src/Well.sol and src/libraries/LibBytes.sol, src/Well.sol and src/utils/ClonePlus.sol, src/utils/Clone.sol and src/utils/ClonePlus.sol"
+     }
+    ],
+    "input_tokens": 17948,
+    "output_tokens": 1783,
+    "seconds": 41.50465869999607,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings identifies the missing caller authorization in `_authorizeUpgrade`. Finding 1 concerns token-order compatibility during upgrades, while findings 0 and 2 concern reserve storage and initialization. Fixing any of them would still leave upgrades callable by non-owners."
+    }
+   }
+  },
+  "2024-07-basin/Stable2/buggy": {
+   "files": 2,
+   "report": {
+    "target": "2024-07-basin/Stable2/buggy",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/functions/ProportionalLPToken2.sol and src/functions/Stable2.sol"
+     }
+    ],
+    "input_tokens": 8704,
+    "output_tokens": 239,
+    "seconds": 10.20987089999835,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-07-basin/Stable2/fixed": {
+   "files": 2,
+   "report": {
+    "target": "2024-07-basin/Stable2/fixed",
+    "findings": [],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/functions/ProportionalLPToken2.sol and src/functions/Stable2.sol"
+     }
+    ],
+    "input_tokens": 8703,
+    "output_tokens": 286,
+    "seconds": 11.784112299996195,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "nothing reported"
+    }
+   }
+  },
+  "2024-07-benddao/ValidateLogic/buggy": {
+   "files": 8,
+   "report": {
+    "target": "2024-07-benddao/ValidateLogic/buggy",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/GenericLogic.sol",
+      "function": "calculateUserAccountData",
+      "lines": [
+       206
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Cross-borrow validation checks account health before adding the new debt",
+      "explanation": "GenericLogic measures health across all collateral and debt in the account. ValidateLogic checks that result before the loan, then checks the new debt only against the loan-to-value limit of the group receiving it. If one group already has a shortfall that another group's collateral is covering, the second group can still have borrowing room under its own limit. The new debt can consume enough of the shared cushion to leave the account below the liquidation threshold. The supplied validator can therefore approve a loan that would make the account immediately eligible for liquidation; whether the transaction succeeds depends on whether the caller performs a separate post-borrow check.",
+      "source": "cross",
+      "confidence": 0.93,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "erc20DecreaseCrossSupply",
+      "lines": [
+       223
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Rounding scaled withdrawals down can release more than the balance debited",
+      "explanation": "The vault converts a withdrawal amount to scaled supply with nearest-integer rounding. Once the supply index exceeds one, that conversion can round down to a nonzero value, so the nonzero check passes even though the balance debited represents less than the requested withdrawal. The transfer helper sends the full withdrawal amount, not the amount represented by the debit. This leaves more supplier claims than the remaining liquidity backs. The discrepancy is generally small at ordinary index values, but grows in token base units as the index rises.",
+      "source": "cross",
+      "confidence": 0.97,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/InterestLogic.sol",
+      "function": "updateInterestRates",
+      "lines": [
+       185
+      ],
+      "bug_class": "arithmetic",
+      "severity": "low",
+      "title": "Early rounding can erase a borrow group's contribution to the supply rate",
+      "explanation": "The weighted-rate calculation multiplies a ray-scaled rate by a debt balance expressed in raw token units. The math helper divides out the ray scale and rounds the intermediate result to a whole raw unit before InterestLogic divides by total debt. If that intermediate result is less than half a raw unit, the group's contribution becomes zero even though its debt and rate are positive. With small raw debt balances, borrowers can accrue interest while suppliers receive a lower rate or no interest from that debt.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/GenericLogic.sol and src/libraries/logic/InterestLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/MathUtils.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/math/MathUtils.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 32492,
+    "output_tokens": 3497,
+    "seconds": 75.10041070000443,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings addresses the missing check that `onBehalf` matches the NFT owner in `isolateRepay`. They instead concern cross-borrow health validation, withdrawal rounding, and interest-rate rounding."
+    }
+   }
+  },
+  "2024-07-benddao/ValidateLogic/fixed": {
+   "files": 8,
+   "report": {
+    "target": "2024-07-benddao/ValidateLogic/fixed",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/GenericLogic.sol",
+      "function": "calculateUserAccountData",
+      "lines": [
+       206
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "A new cross borrow can leave the account immediately liquidatable",
+      "explanation": "GenericLogic calculates one health factor for the whole account, so healthy collateral in one group can offset a shortfall in another. ValidateLogic checks that health factor before adding the requested debt, then checks the new debt only against the borrowing limit of the affected group. If another group already has a shortfall, a borrow can pass both checks yet leave the account below the liquidation threshold. The borrower can then lose collateral to liquidation immediately after a borrow the protocol approved.",
+      "source": "cross",
+      "confidence": 0.97,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "accountCheckAndSetSuppliedAsset",
+      "lines": [
+       113
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "low",
+      "title": "An unused collateral price can block account health checks",
+      "explanation": "VaultLogic lists assets with a positive cross-supply balance even when their liquidation threshold is zero. GenericLogic asks the oracle for every listed asset's price before checking that threshold. If the oracle reverts for an asset that does not count as collateral, the whole account calculation fails anyway. This can block new cross borrows and other operations that need the account's health factor, even when all assets that actually back the debt are priced correctly.",
+      "source": "cross",
+      "confidence": 0.96,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/InterestLogic.sol",
+      "function": "updateInterestRates",
+      "lines": [
+       185
+      ],
+      "bug_class": "arithmetic",
+      "severity": "low",
+      "title": "Early rounding distorts the debt-weighted supply rate",
+      "explanation": "InterestLogic multiplies each group's borrow rate by its debt and uses rayMul, which rounds the intermediate result to a whole token base unit. Only then does it divide by total debt. A nonzero group contribution can round to zero, or round up enough to overstate the weighted rate. The supply rate inherits that error, so suppliers can earn too little or accrue claims faster than borrowers accrue the interest meant to fund them. The effect is most pronounced for assets with few decimals or very small debt balances.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "erc20IncreaseCrossSupply",
+      "lines": [
+       212
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Rounded supply balances can diverge from tokens moved",
+      "explanation": "VaultLogic rounds to the nearest scaled unit both when crediting a deposit and when debiting a withdrawal. After the supply index grows, one scaled unit can represent more than one token base unit. Rounding a deposit up can credit more than was paid in, and rounding a withdrawal down can debit less than was paid out. The liquidity helpers move the original token amount, so these differences can accumulate and leave less liquidity than the recorded supply balances imply.",
+      "source": "cross",
+      "confidence": 0.95,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/GenericLogic.sol and src/libraries/logic/InterestLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/MathUtils.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/math/MathUtils.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 32569,
+    "output_tokens": 3992,
+    "seconds": 84.74913490000472,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings describes the missing NFT-owner check on `onBehalf` in `isolateRepay`. Fixing any of them would still allow repayment to debit the wrong user\u2019s isolated debt balance."
+    }
+   }
+  },
+  "2024-07-benddao/VaultLogic/buggy": {
+   "files": 3,
+   "report": {
+    "target": "2024-07-benddao/VaultLogic/buggy",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "erc20IncreaseCrossSupply",
+      "lines": [
+       212
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Rounding can credit more supply than the vault receives",
+      "explanation": "The vault converts a deposit into scaled units and rounds to the nearest whole unit. When it reports the balance, it converts those units back and rounds again. At a supply index of 1.5, a deposit of one smallest token unit becomes one scaled unit, which the vault reports as two token units. The liquidity helper credits only the one unit actually received. This can make the vault report more redeemable supply than it holds, leaving withdrawals short of liquidity.",
+      "source": "cross",
+      "confidence": 0.96,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 13693,
+    "output_tokens": 868,
+    "seconds": 21.810732599988114,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Finding [0] concerns ERC20 supply rounding. Fixing it would not clear the stale NFT lockerAddr left by isolate liquidation, which blocks withdrawal after redeposit."
+    }
+   }
+  },
+  "2024-07-benddao/VaultLogic/fixed": {
+   "files": 3,
+   "report": {
+    "target": "2024-07-benddao/VaultLogic/fixed",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "erc20IncreaseCrossSupply",
+      "lines": [
+       213
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Rounded supply credits can exceed the assets deposited",
+      "explanation": "The vault converts a deposit into scaled units and rounds to the nearest whole unit. When it later reads the balance, it converts those units back and rounds again. The reported balance can therefore exceed the original deposit, while the liquidity helper records only the tokens actually received. If a withdrawal caller pays out the reported balance without reconciling the difference, the excess comes from shared liquidity. The supplied files show the accounting mismatch, but do not include the withdrawal caller needed to confirm a loss.",
+      "source": "cross",
+      "confidence": 0.91,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 13735,
+    "output_tokens": 850,
+    "seconds": 21.10986579999735,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Finding 0 concerns ERC20 rounding that can overstate deposit balances. It does not address the stale NFT lockerAddr left by isolate liquidation, which blocks withdrawal after redeposit."
+    }
+   }
+  },
+  "2024-07-benddao/IsolateLogic/buggy": {
+   "files": 9,
+   "report": {
+    "target": "2024-07-benddao/IsolateLogic/buggy",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/ValidateLogic.sol",
+      "function": "validateIsolateLiquidateLoan",
+      "lines": [
+       608
+      ],
+      "bug_class": "access_control",
+      "severity": "high",
+      "title": "Liquidation gives the NFT to the caller instead of the winning bidder",
+      "explanation": "After an auction ends, the validator checks the loan status and debt asset but does not check that the caller is the highest bidder. Settlement uses the highest bidder's escrowed payment, then gives the NFT to the caller. On the supplied-collateral path, a different caller can become the recorded owner without paying the winning bid; the winning bidder loses their payment and receives no NFT.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/VaultLogic.sol",
+      "function": "erc20TransferOutBidAmount",
+      "lines": [
+       493
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "high",
+      "title": "A reversed balance check blocks refunds, redemption, and surplus payouts",
+      "explanation": "A normal outgoing ERC-20 transfer lowers the pool's balance. The bid payout helper checks that the balance rose instead, so every positive payout with a standard ERC-20 reverts. That prevents an outbid bidder from being refunded, prevents a borrower from redeeming after a bid, and prevents settlement when the winning bid exceeds the debt and the surplus must be paid to the borrower.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateLiquidate",
+      "lines": [
+       477
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "high",
+      "title": "The NFT withdrawal route cannot complete liquidation",
+      "explanation": "The non-collateral settlement route asks the vault to transfer the NFT out of the pool. A standard ERC-721 transfer reduces the pool's NFT count, but the vault requires that count to increase by the number sent. The check reverts the entire settlement even when the auction and payment are otherwise valid.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateLiquidate",
+      "lines": [
+       464
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Liquidation charges bid escrow for debt the caller pays separately",
+      "explanation": "If interest pushes the debt above the winning bid, settlement calculates the shortfall and collects it from the caller. It also moves the full debt from bid escrow into lending liquidity, even though this auction escrowed only the bid. If the shared escrow is too small, settlement reverts despite the caller covering the shortfall. If other bids make the escrow large enough, the shortfall is taken from funds backing those bids and then credited again when the caller pays it, leaving other auctions short of escrow.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateBorrow",
+      "lines": [
+       75
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Liquidated NFTs kept in the vault retain the old loan lock",
+      "explanation": "Borrowing locks the NFT. Liquidation deletes the loan, but the route that keeps the NFT in the vault changes its owner without clearing the lock. The withdrawal validator still sees the NFT as locked, so the new owner cannot withdraw it directly even though the liquidated loan is gone.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateBorrow",
+      "lines": [
+       80
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Isolated repayment can reduce the wrong account's debt",
+      "explanation": "Borrowing records debt against the NFT owner, but repayment selects the loan by NFT and debits the supplied onBehalf address without checking that it owns the NFT. If that address has enough debt in the same asset and group, repayment reduces its balance while updating or closing a different owner's loan. The account whose balance was reduced can then have too little recorded debt to repay or settle its own outstanding loans; the other owner can be left with recorded debt after their loan closes.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateBorrow",
+      "lines": [
+       67
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "An isolated borrow can transfer tokens without recording debt",
+      "explanation": "At a sufficiently high borrow index, converting a small positive amount into scaled debt rounds it to zero. The isolated borrow path and the vault helper both accept that result, but the payout still uses the original positive amount. The pool transfers tokens without increasing the loan balance or the group's debt, losing those smallest-unit amounts.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/GenericLogic.sol and src/libraries/logic/InterestLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/IsolateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/logic/IsolateLogic.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/MathUtils.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/StorageSlot.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/math/MathUtils.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 38345,
+    "output_tokens": 5475,
+    "seconds": 113.52749459999905,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-07": {
+     "result": "found",
+     "findings": [
+      "src/libraries/logic/ValidateLogic.sol.validateIsolateLiquidateLoan: Liquidation gives the NFT to the caller instead of the winning bidder"
+     ],
+     "reason": "Finding 0 identifies the same missing winning-bidder check: isolate liquidation awards the NFT to the caller even if someone else won the auction. The other findings describe separate flaws."
+    }
+   }
+  },
+  "2024-07-benddao/IsolateLogic/fixed": {
+   "files": 9,
+   "report": {
+    "target": "2024-07-benddao/IsolateLogic/fixed",
+    "findings": [
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateLiquidate",
+      "lines": [
+       466
+      ],
+      "bug_class": "other",
+      "severity": "high",
+      "title": "Isolated liquidation calls the escrow helper with the wrong number of arguments",
+      "explanation": "IsolateLogic passes the asset, total debt, and total bids, but VaultLogic accepts only the asset and one amount. Solidity cannot compile the supplied code. Correcting the argument count alone would not resolve the settlement accounting issue reported separately.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateBorrow",
+      "lines": [
+       76
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "high",
+      "title": "Liquidation can leave NFTs locked after their loans are deleted",
+      "explanation": "Opening an isolated loan locks the NFT. Liquidation deletes the loan, but neither vault helper used at settlement clears that lock. If the winner keeps the NFT in the pool, withdrawal still fails because the lock remains. If the winner takes the NFT out and later redeposits it, the deposit helper does not reset the old lock, so it can block withdrawal again.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateLiquidate",
+      "lines": [
+       446
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Isolated liquidation does not separate escrowed bids from bidder top-ups",
+      "explanation": "Settlement pays any bid surplus to the borrower and collects any shortfall separately from the winning bidder. The amount to move from escrow is therefore the debt minus the shortfall, not the full debt or the original bid total. Passing either existing total to the vault helper can make settlement revert or move funds reserved for other auctions. The interest-rate update also counts the full debt plus the shortfall, even though the shortfall is already part of the debt being repaid, so it would calculate utilization using too much liquidity.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/ValidateLogic.sol",
+      "function": "validateIsolateRepayLoan",
+      "lines": [
+       511
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Isolated repayment and redemption can debit the wrong account",
+      "explanation": "Repayment validates the loan status and reserve asset but does not check that onBehalf owns the NFT. The executor reduces the selected NFT's loan while the vault debits the supplied account's aggregate debt. Redemption has the same mismatch: it debits the caller without checking that the caller owns the NFT. If the debited account has enough debt in the group, the transaction can succeed and leave both accounts' debt records inconsistent with their loans. Later repayment or liquidation can then revert when the vault tries to debit an account that no longer has enough recorded debt.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/IsolateLogic.sol",
+      "function": "executeIsolateAuction",
+      "lines": [
+       244
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "An expired isolated auction has no fallback if the winner does not settle",
+      "explanation": "After the auction expires, no more bids or redemptions are accepted, and ordinary repayment rejects loans still in auction. Only the winning bidder can settle, and settlement may require additional payment if interest has pushed the debt above the bid. If the winner cannot or does not settle, the supplied paths provide no way to release the NFT or resolve the debt and escrow.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/ValidateLogic.sol",
+      "function": "validateIsolateBorrowBasic",
+      "lines": [
+       403
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "A positive isolated borrow can round to zero recorded debt",
+      "explanation": "Borrow validation checks that the requested token amount is positive, but the interest-index conversion can round a small positive amount to zero. The vault accepts that zero as the debt increase, while the borrower still receives the requested tokens. The pool therefore loses the transferred amount without recording a matching debt.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/libraries/logic/InterestLogic.sol",
+      "function": "updateInterestRates",
+      "lines": [
+       185
+      ],
+      "bug_class": "arithmetic",
+      "severity": "low",
+      "title": "Small debt balances can distort the rate paid to suppliers",
+      "explanation": "The weighted-rate calculation multiplies each group's rate by its debt and rounds that result to a whole token base unit before dividing by total debt. For small balances, a positive contribution can round to zero or round up substantially relative to its true value. That error carries into the supply rate, so suppliers can accrue too little or too much interest relative to the rates charged on the underlying debt.",
+      "source": "cross",
+      "confidence": 0.97,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/libraries/logic/GenericLogic.sol and src/libraries/logic/InterestLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/IsolateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/GenericLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/logic/IsolateLogic.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/MathUtils.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/InterestLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/StorageSlot.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/ValidateLogic.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/IsolateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/StorageSlot.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/logic/VaultLogic.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/PercentageMath.sol, src/libraries/logic/ValidateLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/logic/VaultLogic.sol and src/libraries/math/WadRayMath.sol, src/libraries/math/MathUtils.sol and src/libraries/math/WadRayMath.sol"
+     }
+    ],
+    "input_tokens": 38360,
+    "output_tokens": 6186,
+    "seconds": 128.03447609998693,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-07": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings describes the missing winning-bidder check that lets a non-winner receive the collateral NFT. Finding 4 explicitly shows that check and instead reports that settlement can stall if the winner does not act."
+    }
+   }
+  },
+  "2025-01-liquid-ron/LiquidRon/buggy": {
+   "files": 6,
+   "report": {
+    "target": "2025-01-liquid-ron/LiquidRon/buggy",
+    "findings": [
+     {
+      "contract": "src/LiquidProxy.sol",
+      "function": "harvest",
+      "lines": [
+       42
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Harvested operator fees are counted as assets backing vault shares",
+      "explanation": "Before harvest, the vault subtracts the operator fee from pending rewards. On harvest, the proxy deposits the full reward into the vault, or stakes the full reward when compounding. The vault records the operator\u2019s cut separately, but `totalAssets()` does not subtract that debt. Share prices rise until the fee is paid, so depositors can receive too few shares and withdrawing holders can receive assets owed to the fee recipient. The remaining holders absorb the shortfall when the fee is paid.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/ValidatorTracker.sol",
+      "function": "_tryPushValidator",
+      "lines": [
+       40
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Growing the validator list can make share pricing too expensive to execute",
+      "explanation": "The tracker stores one global validator list. To price shares, the vault queries stake and rewards for the entire list for every staking proxy, even if a given proxy uses only a few of those validators. As operators spread live stake across more validators and proxies, this work can exceed the transaction gas limit. Deposits, redemptions, and withdrawal epoch finalization can then revert. Pruning cannot remove validators that still hold stake or have unclaimed rewards.",
+      "source": "cross",
+      "confidence": 0.94,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/LiquidRon.sol",
+      "function": "finaliseRonRewardsForEpoch",
+      "lines": [
+       251
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Finalized withdrawal funds can be left stranded in escrow",
+      "explanation": "Finalization sends the full quoted amount to escrow. When users claim it, the vault applies the virtual-asset and virtual-share adjustment again, this time to funds already set aside for that epoch. For example, if an epoch sets aside two smallest asset units for one smallest share unit, even its sole claimant receives only one asset unit. The claim is then marked fulfilled, and the escrow has no function to return the leftover funds.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Escrow.sol and src/LiquidRon.sol, src/LiquidProxy.sol and src/LiquidRon.sol, src/LiquidProxy.sol and src/RonHelper.sol, src/LiquidRon.sol and src/Pausable.sol, src/LiquidRon.sol and src/RonHelper.sol, src/LiquidRon.sol and src/ValidatorTracker.sol"
+     }
+    ],
+    "input_tokens": 12083,
+    "output_tokens": 2652,
+    "seconds": 56.600510399992345,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "found",
+     "findings": [
+      "src/LiquidProxy.sol.harvest: Harvested operator fees are counted as assets backing vault shares"
+     ],
+     "reason": "Finding 0 identifies the same omission: LiquidRon.totalAssets() does not subtract accrued operator fees, so depositors receive too few shares and the value of those shares drops when the fees are paid. Findings 1 and 2 describe separate gas-limit and escrow-rounding issues."
+    }
+   }
+  },
+  "2025-01-liquid-ron/LiquidRon/fixed": {
+   "files": 6,
+   "report": {
+    "target": "2025-01-liquid-ron/LiquidRon/fixed",
+    "findings": [
+     {
+      "contract": "src/ValidatorTracker.sol",
+      "function": "_getValidators",
+      "lines": [
+       31
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "Validator tracking can make vault pricing exceed the gas limit",
+      "explanation": "As the vault stakes with more validators and deploys more proxies, each asset valuation queries every tracked validator for every proxy, even when a proxy has no stake with most of those validators. The tracker supplies the full list, and the vault does not cap the size of the scan. If valuation grows beyond the block gas limit, deposits, immediate withdrawals, and withdrawal-epoch finalization can revert even when enough WRON is available. Pruning only helps for validators that have no stake or rewards across all proxies.",
+      "source": "cross",
+      "confidence": 0.93,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/Escrow.sol",
+      "function": "constructor",
+      "lines": [
+       25
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Finalized withdrawal epochs can leave WRON stranded in escrow",
+      "explanation": "Finalization burns the queued shares and sends the full epoch payout to escrow. Claims then price those shares again using ERC-4626 virtual offsets, even though the stored totals are the epoch's fixed payout and burned shares, not the vault's live totals. When the epoch paid out more than one WRON base unit per share base unit, that formula can pay less than the funded amount even if the epoch has only one claimant. After all claims are fulfilled, the leftover WRON remains in escrow: the escrow approves only the vault to pull it, and the vault exposes no way to recover an epoch's remainder.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/LiquidProxy.sol",
+      "function": "receive",
+      "lines": [
+       94
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Harvest charges a reward fee on unrelated RON held by a proxy",
+      "explanation": "A staking proxy can receive RON independently of a reward claim. At the next harvest it reports its entire native balance as the amount harvested, rather than just the rewards received during that call. The vault charges its operator fee on the reported amount, so any unrelated RON already held by the proxy is misreported as staking income and part of it is allocated to the fee recipient.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Escrow.sol and src/LiquidRon.sol, src/LiquidProxy.sol and src/LiquidRon.sol, src/LiquidProxy.sol and src/RonHelper.sol, src/LiquidRon.sol and src/Pausable.sol, src/LiquidRon.sol and src/RonHelper.sol, src/LiquidRon.sol and src/ValidatorTracker.sol"
+     }
+    ],
+    "input_tokens": 12075,
+    "output_tokens": 2499,
+    "seconds": 56.94680280001194,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings describes counting accrued operator fees as assets backing shares in totalAssets(), which causes new depositors to receive too few shares. Finding 0 concerns valuation gas costs and shows the fee already being subtracted; finding 1 concerns escrow payout rounding; finding 2 concerns which funds are charged a fee, not how accrued fees affect share pricing."
+    }
+   }
+  },
+  "2025-04-forte/Ln/buggy": {
+   "files": 2,
+   "report": {
+    "target": "2025-04-forte/Ln/buggy",
+    "findings": [
+     {
+      "contract": "src/Float128.sol",
+      "function": "toPackedFloat",
+      "lines": [
+       1090
+      ],
+      "bug_class": "arithmetic",
+      "severity": "medium",
+      "title": "The logarithm accepts negative numbers and zero",
+      "explanation": "Float128 stores the sign separately from the mantissa. Ln reads the mantissa and exponent but never checks the sign, so it treats a negative input as its positive counterpart. For example, an encoded \u22121 takes the shortcut for +1 and returns zero. Float128's canonical zero also passes through unchecked and produces a finite result. The natural logarithm has no real value for either input, so callers receive an ordinary-looking number instead of a domain error.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/Float128.sol",
+      "function": "toPackedFloat",
+      "lines": [
+       1127
+      ],
+      "bug_class": "arithmetic",
+      "severity": "medium",
+      "title": "The reciprocal path can round a positive logarithm to zero",
+      "explanation": "Float128 can encode 1 + 10\u207b\u2077\u00b9 exactly with a 72-digit mantissa. For this input, Ln divides the mantissa by 10\u00b3\u2074 before computing the reciprocal and discards the remainder. That removes the only digit that distinguishes the input from 1. The recursive call then evaluates ln(1), the exponent correction is zero, and the caller receives exactly zero instead of a small positive result.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Float128.sol and src/Ln.sol"
+     }
+    ],
+    "input_tokens": 67309,
+    "output_tokens": 2460,
+    "seconds": 55.360975500007044,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "found",
+     "findings": [
+      "src/Float128.sol.toPackedFloat: The logarithm accepts negative numbers and zero"
+     ],
+     "reason": "Finding 0 identifies the same missing domain check in Ln.ln: negative inputs are treated as positive, and zero returns a finite result instead of being rejected. Finding 1 concerns precision loss for a valid positive input."
+    }
+   }
+  },
+  "2025-04-forte/Ln/fixed": {
+   "files": 2,
+   "report": {
+    "target": "2025-04-forte/Ln/fixed",
+    "findings": [
+     {
+      "contract": "src/Float128.sol",
+      "function": "sub",
+      "lines": [
+       409
+      ],
+      "bug_class": "arithmetic",
+      "severity": "medium",
+      "title": "A missing mantissa flag makes the logarithm revert on positive subtraction results",
+      "explanation": "When subtraction produces a 72-digit mantissa that does not meet the condition for shrinking to 38 digits, Float128 leaves it at 72 digits but does not set the large-mantissa flag. Ln trusts that flag and treats the result as a 38-digit value. If it takes the direct calculation path, it multiplies the mantissa by 10^38, which overflows and reverts. A caller can therefore subtract two valid packed numbers and be unable to take the logarithm of their positive difference.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "src/Float128.sol",
+      "function": "toPackedFloat",
+      "lines": [
+       1125
+      ],
+      "bug_class": "arithmetic",
+      "severity": "low",
+      "title": "The logarithm returns zero for representable values just above one",
+      "explanation": "Float128 can preserve a 72-digit mantissa that distinguishes a number just above one from exactly one. Ln checks for exact equality with one before entering the helper, but the helper then drops the lowest 34 digits before taking the reciprocal. If those digits are the only difference from one, the reciprocal is computed as exactly one and Ln returns zero. This erases a positive logarithm that the packed format can represent.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: src/Float128.sol and src/Ln.sol"
+     }
+    ],
+    "input_tokens": 67667,
+    "output_tokens": 2858,
+    "seconds": 62.90679910000472,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-03": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Neither finding describes ln() silently accepting zero or negative inputs. Finding 0 concerns a missing mantissa flag that makes ln() revert on a positive input. Finding 1 concerns precision loss that makes ln() return zero for a value just above one. Fixing either would leave the missing domain check in place."
+    }
+   }
+  },
+  "2025-04-virtuals/AgentNftV2/buggy": {
+   "files": 3,
+   "report": {
+    "target": "2025-04-virtuals/AgentNftV2/buggy",
+    "findings": [
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "addValidator",
+      "lines": [
+       133
+      ],
+      "bug_class": "access_control",
+      "severity": "medium",
+      "title": "Unrestricted validator enrollment inflates uptime totals and can make them unreadable",
+      "explanation": "Anyone can register an address for a persona without proving that the address has stake, has participated, or has been approved. The registry gives each new address a starting score equal to the DAO's current proposal count, then includes that score in the persona's uptime total. The total can therefore rise without any additional participation. The registry also reads every listed validator to compute the total, so a sufficiently large list can make the call exceed the gas available to an on-chain caller.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "addValidator",
+      "lines": [
+       137
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Enrolling a founder before minting causes their uptime score to be counted twice",
+      "explanation": "Public enrollment accepts persona IDs that have not been minted. If the eventual founder is already listed for an ID when that persona is minted, minting adds the founder again because the internal registry helper does not check for an existing entry. Both list entries refer to the same score, so once the founder has a nonzero score, the persona's uptime total counts it twice.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "initialize",
+      "lines": [
+       65
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Validator enrollment changes scores reported for earlier timepoints",
+      "explanation": "When a validator enrolls, the registry records the DAO's proposal count at enrollment as the validator's starting score. Historical queries look up the DAO score at the requested timepoint but add that starting score regardless of the timepoint. Once a validator enrolls with a nonzero starting score, the same query for a time before enrollment can return a higher value than it did before enrollment. Consumers cannot treat the result as a stable historical snapshot.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "mint",
+      "lines": [
+       101
+      ],
+      "bug_class": "other",
+      "severity": "low",
+      "title": "Personas can reference core types that have not been registered",
+      "explanation": "The core registry assigns IDs when an administrator adds a type, but minting and later DAO updates store core IDs without checking that the registry has assigned them. A persona can therefore advertise a core type with no registered label. If the registry later assigns that ID, the persona's existing entry takes on the new meaning without any update to the persona.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/virtualPersona/AgentNftV2.sol and contracts/virtualPersona/CoreRegistry.sol, contracts/virtualPersona/AgentNftV2.sol and contracts/virtualPersona/ValidatorRegistry.sol"
+     }
+    ],
+    "input_tokens": 7454,
+    "output_tokens": 1979,
+    "seconds": 44.30659939999168,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "found",
+     "findings": [
+      "contracts/virtualPersona/AgentNftV2.sol.addValidator: Enrolling a founder before minting causes their uptime score to be counted twice"
+     ],
+     "reason": "Finding 1 identifies the same pre-mint enrollment flaw: minting adds the founder a second time, causing validator accounting to count the same entry twice. It demonstrates the effect on uptime rather than reward balances, but preventing the duplicate fixes both. Finding 0 concerns inflation and gas costs from distinct enrollments, not duplicate counting."
+    }
+   }
+  },
+  "2025-04-virtuals/AgentNftV2/fixed": {
+   "files": 3,
+   "report": {
+    "target": "2025-04-virtuals/AgentNftV2/fixed",
+    "findings": [
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "addValidator",
+      "lines": [
+       138
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Registering a founder before minting counts the validator twice",
+      "explanation": "A validator admin can register a validator for an ID that has not been minted yet. If that address is the founder when the agent is minted, mint registers it again without checking membership. The registry appends a second entry for the same address, so the validator count is inflated and totalUptimeScore adds that founder's score twice.",
+      "source": "cross",
+      "confidence": 1.0,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "setDAO",
+      "lines": [
+       192
+      ],
+      "bug_class": "accounting",
+      "severity": "medium",
+      "title": "Changing an agent's DAO mixes validator scores from different DAOs",
+      "explanation": "The registry saves the current DAO's proposal count as each new validator's starting score. If the agent changes DAOs, the saved starting scores stay in place, but current and historical score lookups immediately read from the replacement DAO. If the replacement has different counters or no matching history, the reported scores no longer reflect the agent's actual record, and a lookup for a time before the switch can return a different result after it.",
+      "source": "cross",
+      "confidence": 0.98,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "addValidator",
+      "lines": [
+       139
+      ],
+      "bug_class": "accounting",
+      "severity": "low",
+      "title": "Adding a validator can rewrite its reported historical score",
+      "explanation": "When a validator is registered, the registry saves the DAO's proposal count at that moment. Historical lookups then add that saved count even when the requested time is before registration. Adding a validator after proposals have been created can therefore increase the score reported for an earlier snapshot, even when the DAO's historical score for that snapshot has not changed.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/virtualPersona/AgentNftV2.sol",
+      "function": "mint",
+      "lines": [
+       102
+      ],
+      "bug_class": "other",
+      "severity": "low",
+      "title": "Agents can reference core types that are not registered",
+      "explanation": "A minter or an agent's DAO can save a core ID before the registry has assigned it a label. The agent then advertises a core type that has no registered label. If an admin later registers that ID, the existing agent appears to claim the newly labeled core type without any update to the agent itself.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/virtualPersona/AgentNftV2.sol and contracts/virtualPersona/CoreRegistry.sol, contracts/virtualPersona/AgentNftV2.sol and contracts/virtualPersona/ValidatorRegistry.sol"
+     }
+    ],
+    "input_tokens": 7467,
+    "output_tokens": 2060,
+    "seconds": 45.48743759999343,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-01": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Finding 0 describes duplicate founder registration and double-counted uptime, but it assumes an authorized caller. Preventing duplicate entries would not fix the confirmed access-control flaw: arbitrary callers could still inject validators through addValidator(). The other findings describe unrelated flaws."
+    }
+   }
+  },
+  "2025-05-blackhole/GaugeFactoryCL/buggy": {
+   "files": 3,
+   "report": {
+    "target": "2025-05-blackhole/GaugeFactoryCL/buggy",
+    "findings": [
+     {
+      "contract": "contracts/AlgebraCLVe33/GaugeFactoryCL.sol",
+      "function": "setReferralFee",
+      "lines": [
+       134
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "medium",
+      "title": "An out-of-range referral fee can block fee distribution across gauges",
+      "explanation": "The factory accepts any referral fee value, but its gauges interpret 1,000 as 100%. If an authorized admin sets a value above 1,000 while a referral recipient is configured, gauges can calculate a referral cut larger than the fees they hold. Fee claims then revert instead of forwarding fees to the internal bribe contract. The same setting can also make stakedFees revert, so callers cannot read accrued fees. Because gauges read the setting from the factory, one bad update can disrupt multiple gauges until the fee is corrected.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/AlgebraCLVe33/GaugeCL.sol and contracts/AlgebraCLVe33/GaugeFactoryCL.sol, contracts/AlgebraCLVe33/GaugeCL.sol and contracts/libraries/BlackTimeLibrary.sol, contracts/AlgebraCLVe33/GaugeFactoryCL.sol and contracts/libraries/BlackTimeLibrary.sol"
+     }
+    ],
+    "input_tokens": 10204,
+    "output_tokens": 1270,
+    "seconds": 32.00124139999389,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "Finding 0 concerns an unbounded referral fee that can block fee distribution. Fixing it would not prevent unauthorized callers from draining the factory\u2019s reward tokens through createGauge."
+    }
+   }
+  },
+  "2025-05-blackhole/GaugeFactoryCL/fixed": {
+   "files": 3,
+   "report": {
+    "target": "2025-05-blackhole/GaugeFactoryCL/fixed",
+    "findings": [
+     {
+      "contract": "contracts/AlgebraCLVe33/GaugeFactoryCL.sol",
+      "function": "setReferralFee",
+      "lines": [
+       136
+      ],
+      "bug_class": "arithmetic",
+      "severity": "medium",
+      "title": "An out-of-range referral fee can block fee claims across gauges",
+      "explanation": "The factory lets an authorized administrator set a referral fee above 1000, but every gauge treats 1000 as 100%. Once a referral recipient is configured, a rate above 100% can make the calculated referral payment exceed the gauge's token balance. The transfer or the subtraction then reverts, so the fees do not reach the internal bribe contract. The same setting can make stakedFees revert when its calculated deduction exceeds the reported fees. Because gauges read the rate from the factory on each call, one bad setting can affect all gauges that use it until the rate is corrected.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/libraries/BlackTimeLibrary.sol",
+      "function": "<library scope>",
+      "lines": [
+       6
+      ],
+      "bug_class": "time_manipulation",
+      "severity": "medium",
+      "title": "Thirty-minute epochs compress farming reward schedules intended to be weekly",
+      "explanation": "The time library defines WEEK as 1,800 seconds rather than 604,800. The factory divides its initial farming reward by the time left in the resulting half-hour epoch, and the gauge divides each notified reward by 1,800 seconds. For the same notified amount, the gauge therefore returns a rate 336 times the weekly rate and marks the period finished after 30 minutes. If the returned rate is applied to farming, liquidity providers can receive the budget much sooner than intended, leaving later participants with fewer or no rewards before the next funding.",
+      "source": "cross",
+      "confidence": 0.94,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     },
+     {
+      "contract": "contracts/AlgebraCLVe33/GaugeFactoryCL.sol",
+      "function": "activateEmergencyMode",
+      "lines": [
+       107
+      ],
+      "bug_class": "denial_of_service",
+      "severity": "low",
+      "title": "One gauge already in the requested state rolls back an entire emergency batch",
+      "explanation": "The emergency council asks the factory to pause or resume a list of gauges. The factory calls each gauge without checking its current state, and each gauge reverts if it is already in the requested state. A mixed-state list or a duplicate address therefore undoes changes already made in the same transaction. The council must filter the list and retry, which can delay a pause during an incident or delay recovery afterward.",
+      "source": "cross",
+      "confidence": 0.99,
+      "references": [],
+      "status": "unreviewed",
+      "poc_path": null
+     }
+    ],
+    "coverage": [
+     {
+      "surface": "contracts together",
+      "checked": true,
+      "claimed": false,
+      "evidence": [],
+      "functions": [],
+      "reason": "Pairs checked: contracts/AlgebraCLVe33/GaugeCL.sol and contracts/AlgebraCLVe33/GaugeFactoryCL.sol, contracts/AlgebraCLVe33/GaugeCL.sol and contracts/libraries/BlackTimeLibrary.sol, contracts/AlgebraCLVe33/GaugeFactoryCL.sol and contracts/libraries/BlackTimeLibrary.sol"
+     }
+    ],
+    "input_tokens": 10210,
+    "output_tokens": 1769,
+    "seconds": 38.62878240000282,
+    "error": "",
+    "models": [
+     "gpt-6.2-sol"
+    ]
+   },
+   "bugs": {
+    "H-02": {
+     "result": "missed",
+     "findings": [],
+     "reason": "None of the findings describes the missing access control on createGauge that lets unauthorized callers spend the factory\u2019s reward tokens. Finding 1 touches the same farming setup but concerns reward timing; findings 0 and 2 concern referral fees and emergency batching."
+    }
+   }
+  }
+ }
+}

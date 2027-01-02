@@ -1,0 +1,5817 @@
+{
+ "auditor": "slither",
+ "split": "holdout2",
+ "model": "slither 0.11.6",
+ "git_commit": "3b4e81d2a27722a8c1573744f6aab813037de69a",
+ "uncommitted_changes": false,
+ "dataset_commit": "230e649123477eff332742a59a1c7cc6dc286cab",
+ "date": "2027-01-02T00:48:03+00:00",
+ "jobs": 5,
+ "scores": {
+  "cases": 36,
+  "buggy": 36,
+  "clean": 0,
+  "recall_class": 0.833,
+  "recall_class_ci95": [
+   0.681,
+   0.921
+  ],
+  "recall_located": 0.806,
+  "recall_located_ci95": [
+   0.65,
+   0.902
+  ],
+  "per_class": {
+   "access_control": {
+    "n": 4,
+    "class": 3,
+    "located": 2,
+    "recall_class": 0.75,
+    "recall_located": 0.5
+   },
+   "arithmetic": {
+    "n": 2,
+    "class": 0,
+    "located": 0,
+    "recall_class": 0.0,
+    "recall_located": 0.0
+   },
+   "bad_randomness": {
+    "n": 2,
+    "class": 1,
+    "located": 1,
+    "recall_class": 0.5,
+    "recall_located": 0.5
+   },
+   "denial_of_service": {
+    "n": 1,
+    "class": 1,
+    "located": 1,
+    "recall_class": 1.0,
+    "recall_located": 1.0
+   },
+   "front_running": {
+    "n": 1,
+    "class": 0,
+    "located": 0,
+    "recall_class": 0.0,
+    "recall_located": 0.0
+   },
+   "other": {
+    "n": 1,
+    "class": 1,
+    "located": 1,
+    "recall_class": 1.0,
+    "recall_located": 1.0
+   },
+   "reentrancy": {
+    "n": 11,
+    "class": 11,
+    "located": 11,
+    "recall_class": 1.0,
+    "recall_located": 1.0
+   },
+   "time_manipulation": {
+    "n": 3,
+    "class": 3,
+    "located": 3,
+    "recall_class": 1.0,
+    "recall_located": 1.0
+   },
+   "unchecked_low_level_calls": {
+    "n": 11,
+    "class": 10,
+    "located": 10,
+    "recall_class": 0.909,
+    "recall_located": 0.909
+   }
+  },
+  "clean_audited": 0,
+  "clean_flagged": 0,
+  "false_positive_rate": null,
+  "false_positive_rate_ci95": [
+   0.0,
+   1.0
+  ],
+  "findings": 126,
+  "findings_matching_label": 37,
+  "findings_unlabelled": 89,
+  "findings_on_clean": 0,
+  "precision_range": [
+   0.294,
+   1.0
+  ],
+  "uncovered_share": 1.0,
+  "errors": 1,
+  "input_tokens": 0,
+  "output_tokens": 0,
+  "seconds_mean": 13.06,
+  "seconds_p95": 22.2
+ },
+ "reports": {
+  "0e4000bbeb": {
+   "target": "0e4000bbeb",
+   "findings": [
+    {
+     "contract": "Log",
+     "function": "AddMessage",
+     "lines": [
+      86
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "PrivateDeposit",
+     "function": "CashOut",
+     "lines": [
+      52,
+      54
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.202411399994162,
+   "error": "",
+   "models": []
+  },
+  "35f8622fa5": {
+   "target": "35f8622fa5",
+   "findings": [
+    {
+     "contract": "SimpleDAO",
+     "function": "withdraw",
+     "lines": [
+      19,
+      20
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 16.873389500004123,
+   "error": "",
+   "models": []
+  },
+  "aa820bf77c": {
+   "target": "aa820bf77c",
+   "findings": [
+    {
+     "contract": "LogFile",
+     "function": "AddMessage",
+     "lines": [
+      94
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "PERSONAL_BANK",
+     "function": "Collect",
+     "lines": [
+      54,
+      56
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.20144089999667,
+   "error": "",
+   "models": []
+  },
+  "d96a961ec6": {
+   "target": "d96a961ec6",
+   "findings": [
+    {
+     "contract": "Log",
+     "function": "AddMessage",
+     "lines": [
+      72
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "PrivateBank",
+     "function": "CashOut",
+     "lines": [
+      38,
+      40
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.200520999991568,
+   "error": "",
+   "models": []
+  },
+  "681d4f39b1": {
+   "target": "681d4f39b1",
+   "findings": [
+    {
+     "contract": "Item1",
+     "function": "withdrawAll",
+     "lines": [
+      18,
+      20
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 16.887550100000226,
+   "error": "",
+   "models": []
+  },
+  "4dbc6cb163": {
+   "target": "4dbc6cb163",
+   "findings": [
+    {
+     "contract": "TimedCrowdsale",
+     "function": "isSaleFinished",
+     "lines": [
+      13
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 9.659323600004427,
+   "error": "",
+   "models": []
+  },
+  "4330353555": {
+   "target": "4330353555",
+   "findings": [
+    {
+     "contract": "",
+     "function": "",
+     "lines": [
+      19
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "shadowing-state",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Proxy",
+     "function": "proxy",
+     "lines": [
+      14
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Proxy",
+     "function": "transferOwner",
+     "lines": [
+      11
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-access",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Proxy",
+     "function": "proxy",
+     "lines": [
+      14
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Proxy",
+     "function": "transferOwner",
+     "lines": [
+      11
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Proxy",
+     "function": "onlyOwner",
+     "lines": [
+      10
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "incorrect-modifier",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 9.644473199994536,
+   "error": "",
+   "models": []
+  },
+  "2b6c7e60a2": {
+   "target": "2b6c7e60a2",
+   "findings": [
+    {
+     "contract": "Pie",
+     "function": "Get",
+     "lines": [
+      26
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Pie",
+     "function": "Command",
+     "lines": [
+      44
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Pie",
+     "function": "Command",
+     "lines": [
+      44
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 4.33128260000376,
+   "error": "",
+   "models": []
+  },
+  "5d42517650": {
+   "target": "5d42517650",
+   "findings": [
+    {
+     "contract": "Item1",
+     "function": "guess",
+     "lines": [
+      26
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Item1",
+     "function": "guess",
+     "lines": [
+      25
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Item1",
+     "function": "isComplete",
+     "lines": [
+      19
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Item1",
+     "function": "guess",
+     "lines": [
+      25
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 11.147478400002,
+   "error": "",
+   "models": []
+  },
+  "47337f35c0": {
+   "target": "47337f35c0",
+   "findings": [
+    {
+     "contract": "Log",
+     "function": "AddMessage",
+     "lines": [
+      83
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "U_BANK",
+     "function": "Collect",
+     "lines": [
+      29,
+      31
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "U_BANK",
+     "function": "Put",
+     "lines": [
+      17
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "U_BANK",
+     "function": "Collect",
+     "lines": [
+      26
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 11.147571500012418,
+   "error": "",
+   "models": []
+  },
+  "63d89067a2": {
+   "target": "63d89067a2",
+   "findings": [
+    {
+     "contract": "Lotto",
+     "function": "calculateWinner",
+     "lines": [
+      57
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Lotto",
+     "function": "fallback",
+     "lines": [
+      131,
+      132,
+      133,
+      134,
+      135,
+      136,
+      137,
+      138,
+      139,
+      140,
+      141,
+      142,
+      143,
+      144,
+      145,
+      146,
+      147,
+      148,
+      149,
+      150,
+      151,
+      152,
+      153,
+      154,
+      155,
+      156,
+      157,
+      158,
+      159,
+      160
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "msg-value-in-nonpayable",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Lotto",
+     "function": "fallback",
+     "lines": [
+      141
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Lotto",
+     "function": "cash",
+     "lines": [
+      109
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 12.878850900000543,
+   "error": "",
+   "models": []
+  },
+  "c290403656": {
+   "target": "c290403656",
+   "findings": [
+    {
+     "contract": "EtherStore",
+     "function": "withdrawFunds",
+     "lines": [
+      27,
+      28,
+      29
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "EtherStore",
+     "function": "withdrawFunds",
+     "lines": [
+      25
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 12.878857500007143,
+   "error": "",
+   "models": []
+  },
+  "63c34c3442": {
+   "target": "63c34c3442",
+   "findings": [
+    {
+     "contract": "EtherBank",
+     "function": "addToBalance",
+     "lines": [
+      14,
+      15,
+      16
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "msg-value-in-nonpayable",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "EtherBank",
+     "function": "withdrawBalance",
+     "lines": [
+      21,
+      22
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 12.885618500004057,
+   "error": "",
+   "models": []
+  },
+  "f13325ad18": {
+   "target": "f13325ad18",
+   "findings": [],
+   "coverage": [],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 6.440814200002933,
+   "error": "RuntimeError: slither failed: no output, exit 1",
+   "models": []
+  },
+  "44d265806b": {
+   "target": "44d265806b",
+   "findings": [
+    {
+     "contract": "Puppet",
+     "function": "fallback",
+     "lines": [
+      102
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "fundPuppets",
+     "lines": [
+      69
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "fundPuppets",
+     "lines": [
+      71
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "fundPuppets",
+     "lines": [
+      75
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "fundPuppets",
+     "lines": [
+      73
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "newPuppet",
+     "lines": [
+      48,
+      49,
+      50,
+      51,
+      52,
+      53
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "shadowing-local",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Splitter",
+     "function": "fundPuppets",
+     "lines": [
+      69,
+      71,
+      73,
+      75
+     ],
+     "bug_class": "denial_of_service",
+     "severity": "low",
+     "title": "return-bomb",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 6.476338300009957,
+   "error": "",
+   "models": []
+  },
+  "8be8f55094": {
+   "target": "8be8f55094",
+   "findings": [
+    {
+     "contract": "Item1",
+     "function": "Item2",
+     "lines": [
+      12,
+      13,
+      14
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "suicidal",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8032237000006717,
+   "error": "",
+   "models": []
+  },
+  "fca596ac97": {
+   "target": "fca596ac97",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 1.8026017999945907,
+   "error": "",
+   "models": []
+  },
+  "287f5bc556": {
+   "target": "287f5bc556",
+   "findings": [
+    {
+     "contract": "LogFile",
+     "function": "AddMessage",
+     "lines": [
+      93
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "DEP_BANK",
+     "function": "Collect",
+     "lines": [
+      54,
+      56
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 4.007438400003593,
+   "error": "",
+   "models": []
+  },
+  "38137d0697": {
+   "target": "38137d0697",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 5.887274199994863,
+   "error": "",
+   "models": []
+  },
+  "b35251a80a": {
+   "target": "b35251a80a",
+   "findings": [
+    {
+     "contract": "EtherLotto",
+     "function": "play",
+     "lines": [
+      49
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "EtherLotto",
+     "function": "play",
+     "lines": [
+      43
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "EtherLotto",
+     "function": "play",
+     "lines": [
+      46
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "EtherLotto",
+     "function": "play",
+     "lines": [
+      46
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 5.854037900004187,
+   "error": "",
+   "models": []
+  },
+  "8f8e2e3930": {
+   "target": "8f8e2e3930",
+   "findings": [
+    {
+     "contract": "airdrop",
+     "function": "transfer",
+     "lines": [
+      16
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "airdrop",
+     "function": "transfer",
+     "lines": [
+      16
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "airdrop",
+     "function": "transfer",
+     "lines": [
+      16
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "airdrop",
+     "function": "transfer",
+     "lines": [
+      16
+     ],
+     "bug_class": "denial_of_service",
+     "severity": "low",
+     "title": "calls-loop",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 4.4726211999950465,
+   "error": "",
+   "models": []
+  },
+  "62d9f3bee4": {
+   "target": "62d9f3bee4",
+   "findings": [],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 10.080601599998772,
+   "error": "",
+   "models": []
+  },
+  "bf400ab572": {
+   "target": "bf400ab572",
+   "findings": [
+    {
+     "contract": "",
+     "function": "",
+     "lines": [
+      23
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "uninitialized-storage",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 21.01255209998635,
+   "error": "",
+   "models": []
+  },
+  "cd85e31675": {
+   "target": "cd85e31675",
+   "findings": [
+    {
+     "contract": "FibonacciBalance",
+     "function": "withdraw",
+     "lines": [
+      32
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FibonacciBalance",
+     "function": "withdraw",
+     "lines": [
+      31
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-delegatecall",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FibonacciBalance",
+     "function": "fallback",
+     "lines": [
+      38
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-delegatecall",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FibonacciBalance",
+     "function": "withdraw",
+     "lines": [
+      26,
+      27,
+      28,
+      29,
+      30,
+      31,
+      32,
+      33
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "uninitialized-state",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FibonacciBalance",
+     "function": "constructor",
+     "lines": [
+      23
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.121025900007226,
+   "error": "",
+   "models": []
+  },
+  "62a5354cfd": {
+   "target": "62a5354cfd",
+   "findings": [
+    {
+     "contract": "Roulette",
+     "function": "fallback",
+     "lines": [
+      22
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Roulette",
+     "function": "fallback",
+     "lines": [
+      21
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Roulette",
+     "function": "fallback",
+     "lines": [
+      21
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "incorrect-equality",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Roulette",
+     "function": "fallback",
+     "lines": [
+      18,
+      21
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.122106800001347,
+   "error": "",
+   "models": []
+  },
+  "c07134ee67": {
+   "target": "c07134ee67",
+   "findings": [
+    {
+     "contract": "FiftyFlip",
+     "function": "sendFunds",
+     "lines": [
+      324
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "play",
+     "lines": [
+      175
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "play",
+     "lines": [
+      174
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "wager",
+     "lines": [
+      150,
+      153,
+      154,
+      155,
+      156
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "wager",
+     "lines": [
+      150
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "setBotAddress",
+     "lines": [
+      117
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-access",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "withdrawBotFee",
+     "lines": [
+      260
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "withdrawDevFee",
+     "lines": [
+      247
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "constructor",
+     "lines": [
+      83
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "setSecretSigner",
+     "lines": [
+      124
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "constructor",
+     "lines": [
+      82
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "setBotAddress",
+     "lines": [
+      117
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "constructor",
+     "lines": [
+      84
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "wager",
+     "lines": [
+      150,
+      151
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-benign",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "FiftyFlip",
+     "function": "wager",
+     "lines": [
+      150,
+      158
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-events",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.12070240000321,
+   "error": "",
+   "models": []
+  },
+  "5677f1f1a0": {
+   "target": "5677f1f1a0",
+   "findings": [
+    {
+     "contract": "Wallet",
+     "function": "PushBonusCode",
+     "lines": [
+      22
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Wallet",
+     "function": "PopBonusCode",
+     "lines": [
+      27
+     ],
+     "bug_class": "other",
+     "severity": "medium",
+     "title": "tautology",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 22.748408200000995,
+   "error": "",
+   "models": []
+  },
+  "c92ee25adb": {
+   "target": "c92ee25adb",
+   "findings": [
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "FundsTransfer",
+     "lines": [
+      433
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "sendTokenAw",
+     "lines": [
+      374
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "high",
+     "title": "unchecked-transfer",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "sendTokenAw",
+     "lines": [
+      374,
+      375
+     ],
+     "bug_class": "reentrancy",
+     "severity": "medium",
+     "title": "reentrancy-no-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "finalize",
+     "lines": [
+      465
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "PartialFundsTransfer",
+     "lines": [
+      439
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "SafeMath",
+     "function": "assert",
+     "lines": [
+      75,
+      76,
+      77,
+      78,
+      79
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "shadowing-builtin",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "setBonusCreationRate",
+     "lines": [
+      427
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "setSupply",
+     "lines": [
+      218
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "setChainsAddresses",
+     "lines": [
+      354,
+      355,
+      356,
+      357
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "daoPOLSKAtokens",
+     "function": "migrate",
+     "lines": [
+      479,
+      480
+     ],
+     "bug_class": "reentrancy",
+     "severity": "low",
+     "title": "reentrancy-events",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 13.690817100010463,
+   "error": "",
+   "models": []
+  },
+  "819242ab8c": {
+   "target": "819242ab8c",
+   "findings": [
+    {
+     "contract": "Refunder",
+     "function": "refundAll",
+     "lines": [
+      21,
+      22,
+      23,
+      24,
+      25,
+      26
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "uninitialized-state",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Refunder",
+     "function": "refundAll",
+     "lines": [
+      24
+     ],
+     "bug_class": "denial_of_service",
+     "severity": "low",
+     "title": "calls-loop",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 15.011626100007561,
+   "error": "",
+   "models": []
+  },
+  "cd8b200866": {
+   "target": "cd8b200866",
+   "findings": [
+    {
+     "contract": "LuckyDoubler",
+     "function": "join",
+     "lines": [
+      89
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "rand",
+     "lines": [
+      132
+     ],
+     "bug_class": "bad_randomness",
+     "severity": "high",
+     "title": "weak-prng",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "join",
+     "lines": [
+      53,
+      54,
+      55,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      75,
+      76,
+      77,
+      78,
+      79,
+      80,
+      81,
+      82,
+      83,
+      84,
+      85,
+      86,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101,
+      102,
+      103,
+      104,
+      105,
+      106,
+      107,
+      108,
+      109,
+      110,
+      111,
+      112,
+      113,
+      114,
+      115,
+      116,
+      117,
+      118,
+      119,
+      120,
+      121,
+      122
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "msg-value-in-nonpayable",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "init",
+     "lines": [
+      53,
+      54,
+      55,
+      57,
+      58,
+      59,
+      60,
+      61,
+      62,
+      63,
+      64,
+      65
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "msg-value-in-nonpayable",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "join",
+     "lines": [
+      119
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "join",
+     "lines": [
+      102
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "join",
+     "lines": [
+      74
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "init",
+     "lines": [
+      60
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-send",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "changeOwner",
+     "lines": [
+      138
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-access",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "changeMultiplier",
+     "lines": [
+      144
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "changeFee",
+     "lines": [
+      150
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "events-maths",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "changeOwner",
+     "lines": [
+      138
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "LuckyDoubler",
+     "function": "onlyowner",
+     "lines": [
+      37
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "incorrect-modifier",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 11.373936100004357,
+   "error": "",
+   "models": []
+  },
+  "cc1a6429e0": {
+   "target": "cc1a6429e0",
+   "findings": [
+    {
+     "contract": "",
+     "function": "",
+     "lines": [
+      38
+     ],
+     "bug_class": "other",
+     "severity": "high",
+     "title": "shadowing-state",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "TokenBank",
+     "function": "fallback",
+     "lines": [
+      61,
+      62,
+      63,
+      64,
+      65,
+      67,
+      68,
+      69,
+      70,
+      71,
+      72,
+      73,
+      74,
+      87,
+      88,
+      89,
+      90,
+      91,
+      92,
+      93,
+      94,
+      95,
+      96,
+      97,
+      98,
+      99,
+      100,
+      101
+     ],
+     "bug_class": "accounting",
+     "severity": "medium",
+     "title": "locked-ether",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Token",
+     "function": "WithdrawToken",
+     "lines": [
+      44
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Token",
+     "function": "WithdrawToken",
+     "lines": [
+      44
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Ownable",
+     "function": "changeOwner",
+     "lines": [
+      18
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Token",
+     "function": "WithdrawToken",
+     "lines": [
+      44
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Ownable",
+     "function": "onlyOwner",
+     "lines": [
+      30,
+      31,
+      32,
+      33
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "incorrect-modifier",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.9,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 16.73091790000035,
+   "error": "",
+   "models": []
+  },
+  "9605e8da55": {
+   "target": "9605e8da55",
+   "findings": [
+    {
+     "contract": "Marriage",
+     "function": "sendMessage",
+     "lines": [
+      138
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Owned",
+     "function": "execute",
+     "lines": [
+      55
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Marriage",
+     "function": "Marriage",
+     "lines": [
+      94
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Owned",
+     "function": "execute",
+     "lines": [
+      55
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Owned",
+     "function": "changeOwner",
+     "lines": [
+      38
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "Marriage",
+     "function": "createMarriage",
+     "lines": [
+      112
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 10.495817000002717,
+   "error": "",
+   "models": []
+  },
+  "a850e418e7": {
+   "target": "a850e418e7",
+   "findings": [
+    {
+     "contract": "OddsAndEvens",
+     "function": "andTheWinnerIs",
+     "lines": [
+      38,
+      41
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 14.406482399994275,
+   "error": "",
+   "models": []
+  },
+  "27b8ea48dc": {
+   "target": "27b8ea48dc",
+   "findings": [
+    {
+     "contract": "Log",
+     "function": "AddMessage",
+     "lines": [
+      83
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "controlled-array-length",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "WALLET",
+     "function": "Collect",
+     "lines": [
+      29,
+      31
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "WALLET",
+     "function": "Put",
+     "lines": [
+      17
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "WALLET",
+     "function": "Collect",
+     "lines": [
+      26
+     ],
+     "bug_class": "time_manipulation",
+     "severity": "low",
+     "title": "timestamp",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 15.347671299998183,
+   "error": "",
+   "models": []
+  },
+  "4b53192f21": {
+   "target": "4b53192f21",
+   "findings": [
+    {
+     "contract": "Item1",
+     "function": "withdrawBalance",
+     "lines": [
+      17,
+      19
+     ],
+     "bug_class": "reentrancy",
+     "severity": "high",
+     "title": "reentrancy-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 16.136974799999734,
+   "error": "",
+   "models": []
+  },
+  "57740a974c": {
+   "target": "57740a974c",
+   "findings": [
+    {
+     "contract": "WhaleGiveaway1",
+     "function": "GetFreebie",
+     "lines": [
+      26
+     ],
+     "bug_class": "access_control",
+     "severity": "high",
+     "title": "arbitrary-send-eth",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "WhaleGiveaway1",
+     "function": "Command",
+     "lines": [
+      44
+     ],
+     "bug_class": "unchecked_low_level_calls",
+     "severity": "medium",
+     "title": "unchecked-lowlevel",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    },
+    {
+     "contract": "WhaleGiveaway1",
+     "function": "Command",
+     "lines": [
+      44
+     ],
+     "bug_class": "other",
+     "severity": "low",
+     "title": "missing-zero-check",
+     "explanation": "",
+     "source": "slither",
+     "confidence": 0.6,
+     "references": [],
+     "status": "unconfirmed",
+     "poc_path": null
+    }
+   ],
+   "coverage": [
+    {
+     "surface": "reentrancy",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "access_control",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "arithmetic",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "unchecked_low_level_calls",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "denial_of_service",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "bad_randomness",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "front_running",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "time_manipulation",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "short_addresses",
+     "checked": false,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": "no Slither detector"
+    },
+    {
+     "surface": "price_oracle",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    },
+    {
+     "surface": "accounting",
+     "checked": true,
+     "claimed": false,
+     "evidence": [],
+     "functions": [],
+     "reason": ""
+    }
+   ],
+   "input_tokens": 0,
+   "output_tokens": 0,
+   "seconds": 14.946493899988127,
+   "error": "",
+   "models": []
+  }
+ }
+}

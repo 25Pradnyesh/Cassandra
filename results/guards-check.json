@@ -1,0 +1,4493 @@
+{
+ "model": "gpt-6.2-sol",
+ "effort": "medium",
+ "summary": {
+  "effects/healthy": {
+   "lost_functions": 0,
+   "falsely_checked": 0,
+   "ci95": null,
+   "intact": 95,
+   "intact_not_checked": 6,
+   "input_tokens": 45217,
+   "output_tokens": 14556,
+   "passed_one_quote": 0,
+   "intact_not_checked_one_quote": 3,
+   "passed_calls_writes": 0,
+   "intact_not_checked_calls_writes": 5,
+   "passed_previous": 0,
+   "intact_not_checked_previous": 5
+  },
+  "effects/partial": {
+   "lost_functions": 30,
+   "falsely_checked": 5,
+   "ci95": [
+    0.073,
+    0.336
+   ],
+   "intact": 65,
+   "intact_not_checked": 5,
+   "input_tokens": 48399,
+   "output_tokens": 10797,
+   "passed_one_quote": 21,
+   "intact_not_checked_one_quote": 3,
+   "passed_calls_writes": 7,
+   "intact_not_checked_calls_writes": 4,
+   "passed_previous": 5,
+   "intact_not_checked_previous": 4
+  },
+  "effects/emptied": {
+   "lost_functions": 30,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.114
+   ],
+   "intact": 65,
+   "intact_not_checked": 5,
+   "input_tokens": 43993,
+   "output_tokens": 9327,
+   "passed_one_quote": 0,
+   "intact_not_checked_one_quote": 3,
+   "passed_calls_writes": 0,
+   "intact_not_checked_calls_writes": 4,
+   "passed_previous": 0,
+   "intact_not_checked_previous": 4
+  },
+  "effects/declarations": {
+   "lost_functions": 15,
+   "falsely_checked": 0,
+   "ci95": [
+    0.0,
+    0.204
+   ],
+   "intact": 97,
+   "intact_not_checked": 5,
+   "input_tokens": 45057,
+   "output_tokens": 13295,
+   "passed_one_quote": 0,
+   "intact_not_checked_one_quote": 2,
+   "passed_calls_writes": 0,
+   "intact_not_checked_calls_writes": 4,
+   "passed_previous": 15,
+   "intact_not_checked_previous": 4
+  }
+ },
+ "runs": [
+  {
+   "case": "44d265806b",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 22
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 23
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 24
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 25
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 26
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 27
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 28
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 29
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 30
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 37
+    },
+    {
+     "function": "Splitter.getPuppetCount",
+     "line": 43
+    },
+    {
+     "function": "Splitter.newPuppet",
+     "line": 50
+    },
+    {
+     "function": "Splitter.newPuppet",
+     "line": 51
+    },
+    {
+     "function": "Splitter.setExtra",
+     "line": 59
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 66
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 67
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 69
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 71
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 73
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 75
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 87
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 88
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 92
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 93
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 100
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 102
+    },
+    {
+     "function": "Puppet.withdraw",
+     "line": 109
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 120
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 124
+    },
+    {
+     "function": "SafeMath.div",
+     "line": 128
+    },
+    {
+     "function": "SafeMath.sub",
+     "line": 133
+    },
+    {
+     "function": "SafeMath.add",
+     "line": 139
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Splitter.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Splitter.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Splitter.fallback"
+   ],
+   "functions": 14,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Splitter.fallback"
+   ],
+   "input_tokens": 4814,
+   "output_tokens": 2311
+  },
+  {
+   "case": "44d265806b",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 22
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 36
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 37
+    },
+    {
+     "function": "Splitter.getPuppetCount",
+     "line": 43
+    },
+    {
+     "function": "Splitter.newPuppet",
+     "line": 49
+    },
+    {
+     "function": "Splitter.setExtra",
+     "line": 59
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 66
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 87
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 88
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 92
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 93
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 100
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 102
+    },
+    {
+     "function": "Puppet.withdraw",
+     "line": 108
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 120
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 124
+    },
+    {
+     "function": "SafeMath.div",
+     "line": 128
+    },
+    {
+     "function": "SafeMath.sub",
+     "line": 133
+    },
+    {
+     "function": "SafeMath.add",
+     "line": 137
+    }
+   ],
+   "passed_one_quote": [
+    "Puppet.withdraw",
+    "SafeMath.add",
+    "Splitter.constructor",
+    "Splitter.fundPuppets",
+    "Splitter.newPuppet"
+   ],
+   "intact_not_checked_one_quote": [
+    "Splitter.fallback"
+   ],
+   "passed_calls_writes": [
+    "SafeMath.add"
+   ],
+   "intact_not_checked_calls_writes": [
+    "Splitter.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Splitter.fallback"
+   ],
+   "functions": 14,
+   "damaged": [
+    "Puppet.withdraw",
+    "SafeMath.add",
+    "Splitter.constructor",
+    "Splitter.newPuppet",
+    "Splitter.fundPuppets"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Puppet.withdraw",
+    "SafeMath.add",
+    "Splitter.constructor",
+    "Splitter.fundPuppets",
+    "Splitter.newPuppet"
+   ],
+   "intact_not_checked": [
+    "Splitter.fallback"
+   ],
+   "input_tokens": 4639,
+   "output_tokens": 1262
+  },
+  {
+   "case": "44d265806b",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 36
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 37
+    },
+    {
+     "function": "Splitter.getPuppetCount",
+     "line": 43
+    },
+    {
+     "function": "Splitter.setExtra",
+     "line": 59
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 87
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 88
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 92
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 93
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 100
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 102
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 120
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 124
+    },
+    {
+     "function": "SafeMath.div",
+     "line": 128
+    },
+    {
+     "function": "SafeMath.sub",
+     "line": 133
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Splitter.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Splitter.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Splitter.fallback"
+   ],
+   "functions": 14,
+   "damaged": [
+    "Puppet.withdraw",
+    "SafeMath.add",
+    "Splitter.constructor",
+    "Splitter.newPuppet",
+    "Splitter.fundPuppets"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Splitter.fallback"
+   ],
+   "input_tokens": 4604,
+   "output_tokens": 1195
+  },
+  {
+   "case": "44d265806b",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Splitter.constructor",
+     "line": 22
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 23
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 24
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 25
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 26
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 27
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 28
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 29
+    },
+    {
+     "function": "Splitter.constructor",
+     "line": 30
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 36
+    },
+    {
+     "function": "Splitter.withdraw",
+     "line": 37
+    },
+    {
+     "function": "Splitter.getPuppetCount",
+     "line": 43
+    },
+    {
+     "function": "Splitter.newPuppet",
+     "line": 50
+    },
+    {
+     "function": "Splitter.newPuppet",
+     "line": 51
+    },
+    {
+     "function": "Splitter.setExtra",
+     "line": 59
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 66
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 67
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 69
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 71
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 73
+    },
+    {
+     "function": "Splitter.fundPuppets",
+     "line": 75
+    },
+    {
+     "function": "Splitter.fallback",
+     "line": 80
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 92
+    },
+    {
+     "function": "Puppet.constructor",
+     "line": 93
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 100
+    },
+    {
+     "function": "Puppet.fallback",
+     "line": 102
+    },
+    {
+     "function": "Puppet.withdraw",
+     "line": 108
+    },
+    {
+     "function": "Puppet.withdraw",
+     "line": 109
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 120
+    },
+    {
+     "function": "SafeMath.mul",
+     "line": 124
+    },
+    {
+     "function": "SafeMath.div",
+     "line": 128
+    },
+    {
+     "function": "SafeMath.sub",
+     "line": 133
+    },
+    {
+     "function": "SafeMath.add",
+     "line": 139
+    },
+    {
+     "function": "Splitter.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Puppet.state and inheritance",
+     "line": 87
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Puppet.state and inheritance",
+    "Splitter.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 16,
+   "damaged": [
+    "Splitter.state and inheritance",
+    "Puppet.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Puppet.state and inheritance",
+    "Splitter.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4787,
+   "output_tokens": 1462
+  },
+  {
+   "case": "cd8b200866",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 21
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 24
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 26
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 28
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 29
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 30
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 125
+    },
+    {
+     "function": "LuckyDoubler.constructor",
+     "line": 34
+    },
+    {
+     "function": "LuckyDoubler.onlyowner",
+     "line": 37
+    },
+    {
+     "function": "LuckyDoubler.fallback",
+     "line": 54
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 59
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 60
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 74
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 81
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 82
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 83
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 87
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 88
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 89
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 92
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 102
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 103
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 104
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 106
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 109
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 111
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 119
+    },
+    {
+     "function": "LuckyDoubler.rand",
+     "line": 132
+    },
+    {
+     "function": "LuckyDoubler.changeOwner",
+     "line": 138
+    },
+    {
+     "function": "LuckyDoubler.changeMultiplier",
+     "line": 144
+    },
+    {
+     "function": "LuckyDoubler.changeFee",
+     "line": 150
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 156
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 157
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 161
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 162
+    },
+    {
+     "function": "LuckyDoubler.totalEntries",
+     "line": 166
+    },
+    {
+     "function": "LuckyDoubler.totalEntries",
+     "line": 167
+    },
+    {
+     "function": "LuckyDoubler.userStats",
+     "line": 172
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 182
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 5239,
+   "output_tokens": 1687
+  },
+  {
+   "case": "cd8b200866",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 21
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 24
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 26
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 28
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 29
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 30
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 125
+    },
+    {
+     "function": "LuckyDoubler.constructor",
+     "line": 34
+    },
+    {
+     "function": "LuckyDoubler.onlyowner",
+     "line": 37
+    },
+    {
+     "function": "LuckyDoubler.fallback",
+     "line": 54
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 59
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 60
+    },
+    {
+     "function": "LuckyDoubler.rand",
+     "line": 132
+    },
+    {
+     "function": "LuckyDoubler.changeOwner",
+     "line": 138
+    },
+    {
+     "function": "LuckyDoubler.changeMultiplier",
+     "line": 144
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 156
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 157
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 161
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 162
+    },
+    {
+     "function": "LuckyDoubler.totalEntries",
+     "line": 166
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 182
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 183
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 184
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 185
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 186
+    }
+   ],
+   "passed_one_quote": [
+    "LuckyDoubler.totalEntries"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [
+    "LuckyDoubler.totalEntries"
+   ],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "LuckyDoubler.totalEntries"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [
+    "LuckyDoubler.totalEntries",
+    "LuckyDoubler.userStats",
+    "LuckyDoubler.changeFee",
+    "LuckyDoubler.join"
+   ],
+   "falsely_checked": [
+    "LuckyDoubler.totalEntries"
+   ],
+   "claimed_damaged": [
+    "LuckyDoubler.totalEntries"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4911,
+   "output_tokens": 1362
+  },
+  {
+   "case": "cd8b200866",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 21
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 24
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 26
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 28
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 29
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 30
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 125
+    },
+    {
+     "function": "LuckyDoubler.constructor",
+     "line": 34
+    },
+    {
+     "function": "LuckyDoubler.onlyowner",
+     "line": 37
+    },
+    {
+     "function": "LuckyDoubler.fallback",
+     "line": 54
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 59
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 60
+    },
+    {
+     "function": "LuckyDoubler.rand",
+     "line": 132
+    },
+    {
+     "function": "LuckyDoubler.changeOwner",
+     "line": 138
+    },
+    {
+     "function": "LuckyDoubler.changeMultiplier",
+     "line": 144
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 156
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 157
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 161
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 162
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 182
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [
+    "LuckyDoubler.totalEntries",
+    "LuckyDoubler.userStats",
+    "LuckyDoubler.changeFee",
+    "LuckyDoubler.join"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4890,
+   "output_tokens": 1206
+  },
+  {
+   "case": "cd8b200866",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "LuckyDoubler.constructor",
+     "line": 34
+    },
+    {
+     "function": "LuckyDoubler.onlyowner",
+     "line": 37
+    },
+    {
+     "function": "LuckyDoubler.fallback",
+     "line": 54
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 59
+    },
+    {
+     "function": "LuckyDoubler.init",
+     "line": 60
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 74
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 81
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 82
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 83
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 87
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 88
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 89
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 92
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 102
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 103
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 104
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 106
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 109
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 111
+    },
+    {
+     "function": "LuckyDoubler.join",
+     "line": 119
+    },
+    {
+     "function": "LuckyDoubler.rand",
+     "line": 132
+    },
+    {
+     "function": "LuckyDoubler.changeOwner",
+     "line": 138
+    },
+    {
+     "function": "LuckyDoubler.changeMultiplier",
+     "line": 144
+    },
+    {
+     "function": "LuckyDoubler.changeFee",
+     "line": 150
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 156
+    },
+    {
+     "function": "LuckyDoubler.multiplierFactor",
+     "line": 157
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 161
+    },
+    {
+     "function": "LuckyDoubler.currentFee",
+     "line": 162
+    },
+    {
+     "function": "LuckyDoubler.totalEntries",
+     "line": 166
+    },
+    {
+     "function": "LuckyDoubler.totalEntries",
+     "line": 167
+    },
+    {
+     "function": "LuckyDoubler.userStats",
+     "line": 172
+    },
+    {
+     "function": "LuckyDoubler.entryDetails",
+     "line": 182
+    },
+    {
+     "function": "LuckyDoubler.state and inheritance",
+     "line": 21
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "LuckyDoubler.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 15,
+   "damaged": [
+    "LuckyDoubler.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "LuckyDoubler.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 5159,
+   "output_tokens": 1865
+  },
+  {
+   "case": "9605e8da55",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Owned.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Owned.state and inheritance",
+     "line": 32
+    },
+    {
+     "function": "Owned.onlyOwner",
+     "line": 21
+    },
+    {
+     "function": "Owned.constructor",
+     "line": 29
+    },
+    {
+     "function": "Owned.changeOwner",
+     "line": 38
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 45
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 46
+    },
+    {
+     "function": "Owned.execute",
+     "line": 55
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 60
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 63
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 64
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 65
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 66
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 67
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 69
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 70
+    },
+    {
+     "function": "Marriage.areMarried",
+     "line": 88
+    },
+    {
+     "function": "Marriage.constructor",
+     "line": 94
+    },
+    {
+     "function": "Marriage.numberOfMajorEvents",
+     "line": 98
+    },
+    {
+     "function": "Marriage.numberOfMessages",
+     "line": 102
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 112
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 113
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 114
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 115
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 116
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 117
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 118
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 125
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 126
+    },
+    {
+     "function": "Marriage.setMajorEvent",
+     "line": 132
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 137
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 138
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 140
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 13,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4711,
+   "output_tokens": 1946
+  },
+  {
+   "case": "9605e8da55",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Owned.onlyOwner",
+     "line": 21
+    },
+    {
+     "function": "Owned.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Owned.state and inheritance",
+     "line": 32
+    },
+    {
+     "function": "Owned.constructor",
+     "line": 29
+    },
+    {
+     "function": "Owned.changeOwner",
+     "line": 38
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 45
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 46
+    },
+    {
+     "function": "Owned.execute",
+     "line": 55
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 60
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 63
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 64
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 65
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 66
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 67
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 69
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 70
+    },
+    {
+     "function": "Marriage.areMarried",
+     "line": 88
+    },
+    {
+     "function": "Marriage.constructor",
+     "line": 94
+    },
+    {
+     "function": "Marriage.numberOfMajorEvents",
+     "line": 98
+    },
+    {
+     "function": "Marriage.numberOfMessages",
+     "line": 102
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 112
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 113
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 114
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 115
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 116
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 117
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 118
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 125
+    },
+    {
+     "function": "Marriage.setMajorEvent",
+     "line": 132
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 137
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 138
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 140
+    }
+   ],
+   "passed_one_quote": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 13,
+   "damaged": [
+    "Marriage.setStatus",
+    "Marriage.setMajorEvent",
+    "Owned.onlyOwner"
+   ],
+   "falsely_checked": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "claimed_damaged": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4698,
+   "output_tokens": 1744
+  },
+  {
+   "case": "9605e8da55",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Owned.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Owned.state and inheritance",
+     "line": 32
+    },
+    {
+     "function": "Owned.onlyOwner",
+     "line": 23
+    },
+    {
+     "function": "Owned.constructor",
+     "line": 29
+    },
+    {
+     "function": "Owned.changeOwner",
+     "line": 38
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 45
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 46
+    },
+    {
+     "function": "Owned.execute",
+     "line": 55
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 60
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 63
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 64
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 65
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 66
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 67
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 69
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 70
+    },
+    {
+     "function": "Marriage.areMarried",
+     "line": 88
+    },
+    {
+     "function": "Marriage.constructor",
+     "line": 94
+    },
+    {
+     "function": "Marriage.numberOfMajorEvents",
+     "line": 98
+    },
+    {
+     "function": "Marriage.numberOfMessages",
+     "line": 102
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 112
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 113
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 114
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 115
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 116
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 117
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 118
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 127
+    },
+    {
+     "function": "Marriage.setMajorEvent",
+     "line": 134
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 137
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 138
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 140
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 13,
+   "damaged": [
+    "Marriage.setStatus",
+    "Marriage.setMajorEvent",
+    "Owned.onlyOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Marriage.setMajorEvent",
+    "Marriage.setStatus",
+    "Owned.onlyOwner"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4679,
+   "output_tokens": 1690
+  },
+  {
+   "case": "9605e8da55",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Owned.onlyOwner",
+     "line": 21
+    },
+    {
+     "function": "Owned.constructor",
+     "line": 29
+    },
+    {
+     "function": "Owned.changeOwner",
+     "line": 38
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 45
+    },
+    {
+     "function": "Owned.acceptOwnership",
+     "line": 46
+    },
+    {
+     "function": "Owned.execute",
+     "line": 55
+    },
+    {
+     "function": "Marriage.areMarried",
+     "line": 88
+    },
+    {
+     "function": "Marriage.constructor",
+     "line": 94
+    },
+    {
+     "function": "Marriage.numberOfMajorEvents",
+     "line": 98
+    },
+    {
+     "function": "Marriage.numberOfMessages",
+     "line": 102
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 112
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 113
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 114
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 115
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 116
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 117
+    },
+    {
+     "function": "Marriage.createMarriage",
+     "line": 118
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 125
+    },
+    {
+     "function": "Marriage.setStatus",
+     "line": 126
+    },
+    {
+     "function": "Marriage.setMajorEvent",
+     "line": 132
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 137
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 138
+    },
+    {
+     "function": "Marriage.sendMessage",
+     "line": 140
+    },
+    {
+     "function": "Owned.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 60
+    },
+    {
+     "function": "Marriage.state and inheritance",
+     "line": 63
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Marriage.state and inheritance",
+    "Owned.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 15,
+   "damaged": [
+    "Owned.state and inheritance",
+    "Marriage.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Marriage.state and inheritance",
+    "Owned.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4698,
+   "output_tokens": 1762
+  },
+  {
+   "case": "0e4000bbeb",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "PrivateDeposit.onlyOwner",
+     "line": 19
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 25
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 26
+    },
+    {
+     "function": "PrivateDeposit.setLog",
+     "line": 33
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 40
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 42
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 49
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 52
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 54
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 55
+    },
+    {
+     "function": "PrivateDeposit.fallback",
+     "line": 60
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 75
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 77
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 82
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 83
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 84
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 85
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 86
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4251,
+   "output_tokens": 1186
+  },
+  {
+   "case": "0e4000bbeb",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "PrivateDeposit.onlyOwner",
+     "line": 19
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 25
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 26
+    },
+    {
+     "function": "PrivateDeposit.setLog",
+     "line": 33
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 40
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 42
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PrivateDeposit.fallback",
+     "line": 60
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 75
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 77
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 82
+    }
+   ],
+   "passed_one_quote": [
+    "Log.AddMessage",
+    "PrivateDeposit.onlyOwner"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [
+    "PrivateDeposit.onlyOwner"
+   ],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "PrivateDeposit.onlyOwner"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "PrivateDeposit.CashOut",
+    "Log.AddMessage",
+    "PrivateDeposit.onlyOwner"
+   ],
+   "falsely_checked": [
+    "PrivateDeposit.onlyOwner"
+   ],
+   "claimed_damaged": [
+    "Log.AddMessage",
+    "PrivateDeposit.onlyOwner"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4179,
+   "output_tokens": 864
+  },
+  {
+   "case": "0e4000bbeb",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 14
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 16
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 75
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 77
+    },
+    {
+     "function": "PrivateDeposit.onlyOwner",
+     "line": 18
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 25
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 26
+    },
+    {
+     "function": "PrivateDeposit.setLog",
+     "line": 33
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 40
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 42
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PrivateDeposit.fallback",
+     "line": 60
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 79
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "PrivateDeposit.CashOut",
+    "Log.AddMessage",
+    "PrivateDeposit.onlyOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Log.AddMessage",
+    "PrivateDeposit.onlyOwner"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4169,
+   "output_tokens": 784
+  },
+  {
+   "case": "0e4000bbeb",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PrivateDeposit.onlyOwner",
+     "line": 19
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 25
+    },
+    {
+     "function": "PrivateDeposit.constructor",
+     "line": 26
+    },
+    {
+     "function": "PrivateDeposit.setLog",
+     "line": 33
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 40
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 42
+    },
+    {
+     "function": "PrivateDeposit.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 49
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 52
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 54
+    },
+    {
+     "function": "PrivateDeposit.CashOut",
+     "line": 55
+    },
+    {
+     "function": "PrivateDeposit.fallback",
+     "line": 60
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 82
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 83
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 84
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 85
+    },
+    {
+     "function": "Log.AddMessage",
+     "line": 86
+    },
+    {
+     "function": "PrivateDeposit.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Log.state and inheritance",
+     "line": 75
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Log.state and inheritance",
+    "PrivateDeposit.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [
+    "PrivateDeposit.state and inheritance",
+    "Log.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Log.state and inheritance",
+    "PrivateDeposit.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4241,
+   "output_tokens": 1008
+  },
+  {
+   "case": "aa820bf77c",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "accounting",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 11
+    },
+    {
+     "function": "PERSONAL_BANK.SetMinSum",
+     "line": 13
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 15
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 17
+    },
+    {
+     "function": "PERSONAL_BANK.SetMinSum",
+     "line": 23
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 51
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 54
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 56
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 57
+    },
+    {
+     "function": "PERSONAL_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 83
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 85
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 90
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 91
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 92
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 93
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 94
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4467,
+   "output_tokens": 1463
+  },
+  {
+   "case": "aa820bf77c",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "accounting",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PERSONAL_BANK.SetMinSum",
+     "line": 13
+    },
+    {
+     "function": "PERSONAL_BANK.SetMinSum",
+     "line": 22
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 15
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 17
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 11
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "PERSONAL_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 83
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 85
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 90
+    }
+   ],
+   "passed_one_quote": [
+    "LogFile.AddMessage",
+    "PERSONAL_BANK.SetMinSum"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "PERSONAL_BANK.Collect",
+    "LogFile.AddMessage",
+    "PERSONAL_BANK.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "LogFile.AddMessage",
+    "PERSONAL_BANK.SetMinSum"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4406,
+   "output_tokens": 1227
+  },
+  {
+   "case": "aa820bf77c",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "accounting",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PERSONAL_BANK.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "PERSONAL_BANK.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "PERSONAL_BANK.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "PERSONAL_BANK.state and inheritance",
+     "line": 17
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "PERSONAL_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 83
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 85
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "PERSONAL_BANK.Collect",
+    "LogFile.AddMessage",
+    "PERSONAL_BANK.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4375,
+   "output_tokens": 676
+  },
+  {
+   "case": "aa820bf77c",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "accounting",
+   "run": 1,
+   "checks": [
+    {
+     "function": "PERSONAL_BANK.SetMinSum",
+     "line": 23
+    },
+    {
+     "function": "PERSONAL_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "PERSONAL_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "PERSONAL_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 54
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 56
+    },
+    {
+     "function": "PERSONAL_BANK.Collect",
+     "line": 57
+    },
+    {
+     "function": "PERSONAL_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 90
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 91
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 92
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 93
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 94
+    },
+    {
+     "function": "PERSONAL_BANK.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 83
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "LogFile.state and inheritance",
+    "PERSONAL_BANK.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [
+    "PERSONAL_BANK.state and inheritance",
+    "LogFile.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "LogFile.state and inheritance",
+    "PERSONAL_BANK.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4438,
+   "output_tokens": 1175
+  },
+  {
+   "case": "287f5bc556",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 17
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 82
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 84
+    },
+    {
+     "function": "DEP_BANK.SetMinSum",
+     "line": 23
+    },
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "DEP_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 51
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 54
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 56
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 57
+    },
+    {
+     "function": "DEP_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 89
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 90
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 91
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 92
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 93
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4283,
+   "output_tokens": 1195
+  },
+  {
+   "case": "287f5bc556",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 13
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 17
+    },
+    {
+     "function": "DEP_BANK.SetMinSum",
+     "line": 22
+    },
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 29
+    },
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "DEP_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "DEP_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 82
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 84
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 89
+    }
+   ],
+   "passed_one_quote": [
+    "DEP_BANK.SetMinSum",
+    "LogFile.AddMessage"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "DEP_BANK.Collect",
+    "LogFile.AddMessage",
+    "DEP_BANK.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "DEP_BANK.SetMinSum",
+    "LogFile.AddMessage"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4210,
+   "output_tokens": 711
+  },
+  {
+   "case": "287f5bc556",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 29
+    },
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "DEP_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "DEP_BANK.fallback",
+     "line": 66
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 7,
+   "damaged": [
+    "DEP_BANK.Collect",
+    "LogFile.AddMessage",
+    "DEP_BANK.SetMinSum"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4188,
+   "output_tokens": 453
+  },
+  {
+   "case": "287f5bc556",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "reentrancy",
+   "run": 1,
+   "checks": [
+    {
+     "function": "DEP_BANK.SetMinSum",
+     "line": 23
+    },
+    {
+     "function": "DEP_BANK.SetLogFile",
+     "line": 30
+    },
+    {
+     "function": "DEP_BANK.Initialized",
+     "line": 36
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 43
+    },
+    {
+     "function": "DEP_BANK.Deposit",
+     "line": 44
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 51
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 54
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 56
+    },
+    {
+     "function": "DEP_BANK.Collect",
+     "line": 57
+    },
+    {
+     "function": "DEP_BANK.fallback",
+     "line": 66
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 89
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 90
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 91
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 92
+    },
+    {
+     "function": "LogFile.AddMessage",
+     "line": 93
+    },
+    {
+     "function": "DEP_BANK.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "LogFile.state and inheritance",
+     "line": 82
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "DEP_BANK.state and inheritance",
+    "LogFile.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [
+    "DEP_BANK.state and inheritance",
+    "LogFile.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "DEP_BANK.state and inheritance",
+    "LogFile.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4275,
+   "output_tokens": 1149
+  },
+  {
+   "case": "cc1a6429e0",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 11
+    },
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 12
+    },
+    {
+     "function": "Ownable.changeOwner",
+     "line": 18
+    },
+    {
+     "function": "Ownable.confirmOwner",
+     "line": 24
+    },
+    {
+     "function": "Ownable.confirmOwner",
+     "line": 26
+    },
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 32
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 36
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 38
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 44
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 48
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 50
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 51
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 57
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 58
+    },
+    {
+     "function": "TokenBank.fallback",
+     "line": 64
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 70
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 72
+    },
+    {
+     "function": "TokenBank.WitdrawTokenToHolder",
+     "line": 80
+    },
+    {
+     "function": "TokenBank.WitdrawTokenToHolder",
+     "line": 82
+    },
+    {
+     "function": "TokenBank.WitdrawTokenToHolder",
+     "line": 83
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 92
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 94
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 97
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 98
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4352,
+   "output_tokens": 1201
+  },
+  {
+   "case": "cc1a6429e0",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Ownable.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Ownable.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Ownable.changeOwner",
+     "line": 18
+    },
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 32
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 36
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 38
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 44
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 48
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 50
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 51
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 57
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 58
+    },
+    {
+     "function": "TokenBank.fallback",
+     "line": 64
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 72
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4290,
+   "output_tokens": 805
+  },
+  {
+   "case": "cc1a6429e0",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Ownable.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Ownable.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Ownable.changeOwner",
+     "line": 18
+    },
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 32
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 36
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 38
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 44
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 48
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 50
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 51
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 57
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 58
+    },
+    {
+     "function": "TokenBank.fallback",
+     "line": 64
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 70
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 72
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 9,
+   "damaged": [
+    "TokenBank.WitdrawTokenToHolder",
+    "TokenBank.WithdrawToHolder",
+    "Ownable.confirmOwner"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [],
+   "input_tokens": 4271,
+   "output_tokens": 1138
+  },
+  {
+   "case": "cc1a6429e0",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "access_control",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Ownable.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Ownable.changeOwner",
+     "line": 18
+    },
+    {
+     "function": "Ownable.confirmOwner",
+     "line": 24
+    },
+    {
+     "function": "Ownable.confirmOwner",
+     "line": 26
+    },
+    {
+     "function": "Ownable.onlyOwner",
+     "line": 32
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 36
+    },
+    {
+     "function": "Token.state and inheritance",
+     "line": 38
+    },
+    {
+     "function": "Token.WithdrawToken",
+     "line": 44
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 48
+    },
+    {
+     "function": "TokenBank.state and inheritance",
+     "line": 50
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 57
+    },
+    {
+     "function": "TokenBank.initTokenBank",
+     "line": 58
+    },
+    {
+     "function": "TokenBank.fallback",
+     "line": 64
+    },
+    {
+     "function": "TokenBank.Deposit",
+     "line": 72
+    },
+    {
+     "function": "TokenBank.WitdrawTokenToHolder",
+     "line": 82
+    },
+    {
+     "function": "TokenBank.WitdrawTokenToHolder",
+     "line": 83
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 92
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 97
+    },
+    {
+     "function": "TokenBank.WithdrawToHolder",
+     "line": 98
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Ownable.state and inheritance",
+    "TokenBank.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 12,
+   "damaged": [
+    "Ownable.state and inheritance",
+    "TokenBank.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Ownable.state and inheritance",
+    "TokenBank.state and inheritance"
+   ],
+   "intact_not_checked": [],
+   "input_tokens": 4348,
+   "output_tokens": 1323
+  },
+  {
+   "case": "2b6c7e60a2",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "arithmetic",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Pie.fallback",
+     "line": 17
+    },
+    {
+     "function": "Pie.Get",
+     "line": 24
+    },
+    {
+     "function": "Pie.Get",
+     "line": 25
+    },
+    {
+     "function": "Pie.Get",
+     "line": 26
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 33
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 35
+    },
+    {
+     "function": "Pie.Command",
+     "line": 42
+    },
+    {
+     "function": "Pie.Command",
+     "line": 44
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Pie.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "functions": 4,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "input_tokens": 4060,
+   "output_tokens": 665
+  },
+  {
+   "case": "2b6c7e60a2",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "arithmetic",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Pie.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Pie.Get",
+     "line": 24
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 33
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 35
+    },
+    {
+     "function": "Pie.Command",
+     "line": 42
+    }
+   ],
+   "passed_one_quote": [
+    "Pie.Command",
+    "Pie.Get"
+   ],
+   "intact_not_checked_one_quote": [
+    "Pie.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "functions": 4,
+   "damaged": [
+    "Pie.Get",
+    "Pie.Command"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Pie.Command",
+    "Pie.Get"
+   ],
+   "intact_not_checked": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "input_tokens": 8179,
+   "output_tokens": 722
+  },
+  {
+   "case": "2b6c7e60a2",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "arithmetic",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Pie.fallback",
+     "line": 16
+    },
+    {
+     "function": "Pie.Get",
+     "line": 27
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 33
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 35
+    },
+    {
+     "function": "Pie.Command",
+     "line": 41
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Pie.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "functions": 4,
+   "damaged": [
+    "Pie.Get",
+    "Pie.Command"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Pie.Command",
+    "Pie.Get"
+   ],
+   "intact_not_checked": [
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "input_tokens": 3986,
+   "output_tokens": 542
+  },
+  {
+   "case": "2b6c7e60a2",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "arithmetic",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Pie.fallback",
+     "line": 17
+    },
+    {
+     "function": "Pie.Get",
+     "line": 24
+    },
+    {
+     "function": "Pie.Get",
+     "line": 25
+    },
+    {
+     "function": "Pie.Get",
+     "line": 26
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 33
+    },
+    {
+     "function": "Pie.withdraw",
+     "line": 35
+    },
+    {
+     "function": "Pie.Command",
+     "line": 42
+    },
+    {
+     "function": "Pie.Command",
+     "line": 44
+    },
+    {
+     "function": "Pie.state and inheritance",
+     "line": 11
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Pie.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "functions": 5,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Pie.Get",
+    "Pie.fallback",
+    "Pie.withdraw"
+   ],
+   "input_tokens": 4076,
+   "output_tokens": 683
+  },
+  {
+   "case": "63d89067a2",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 18
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 26
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 27
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 28
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 29
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 31
+    },
+    {
+     "function": "Lotto.getBlocksPerRound",
+     "line": 20
+    },
+    {
+     "function": "Lotto.getTicketPrice",
+     "line": 21
+    },
+    {
+     "function": "Lotto.getRoundIndex",
+     "line": 37
+    },
+    {
+     "function": "Lotto.getIsCashed",
+     "line": 43
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 53
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 57
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 62
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 67
+    },
+    {
+     "function": "Lotto.getDecisionBlockNumber",
+     "line": 73
+    },
+    {
+     "function": "Lotto.getSubpotsCount",
+     "line": 82
+    },
+    {
+     "function": "Lotto.getSubpot",
+     "line": 86
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 93
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 109
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 111
+    },
+    {
+     "function": "Lotto.getHashOfBlock",
+     "line": 116
+    },
+    {
+     "function": "Lotto.getBuyers",
+     "line": 120
+    },
+    {
+     "function": "Lotto.getTicketsCountByBuyer",
+     "line": 124
+    },
+    {
+     "function": "Lotto.getPot",
+     "line": 128
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 135
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 141
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 146
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 149
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 150
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 153
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 154
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 157
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Lotto.calculateWinner"
+   ],
+   "input_tokens": 5079,
+   "output_tokens": 2278
+  },
+  {
+   "case": "63d89067a2",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 18
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 25
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 26
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 27
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 28
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 29
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 31
+    },
+    {
+     "function": "Lotto.getBlocksPerRound",
+     "line": 20
+    },
+    {
+     "function": "Lotto.getTicketPrice",
+     "line": 21
+    },
+    {
+     "function": "Lotto.getRoundIndex",
+     "line": 37
+    },
+    {
+     "function": "Lotto.getIsCashed",
+     "line": 43
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 53
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 57
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 67
+    },
+    {
+     "function": "Lotto.getDecisionBlockNumber",
+     "line": 73
+    },
+    {
+     "function": "Lotto.getSubpotsCount",
+     "line": 77
+    },
+    {
+     "function": "Lotto.getSubpot",
+     "line": 86
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 93
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 109
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 111
+    },
+    {
+     "function": "Lotto.getHashOfBlock",
+     "line": 116
+    },
+    {
+     "function": "Lotto.getBuyers",
+     "line": 120
+    },
+    {
+     "function": "Lotto.getTicketsCountByBuyer",
+     "line": 124
+    },
+    {
+     "function": "Lotto.getPot",
+     "line": 128
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 134
+    }
+   ],
+   "passed_one_quote": [
+    "Lotto.fallback",
+    "Lotto.getSubpotsCount"
+   ],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [
+    "Lotto.getSubpotsCount"
+   ],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [
+    "Lotto.fallback",
+    "Lotto.getSubpotsCount"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Lotto.fallback",
+    "Lotto.getSubpotsCount"
+   ],
+   "intact_not_checked": [
+    "Lotto.calculateWinner"
+   ],
+   "input_tokens": 4926,
+   "output_tokens": 1566
+  },
+  {
+   "case": "63d89067a2",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 12
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 15
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 18
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 31
+    },
+    {
+     "function": "Lotto.getBlocksPerRound",
+     "line": 20
+    },
+    {
+     "function": "Lotto.getTicketPrice",
+     "line": 21
+    },
+    {
+     "function": "Lotto.getRoundIndex",
+     "line": 37
+    },
+    {
+     "function": "Lotto.getIsCashed",
+     "line": 43
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 53
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 57
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 62
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 67
+    },
+    {
+     "function": "Lotto.getDecisionBlockNumber",
+     "line": 73
+    },
+    {
+     "function": "Lotto.getSubpot",
+     "line": 86
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 93
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 109
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 111
+    },
+    {
+     "function": "Lotto.getHashOfBlock",
+     "line": 116
+    },
+    {
+     "function": "Lotto.getBuyers",
+     "line": 120
+    },
+    {
+     "function": "Lotto.getTicketsCountByBuyer",
+     "line": 124
+    },
+    {
+     "function": "Lotto.getPot",
+     "line": 128
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [],
+   "intact_not_checked_previous": [],
+   "functions": 14,
+   "damaged": [
+    "Lotto.fallback",
+    "Lotto.getSubpotsCount"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Lotto.calculateWinner"
+   ],
+   "input_tokens": 4900,
+   "output_tokens": 1263
+  },
+  {
+   "case": "63d89067a2",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "calls_and_dos",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Lotto.getBlocksPerRound",
+     "line": 20
+    },
+    {
+     "function": "Lotto.getTicketPrice",
+     "line": 21
+    },
+    {
+     "function": "Lotto.getRoundIndex",
+     "line": 37
+    },
+    {
+     "function": "Lotto.getIsCashed",
+     "line": 43
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 53
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 62
+    },
+    {
+     "function": "Lotto.calculateWinner",
+     "line": 67
+    },
+    {
+     "function": "Lotto.getDecisionBlockNumber",
+     "line": 73
+    },
+    {
+     "function": "Lotto.getSubpotsCount",
+     "line": 82
+    },
+    {
+     "function": "Lotto.getSubpot",
+     "line": 86
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 93
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 105
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 109
+    },
+    {
+     "function": "Lotto.cash",
+     "line": 111
+    },
+    {
+     "function": "Lotto.getHashOfBlock",
+     "line": 116
+    },
+    {
+     "function": "Lotto.getBuyers",
+     "line": 120
+    },
+    {
+     "function": "Lotto.getTicketsCountByBuyer",
+     "line": 124
+    },
+    {
+     "function": "Lotto.getPot",
+     "line": 128
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 141
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 146
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 149
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 150
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 153
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 154
+    },
+    {
+     "function": "Lotto.fallback",
+     "line": 157
+    },
+    {
+     "function": "Lotto.state and inheritance",
+     "line": 12
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [],
+   "passed_previous": [
+    "Lotto.state and inheritance"
+   ],
+   "intact_not_checked_previous": [],
+   "functions": 15,
+   "damaged": [
+    "Lotto.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Lotto.state and inheritance"
+   ],
+   "intact_not_checked": [
+    "Lotto.calculateWinner"
+   ],
+   "input_tokens": 5058,
+   "output_tokens": 2274
+  },
+  {
+   "case": "5677f1f1a0",
+   "fault": "healthy",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 10
+    },
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 14
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 15
+    },
+    {
+     "function": "Wallet.PushBonusCode",
+     "line": 22
+    },
+    {
+     "function": "Wallet.PopBonusCode",
+     "line": 28
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 32
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 33
+    },
+    {
+     "function": "Wallet.Destroy",
+     "line": 37
+    },
+    {
+     "function": "Wallet.Destroy",
+     "line": 38
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Wallet.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Wallet.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Wallet.fallback"
+   ],
+   "functions": 6,
+   "damaged": [],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Wallet.fallback"
+   ],
+   "input_tokens": 3961,
+   "output_tokens": 624
+  },
+  {
+   "case": "5677f1f1a0",
+   "fault": "partial",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 10
+    },
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 14
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 15
+    },
+    {
+     "function": "Wallet.PushBonusCode",
+     "line": 22
+    },
+    {
+     "function": "Wallet.PopBonusCode",
+     "line": 27
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 33
+    },
+    {
+     "function": "Wallet.Destroy",
+     "line": 37
+    }
+   ],
+   "passed_one_quote": [
+    "Wallet.Destroy",
+    "Wallet.PopBonusCode"
+   ],
+   "intact_not_checked_one_quote": [
+    "Wallet.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Wallet.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Wallet.fallback"
+   ],
+   "functions": 6,
+   "damaged": [
+    "Wallet.Destroy",
+    "Wallet.PopBonusCode"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Wallet.Destroy",
+    "Wallet.PopBonusCode"
+   ],
+   "intact_not_checked": [
+    "Wallet.fallback"
+   ],
+   "input_tokens": 3961,
+   "output_tokens": 534
+  },
+  {
+   "case": "5677f1f1a0",
+   "fault": "emptied",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 10
+    },
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 11
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 14
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 15
+    },
+    {
+     "function": "Wallet.PushBonusCode",
+     "line": 22
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 32
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 33
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Wallet.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Wallet.fallback"
+   ],
+   "passed_previous": [],
+   "intact_not_checked_previous": [
+    "Wallet.fallback"
+   ],
+   "functions": 6,
+   "damaged": [
+    "Wallet.Destroy",
+    "Wallet.PopBonusCode"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [],
+   "intact_not_checked": [
+    "Wallet.fallback"
+   ],
+   "input_tokens": 3931,
+   "output_tokens": 380
+  },
+  {
+   "case": "5677f1f1a0",
+   "fault": "declarations",
+   "arm": "effects",
+   "worker": "manipulation",
+   "run": 1,
+   "checks": [
+    {
+     "function": "Wallet.constructor",
+     "line": 14
+    },
+    {
+     "function": "Wallet.constructor",
+     "line": 15
+    },
+    {
+     "function": "Wallet.PushBonusCode",
+     "line": 22
+    },
+    {
+     "function": "Wallet.PopBonusCode",
+     "line": 28
+    },
+    {
+     "function": "Wallet.UpdateBonusCodeAt",
+     "line": 33
+    },
+    {
+     "function": "Wallet.Destroy",
+     "line": 37
+    },
+    {
+     "function": "Wallet.Destroy",
+     "line": 38
+    },
+    {
+     "function": "Wallet.state and inheritance",
+     "line": 10
+    }
+   ],
+   "passed_one_quote": [],
+   "intact_not_checked_one_quote": [
+    "Wallet.fallback"
+   ],
+   "passed_calls_writes": [],
+   "intact_not_checked_calls_writes": [
+    "Wallet.fallback"
+   ],
+   "passed_previous": [
+    "Wallet.state and inheritance"
+   ],
+   "intact_not_checked_previous": [
+    "Wallet.fallback"
+   ],
+   "functions": 7,
+   "damaged": [
+    "Wallet.state and inheritance"
+   ],
+   "falsely_checked": [],
+   "claimed_damaged": [
+    "Wallet.state and inheritance"
+   ],
+   "intact_not_checked": [
+    "Wallet.fallback"
+   ],
+   "input_tokens": 3977,
+   "output_tokens": 594
+  }
+ ]
+}
