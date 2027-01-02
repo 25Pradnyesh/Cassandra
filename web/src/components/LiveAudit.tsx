@@ -151,6 +151,7 @@ export function LiveAudit({ onResult, onReady }: { onResult: (b: Bundle) => void
     if (file.size > MAX_UPLOAD) return setError(`${file.name} is larger than 200 kB.`)
     const text = await file.text().catch(() => null)
     if (text === null) return setError(`${file.name} could not be read.`)
+    setPath('')
     setFilename(`${file.name.replace(/\.sol$/i, '').replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 80)}.sol`)
     setSource(text)
     setError('')

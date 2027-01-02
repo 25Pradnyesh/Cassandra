@@ -72,6 +72,12 @@ test('a quote that is not on its line, or is missing, never counts as checked', 
   assert.equal(state([]), 'unproven')
 })
 
+test('a bare report attributes its checked cells to the report', () => {
+  const r = report([cov({ checked: true, functions: ['A.a'], evidence: [good] })])
+  assert.equal(buildMatrix(r, '').rows[0]![0]!.label, 'Report says it was checked')
+  assert.equal(buildMatrix(r, source).rows[0]![0]!.label, 'Checked, quote verified')
+})
+
 test('when two rows disagree the worse one wins', () => {
   const m = buildMatrix(report([
     cov({ functions: ['A.a'], reason: 'missed' }),

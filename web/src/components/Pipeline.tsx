@@ -24,7 +24,7 @@ const STEPS = [
   },
   {
     name: 'Quote check',
-    text: 'For each function an agent says it checked, it must quote every state write (a line that changes stored data) and external call that Slither lists. If there are none, it quotes the return lines. Ordinary code, not a model, compares the quotes with the file.',
+    text: 'For each function an agent says it checked, it must quote every state write (a line that changes stored data) and external call that Slither lists. If there are none, it quotes the returns, and if there are none either, every require and if. It also quotes every state variable. Ordinary code, not a model, compares the quotes with the file.',
     fails: 'If a line is missing, the report marks that check as not proven. If Slither cannot list the lines, one quote is enough and the report says so.',
   },
   {

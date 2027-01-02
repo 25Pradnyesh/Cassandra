@@ -1,6 +1,6 @@
 import { type DragEvent, type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import { loadSample, parseBundle, type Sample } from '../lib/load.ts'
-import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName } from '../lib/matrix.ts'
+import { buildMatrix, type Cell, className, findingFn, isNote, isRejected, type Matrix as Data, shortName, STATE_LABEL } from '../lib/matrix.ts'
 import { reducedMotion, useLineInView, useMedia } from '../lib/media.ts'
 import { useThreads } from '../lib/threads.ts'
 import type { Bundle, Finding } from '../lib/types.ts'
@@ -8,7 +8,7 @@ import { Claim, statusLabel } from './Claim.tsx'
 import { Code, type Marks } from './Code.tsx'
 import { Footer } from './Footer.tsx'
 import { LiveAudit } from './LiveAudit.tsx'
-import { describe, Legend, Matrix, type Pick, STATE_LABEL } from './Matrix.tsx'
+import { describe, Legend, Matrix, type Pick } from './Matrix.tsx'
 import { SiteNav } from './Nav.tsx'
 
 const MAX_FILE = 5_000_000
@@ -103,9 +103,9 @@ export function ReportPage({ sample }: { sample: Sample }) {
   )
 }
 
-function Summary({ bundle: { report }, matrix }: { bundle: Bundle; matrix: Data }) {
+function Summary({ bundle: { report, source }, matrix }: { bundle: Bundle; matrix: Data }) {
   const kept = report.findings.filter((f) => !isRejected(f))
-  const minor = kept.filter(isMinor).length
+  const notes = kept.filter(isNote).length
   const cells = matrix.rows.flat()
   return (
     <>
@@ -113,9 +113,9 @@ function Summary({ bundle: { report }, matrix }: { bundle: Bundle; matrix: Data 
         const title = document.getElementById('findings-title')
         title?.scrollIntoView()
         title?.focus({ preventScroll: true })
-      }}><b>{plural(kept.length - minor, 'finding')}</b></button>
-      {minor > 0 && <span>{plural(minor, 'minor finding')}</span>}
-      <span><b>{cells.filter((c) => c.state === 'checked').length} of {cells.length}</b> checks have a verified quote</span>
+      }}><b>{plural(kept.length - notes, 'finding')}</b></button>
+      {notes > 0 && <span>{plural(notes, 'note')}</span>}
+      <span>{!source && 'The report says '}<b>{cells.filter((c) => c.state === 'checked').length} of {cells.length}</b> {source ? 'checks have a verified quote' : 'checks were done'}</span>
       {report.seconds > 0 && <span>{Math.round(report.seconds)} s</span>}
       {report.input_tokens > 0 && <span>{report.input_tokens.toLocaleString('en')} tokens in, {report.output_tokens.toLocaleString('en')} out</span>}
     </>
@@ -145,7 +145,7 @@ function FunctionList({ data, cell, onSelect, children }: { data: Data; cell: Ce
               <button type="button" aria-expanded={on} onClick={() => onSelect({ surface: c.surface, fn: c.fn })}>
                 <span>{className(c.surface)}</span>{' '}
                 <span className={`tag ${bug ? 'tag-bug' : c.state === 'checked' ? 'tag-checked' : 'tag-gap'}`}>
-                  <span>{bug ? 'Bug reported' : c.state === 'checked' ? `Line ${c.evidence[0]!.line}` : STATE_LABEL[c.state]}</span>
+                  <span>{bug ? 'Bug reported' : c.label === STATE_LABEL.checked ? `Line ${c.evidence[0]!.line}` : c.label}</span>
                 </span>
               </button>
               {on && children}
@@ -255,7 +255,7 @@ function Viewer({ bundle, matrix, openFiles }: { bundle: Bundle; matrix: Data; o
                 {phone ? <FunctionList data={matrix} cell={cell} onSelect={choose}>{detail}</FunctionList> : (
                   <>
                     <Matrix data={matrix} selected={pick} onSelect={choose} caption="Coverage: bug classes by function" />
-                    <Legend />
+                    <Legend hasSource={!!source} />
                   </>
                 )}
               </>

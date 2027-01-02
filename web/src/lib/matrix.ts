@@ -17,10 +17,12 @@ export const BUG_CLASSES: Record<string, string> = {
 export const className = (surface: string) => BUG_CLASSES[surface] ?? surface
 
 export type CellState = 'checked' | 'unproven' | 'unchecked'
+export const STATE_LABEL = { checked: 'Checked, quote verified', reported: 'Report says it was checked', unproven: 'Not proven', unchecked: 'Not checked' } as const
 export type Cell = {
   surface: string
   fn: string
   state: CellState
+  label: string
   findings: Finding[] // rejected ones are left out
   evidence: Evidence[]
   reason: string
@@ -90,7 +92,7 @@ export function buildMatrix(report: Report, source: string): Matrix {
   const cell = (surface: string, fn: string): Cell => {
     const base = { surface, fn, findings: live.filter((f) => f.bug_class === surface && findingFn(f) === fn) }
     const rows = byClass.filter((c) => c.surface === surface && c.functions.includes(fn))
-    if (!rows.length) return { ...base, state: 'unchecked', evidence: [], reason: 'The report has no entry for this pair.' }
+    if (!rows.length) return { ...base, state: 'unchecked', label: STATE_LABEL.unchecked, evidence: [], reason: 'The report has no entry for this pair.' }
     const results = rows.map((c) => {
       const evidence = c.evidence.filter((e) => e.function === fn)
       if (!c.checked) return { state: c.claimed ? 'unproven' : 'unchecked', evidence, reason: c.reason } as const
@@ -99,7 +101,8 @@ export function buildMatrix(report: Report, source: string): Matrix {
       if (bad) return { state: 'unproven', evidence, reason: `The quote does not match line ${bad.line} of this source.` } as const
       return { state: 'checked', evidence, reason: '' } as const
     })
-    return { ...base, ...results.reduce((a, b) => (RANK[b.state] > RANK[a.state] ? b : a)) }
+    const result = results.reduce((a, b) => (RANK[b.state] > RANK[a.state] ? b : a))
+    return { ...base, ...result, label: STATE_LABEL[result.state === 'checked' && !lines ? 'reported' : result.state] }
   }
   return { surfaces, functions, rows: surfaces.map((s) => functions.map((fn) => cell(s, fn))), gaps }
 }

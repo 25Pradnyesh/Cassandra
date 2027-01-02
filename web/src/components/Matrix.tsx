@@ -1,7 +1,6 @@
 import { type KeyboardEvent, useRef, useState } from 'react'
-import { type Cell, className, isNote, type Matrix as Data, shortName } from '../lib/matrix.ts'
+import { type Cell, className, isNote, type Matrix as Data, shortName, STATE_LABEL } from '../lib/matrix.ts'
 
-export const STATE_LABEL = { checked: 'Checked, quote verified', unproven: 'Not proven', unchecked: 'Not checked' } as const
 export type Pick = { surface: string; fn: string }
 
 const bugsIn = (c: Cell) => c.findings.filter((f) => !isNote(f)).length
@@ -11,7 +10,7 @@ export const describe = (c: Cell, name: string) => {
   const n = bugsIn(c)
   const bugs = n ? `${n} ${n > 1 ? 'bugs' : 'bug'} reported. ` : ''
   const line = c.state === 'checked' ? `, line ${c.evidence[0]!.line}` : ''
-  return `${className(c.surface)}, ${name}: ${bugs}${STATE_LABEL[c.state]}${line}`
+  return `${className(c.surface)}, ${name}: ${bugs}${c.label}${line}`
 }
 
 function Face({ cell, compact }: { cell: Cell; compact: boolean }) {
@@ -95,10 +94,10 @@ export function Matrix({ data, selected, onSelect, compact = false, caption }: P
   )
 }
 
-export function Legend({ compact = false }: { compact?: boolean }) {
+export function Legend({ compact = false, hasSource = true }: { compact?: boolean; hasSource?: boolean }) {
   return (
     <ul className="legend">
-      <li><span className="face checked" aria-hidden="true">{compact ? '' : 'L'}42</span> checked, quoted line</li>
+      <li><span className="face checked" aria-hidden="true">{compact ? '' : 'L'}42</span> {hasSource ? 'checked, quoted line' : STATE_LABEL.reported}</li>
       <li><span className="face bug" aria-hidden="true">!</span> bug reported</li>
       {!compact && <li><span className="face unproven" aria-hidden="true"><b>claim</b></span> not proven</li>}
       <li><span className="face unchecked" aria-hidden="true">{!compact && <b>gap</b>}</span> not checked</li>

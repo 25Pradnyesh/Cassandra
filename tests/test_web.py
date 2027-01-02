@@ -38,6 +38,21 @@ def test_report_page_groups_every_severity():
     assert all(s in page for s in get_args(Severity))
 
 
+def test_live_file_and_path_use_the_most_recent_input():
+    page = read("components/LiveAudit.tsx")
+    choose = page.split("const choose =", 1)[1].split("const openReport =", 1)[0]
+    assert choose.index("if (text === null)") < choose.index("setPath('')")
+    assert "choose(e.dataTransfer.files[0])" in page and "choose(e.target.files?.[0])" in page
+    assert "onChange={(e) => setPath(e.target.value)}" in page
+    assert "file ? startJob('/api/file-audits', { path: file }) : startJob('/api/audits', { filename: name, source })" in page
+
+
+def test_report_headline_counts_low_severity_bugs():
+    summary = read("components/ReportPage.tsx").split("function Summary(", 1)[1].split("function FunctionList(", 1)[0]
+    assert "report.findings.filter((f) => !isRejected(f))" in summary
+    assert "kept.filter(isNote).length" in summary
+
+
 @pytest.mark.parametrize("name", ["healthy", "broken"])
 def test_saved_reports_still_fit_the_schema(name):
     sample = json.loads((WEB / "public" / "samples" / f"{name}.json").read_text(encoding="utf-8"))

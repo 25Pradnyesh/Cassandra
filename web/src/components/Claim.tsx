@@ -1,6 +1,5 @@
 import type { Ref } from 'react'
-import { type Cell, className, isNote } from '../lib/matrix.ts'
-import { STATE_LABEL } from './Matrix.tsx'
+import { type Cell, className, isNote, STATE_LABEL } from '../lib/matrix.ts'
 
 const STATUS: Record<string, string> = {
   confirmed: 'Confirmed by an exploit test',
@@ -18,11 +17,11 @@ export function Claim({ cell, name, quoteRef, linked }: { cell: Cell; name: stri
     <div className={`claim ${bug ? 'bug' : cell.state}`}>
       <p className="claim-state">
         {bug && <span className="tag tag-bug">Bug reported</span>}
-        <span className={checked ? 'tag tag-checked' : 'tag tag-gap'}>{STATE_LABEL[cell.state]}</span>
+        <span className={checked ? 'tag tag-checked' : 'tag tag-gap'}>{cell.label}</span>
       </p>
       <h3>
         {bug ? bug.title : checked
-          ? <><code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>
+          ? <>{cell.label === STATE_LABEL.reported && 'The report says '}<code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>
           : cell.state === 'unchecked'
             ? <><code>{name}</code> was not checked for {className(cell.surface).toLowerCase()} bugs</>
             : <>No proof that <code>{name}</code> was checked for {className(cell.surface).toLowerCase()} bugs</>}
