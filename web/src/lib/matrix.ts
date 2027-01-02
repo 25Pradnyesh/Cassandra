@@ -46,15 +46,17 @@ export const isRejected = (f: Finding) => f.status === 'rejected'
 /** The judge kept it as a remark, not as a bug. */
 export const isNote = (f: Finding) => f.status === 'note'
 
-// Same _NON_CODE pattern as solidity.py: comments become a space, strings stay, unclosed strings end at the line.
+// Same _NON_CODE pattern as solidity.py. Keep strings and line breaks.
 const NON_CODE = /\/\/[^\n]*|\/\*.*?(?:\*\/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?/gs
-const stripComments = (s: string) => s.replace(NON_CODE, (m) => (m[0] === '"' || m[0] === "'" ? m : ' '))
-const squash = (s: string) => stripComments(s).replace(/\s+/g, '')
+const stripComments = (s: string) => s.replace(NON_CODE, (m) => (m[0] === '"' || m[0] === "'" ? m : ' ' + m.replace(/[^\n]/g, '')))
+// Python's word and whitespace classes differ from JavaScript's.
+const FILE_TOKEN = /"(?:\\[^\n]|[^"\\\n])*"?|'(?:\\[^\n]|[^'\\\n])*'?|\.{3,}|…|[\p{L}\p{N}_$]+|[^\p{Z}\u0009-\u000d\u001c-\u001f\u0085]/gu
+const code = (s: string) => stripComments(s).match(FILE_TOKEN)?.join('\n') ?? ''
 
-/** Same comparison as proven() in agents/graph.py: ignores spaces and comments, and requires a word character. */
+/** Like _proof in agents/graph.py, compares tokens after removing comments and requires a word character. */
 export function quoteMatches(e: Evidence, lines: string[]): boolean {
-  const quote = squash(e.quote)
-  return /[\p{L}\p{N}_]/u.test(quote) && quote === squash(lines[e.line - 1] ?? '')
+  const quote = code(e.quote)
+  return /[\p{L}\p{N}_]/u.test(quote) && quote === code(lines[e.line - 1] ?? '')
 }
 
 const RANK: Record<CellState, number> = { checked: 0, unproven: 1, unchecked: 2 }

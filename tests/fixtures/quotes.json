@@ -10,6 +10,8 @@
   {"line": "s = \"a\\\"b // c\";", "quote": "s = \"a\\\"b // c\";", "matches": true},
   {"line": "s = 'a // b';", "quote": "s = 'a // b';", "matches": true},
   {"line": "  x  =  1 ; ", "quote": "x=1;", "matches": true},
+  {"line": "uint x = 1;", "quote": "uintx = 1;", "matches": false},
+  {"line": "\u03b1\u0661 = 1;", "quote": "\u03b1 \u0661 = 1;", "matches": false},
   {"line": "}", "quote": "}", "matches": false},
   {"line": "", "quote": "", "matches": false},
   {"line": "// only comment", "quote": "// only comment", "matches": false},
