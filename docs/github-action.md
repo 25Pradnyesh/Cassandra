@@ -47,19 +47,27 @@ The action receives your API key. For the strictest setup replace `v1.1.0` with 
 
 Every run also installs Cassandra again. In our trial that and the audit's own tools took two minutes, without the model's time.
 
-Every audit run sends the contract to the model provider and costs tokens.
+With a hosted API, each audit sends the contract to the model provider and costs tokens.
 In version 1.1.0 a small contract used up to 90,000 input tokens, measured with the Codex program. An API call carries less, but that was not measured.
 
 ## A whole folder (after version 1.1.0)
 
 `contract` can also be a folder. On a pull request only the contracts it changed are audited. That needs the history, so set
 `fetch-depth: 0` on `actions/checkout`. `changed-only: false` audits every contract. If more than `max-files` (5) are left,
-nothing is audited and the job fails, so that a large pull request does not cost money by surprise. The action audits each file
-on its own and does not look at the contracts together.
+nothing is audited and the job fails, so that a large pull request does not cost money by surprise. When at least two files
+are audited, Cassandra also reviews their interactions and shows the results under **Contracts together**. Cross-contract
+findings appear in SARIF at the file and line where Cassandra found them.
 
 The job summary shows findings by severity and what Cassandra did not check.
 Omit `fail-on` to report findings without failing the job because of their severity.
 
 On 30 December 2026 the published `v1.0.0` ran on a pull request with a stand-in for the API, and GitHub accepted the SARIF upload.
 The same trial passed on 31 December with the code of `v1.1.0`, before its release.
-Not tried yet: a real API.
+
+## Run with a local model
+
+Start `ollama serve` on your computer, pull a local model such as `ollama pull qwen2.5-coder:7b`, and run `cassandra audit`
+with `CASSANDRA_API_URL=http://127.0.0.1:11434/v1`, `CASSANDRA_API_KEY=local`, and `CASSANDRA_MODEL=qwen2.5-coder:7b`
+in your environment so your private code stays on your computer.
+A small model generally finds fewer issues.
+The manual `real-audit.yml` workflow runs this setup on Linux and macOS against the public Treasury example.

@@ -244,6 +244,29 @@ def test_background_puts_the_projects_own_files_first_and_names_what_did_not_fit
     assert shown[0] == "src/B.sol" and "lib/oz/contracts/Own.sol" in left_out
 
 
+def test_background_shortens_unused_bodies_before_leaving_out_files(tmp_path):
+    large = "emit Event(); " * 3000
+    write(tmp_path, {
+        "foundry.toml": "",
+        "src/A.sol": 'import "../lib/L.sol"; import {B as Base} from "./B.sol"; '
+                     "contract A is Base { function f() public { L.used(); } }",
+        "src/B.sol": 'import "./Parent.sol"; contract B is Parent { function inherited() public { uint x = 1; } }',
+        "src/Parent.sol": "contract Parent { function parent() public { uint x = 2; } }",
+        "lib/L.sol": 'import "../src/H.sol"; import "./Huge.sol"; library L { '
+                     f"function unused() internal {{ {large} }} "
+                     "function used() internal guarded { H.helper(); } modifier guarded() { _; } }",
+        "src/H.sol": "library H { function helper() internal { uint x = 3; } }",
+        "lib/Huge.sol": "contract Huge { " + "uint value; " * 4000 + "}",
+    })
+    text, shown, left_out = project.background(project.load(tmp_path / "src/A.sol"))
+    assert shown == ["lib/L.sol (unused functions left out)", "src/B.sol", "src/H.sol", "src/Parent.sol"]
+    assert left_out == ["lib/Huge.sol"]
+    assert "function unused() internal { /* body left out */ }" in text
+    assert "emit Event()" not in text
+    for kept in ("H.helper();", "guarded() { _; }", "uint x = 1;", "uint x = 2;", "uint x = 3;"):
+        assert kept in text
+
+
 def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monkeypatch):
     write(tmp_path, FOUNDRY)
     prompts = []

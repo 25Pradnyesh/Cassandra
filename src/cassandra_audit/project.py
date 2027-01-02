@@ -14,7 +14,7 @@ from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from cassandra_audit.solidity import function_spans, strip_comments
+from cassandra_audit.solidity import _NON_CODE, _mask, _state_spans, function_spans, strip_comments
 
 ROOT_MARKS = ("foundry.toml", "remappings.txt", "hardhat.config.js", "hardhat.config.ts", "hardhat.config.cjs",
               "truffle-config.js", "package.json", ".git")
@@ -238,19 +238,111 @@ def _load(file: Path, root: Path) -> Project:
 
 def background(project: Project, budget: int = 40_000) -> tuple[str, list[str], list[str]]:
     """Imported code for the agents, comments removed: (text, files shown, files left out for length).
-
-    The project's own files come before its libraries.
     """
     names = {path: path.relative_to(project.root).as_posix() for path in list(project.files)[1:]}
-    order = sorted(names, key=lambda path: names[path].split("/")[0] in DEPENDENCIES or "node_modules/" in names[path])
+    libraries = {path for path, name in names.items()
+                 if name.split("/")[0] in DEPENDENCIES or "node_modules/" in name}
+    order = sorted(names, key=libraries.__contains__)
+    sources = {path: "\n".join(line.rstrip() for line in strip_comments(data.decode("utf-8", "replace")).splitlines()
+                              if line.strip()) for path, data in project.files.items()}
+    shortened = set()
+    if sum(len(sources[path]) for path in order) > budget:
+        root = next(iter(sources))
+        by_name = {name: path for path, name in names.items()}
+        remaps = dict(item.split("=", 1) for item in project.remaps)
+        imports = {}
+        for path, code in sources.items():
+            source = path.relative_to(project.root).as_posix()
+            imports[path] = set()
+            for kind, value in directives(code):
+                if kind == "import":
+                    if value.startswith(("./", "../")):
+                        value = posixpath.normpath(posixpath.join(posixpath.dirname(source), value))
+                    value = remaps.get(f"{source}:{value}", remaps.get(value, value))
+                    if value in by_name:
+                        imports[path].add(by_name[value])
+        folders = _config(project.root)[1]
+        libraries.update(path for path in names if any(path.is_relative_to(project.root / lib) for lib in folders))
+        order = sorted(names, key=lambda path: 0 if path in imports[root] else 2 if path in libraries else 1)
+        shortened = _shorten_imports(sources, root, imports)
     parts, shown, left_out = [], [], []
     for path in order:
-        code = strip_comments(project.files[path].decode("utf-8", "replace"))
-        code = "\n".join(line.rstrip() for line in code.splitlines() if line.strip())
+        code = sources[path]
         if len(code) > budget:
             left_out.append(names[path])
             continue
         budget -= len(code)
-        shown.append(names[path])
+        shown.append(names[path] + (" (unused functions left out)" if path in shortened else ""))
         parts.append(f"File {json.dumps(names[path])}:\n{code}")
     return "\n\n".join(parts), shown, left_out
+
+
+def _shorten_imports(sources: dict[Path, str], root: Path, imports: dict[Path, set[Path]]) -> set[Path]:
+    masked = {path: _NON_CODE.sub(_mask, code) for path, code in sources.items()}
+    words = re.compile(r"[\w$]+")
+    bases, inherited = {}, set()
+    for path, code in masked.items():
+        aliases = {alias: name for symbols in re.findall(r"\bimport\s*\{([^}]*)\}", code)
+                   for name, alias in re.findall(r"([\w$]+)\s+as\s+([\w$]+)", symbols)}
+        for contract, start, end, header in _state_spans(code):
+            if header:
+                names = words.findall(re.split(r"\bis\b", code[start:end], maxsplit=1)[1])
+                parents = {aliases.get(name, name) for name in names}
+                bases.setdefault(contract, set()).update(parents)
+                if path == root:
+                    inherited.update(parents)
+    pending = list(inherited)
+    for name in pending:
+        parents = bases.get(name, set()) - inherited
+        inherited.update(parents)
+        pending.extend(parents)
+
+    bodies, references, used = {}, {}, {}
+    audited = set(words.findall(masked[root]))
+    for path, code in masked.items():
+        if path == root:
+            continue
+        offsets = [0, *(match.end() for match in re.finditer("\n", code))]
+        spans, outside, own, end = [], [], [], 0
+        for body in function_spans(sources[path]):
+            # Locate the opening brace after the declaration, including on shared lines.
+            declaration = re.escape(_NON_CODE.sub(_mask, body.declaration))
+            match = re.compile(r"(?<![\w$])" + declaration + r"\s*\{").search(
+                code, max(end, offsets[body.first - 1]))
+            start = match.end()
+            outside.append(code[end:start])
+            own.append(code[end:match.start()])
+            end = start + len(body.text)
+            spans.append((body, start, end))
+        bodies[path] = spans
+        references[path] = set(words.findall(" ".join([*outside, code[end:]])))
+        used[path] = audited | set(words.findall(" ".join([*own, code[end:]])))
+
+    kept = {path: set() for path in bodies}
+    pending = list(bodies)
+    while pending:
+        path = pending.pop()
+        for index, (body, start, end) in enumerate(bodies[path]):
+            if index not in kept[path] and (body.contract in inherited or body.name in used[path]):
+                kept[path].add(index)
+                found = set(words.findall(masked[path][start:end] + " " + _NON_CODE.sub(_mask, body.declaration)))
+                if found - used[path]:
+                    used[path].update(found)
+                    pending.append(path)
+                references[path].update(found)
+        for imported in imports[path]:
+            if references[path] - used[imported]:
+                used[imported].update(references[path])
+                pending.append(imported)
+
+    shortened = set()
+    for path, spans in bodies.items():
+        chunks, cursor = [], 0
+        for index, (_, start, end) in enumerate(spans):
+            if index not in kept[path]:
+                chunks.extend((sources[path][cursor:start], " /* body left out */ "))
+                cursor = end
+        if chunks:
+            sources[path] = "".join([*chunks, sources[path][cursor:]])
+            shortened.add(path)
+    return shortened

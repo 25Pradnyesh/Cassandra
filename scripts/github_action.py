@@ -32,7 +32,7 @@ def contract_path(workspace: Path, value: str) -> Path:
 
 
 def markdown(text: str, key: str) -> str:
-    text = " ".join(text.replace(key, "[redacted]").split())
+    text = " ".join((text.replace(key, "[redacted]") if key else text).split())
     if len(text) > 300:
         text = text[:297] + "..."
     # Character references keep Markdown, HTML, and autolinks as plain text.
@@ -89,13 +89,20 @@ def changed_paths(workspace: Path) -> set[bytes]:
     return set(diff.stdout.split(b"\0"))
 
 
-def run_audit(path: Path, key: str) -> subprocess.CompletedProcess:
+def run_audit(path: Path, key: str, files: tuple[Path, ...] = ()) -> subprocess.CompletedProcess:
     exe = Path(sysconfig.get_path("scripts")) / ("cassandra.exe" if os.name == "nt" else "cassandra")
-    result = subprocess.run([str(exe), "audit", str(path), "--json"],
+    command = [str(exe), "audit", str(path), "--json"]
+    if files:
+        command = [sys.executable, "-I", "-X", "utf8", "-c",
+                   "import sys; from pathlib import Path; from cassandra_audit.agents.cross import review; "
+                   "print(review(list(map(Path, sys.argv[2:])), Path(sys.argv[1])).model_dump_json())",
+                   str(path), *map(str, files)]
+    result = subprocess.run(command,
                             cwd=Path(__file__).resolve().parents[1],
                             capture_output=True, encoding="utf-8", errors="replace")
     # The bar keeps GitHub from running a "::command" that a contract or a server put into the text.
-    for line in result.stderr.replace(key, "[redacted]").splitlines()[-40:]:
+    stderr = result.stderr.replace(key, "[redacted]") if key else result.stderr
+    for line in stderr.splitlines()[-40:]:
         print("|", line, flush=True)
     return result
 
@@ -121,7 +128,7 @@ def audit_contracts(workspace: Path, target: Path, key: str, fail_on: str) -> in
             changed = changed_paths(workspace) if pull_request else None
             files, skipped = audit_files(target)
         except ValueError as error:
-            print(str(error).replace(key, "[redacted]"))
+            print(str(error).replace(key, "[redacted]") if key else str(error))
             return 1
         except OSError:
             print("Could not list contracts in the requested folder.")
@@ -144,8 +151,12 @@ def audit_contracts(workspace: Path, target: Path, key: str, fail_on: str) -> in
             return 1
 
     reports, high = [], 0
+    audited = []
     escaped_key = json.dumps(key, ensure_ascii=False)[1:-1]
-    for path in files:
+    for path in files + ([target] if not single and len(files) >= 2 else []):
+        cross = not single and path == target
+        if cross and len(audited) < 2:
+            break
         uri = path.relative_to(workspace).as_posix()
         try:
             encoded_uri = quote(uri)
@@ -155,25 +166,37 @@ def audit_contracts(workspace: Path, target: Path, key: str, fail_on: str) -> in
             reports.append((Report(target="", error="A contract file path is not valid UTF-8."), ""))
             continue
         try:
-            result = run_audit(contract_path(workspace, str(path)), key)
+            path = contract_path(workspace, str(path))
+            if cross:
+                result = run_audit(path, key, tuple(audited))
+            else:
+                audited.append(path)
+                result = run_audit(path, key)
             report = Report.model_validate_json(result.stdout)
             if result.returncode and not report.error:
                 report.error = "The audit exited unsuccessfully."
         except (OSError, RuntimeError, ValueError):
             report = Report(target=uri, error="The audit produced no usable report.")
         summary, count = summarize(report.model_dump(), key)
-        append("GITHUB_STEP_SUMMARY", summary if single else f"\n# {markdown(uri, key)}\n\n{summary}")
+        heading = "Contracts together" if cross else markdown(uri, key)
+        append("GITHUB_STEP_SUMMARY", summary if single else f"\n# {heading}\n\n{summary}")
         high += count
         redaction = ""
-        if key in uri or key in encoded_uri:
+        if key and (key in uri or key in encoded_uri):
             redaction = "The file path contained the API key and was discarded."
-        elif escaped_key in report.model_dump_json():
+        elif key and escaped_key in report.model_dump_json():
             redaction = "The report contained the API key and was discarded."
         if redaction:
             if single:
                 print(redaction)
                 return 1
             report, uri = Report(target="", error=redaction), ""
+        if cross:
+            for item, file_uri in reports:
+                if file_uri:
+                    name = Path(file_uri).relative_to(target.relative_to(workspace)).as_posix()
+                    item.findings.extend(f for f in report.findings if f.contract == name)
+            report.findings.clear()
         reports.append((report, uri))
     return publish(to_sarif(reports), key, any(report.error for report, _ in reports), fail_on, high)
 
@@ -189,6 +212,9 @@ def main() -> int:
     if not all(os.environ[name].strip() for name in ("CASSANDRA_API_URL", "CASSANDRA_API_KEY", "CASSANDRA_MODEL")):
         print("api-url, api-key, and model are required.")
         return 1
+    # Ollama ignores this public placeholder on the loopback endpoint.
+    if key == "local" and os.environ["CASSANDRA_API_URL"] == "http://127.0.0.1:11434/v1":
+        key = ""
     try:
         path = contract_path(workspace, os.environ["CASSANDRA_CONTRACT"])
     except (OSError, RuntimeError, ValueError):
@@ -199,7 +225,7 @@ def main() -> int:
 
 def publish(data: dict, key: str, failed: bool, fail_on: str, high: int) -> int:
     content = json.dumps(data, indent=2, ensure_ascii=False)
-    if json.dumps(key, ensure_ascii=False)[1:-1] in content:
+    if key and json.dumps(key, ensure_ascii=False)[1:-1] in content:
         print("The SARIF report contained the API key and was discarded.")
         return 1
     with tempfile.NamedTemporaryFile(mode="w", encoding="utf-8", dir=os.environ["RUNNER_TEMP"],

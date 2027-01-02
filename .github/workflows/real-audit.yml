@@ -1,0 +1,73 @@
+name: Real audit
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: Ollama model to use on both runners
+        type: string
+permissions:
+  contents: read
+jobs:
+  audit:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            model: qwen2.5-coder:7b
+          - os: macos-latest
+            model: qwen2.5-coder:3b
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 300
+    env:
+      OLLAMA_MODEL: ${{ inputs.model || matrix.model }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - name: Install Ollama on Linux
+        if: runner.os == 'Linux'
+        shell: bash
+        run: |
+          curl -fsSL https://ollama.com/install.sh | sh
+          sudo systemctl stop ollama
+      - name: Install Ollama on macOS
+        if: runner.os == 'macOS'
+        run: brew install ollama
+      - name: Start Ollama
+        env:
+          OLLAMA_CONTEXT_LENGTH: "24576"
+          OLLAMA_NUM_PARALLEL: "1"
+          OLLAMA_KEEP_ALIVE: "-1"
+        run: |
+          nohup ollama serve > "$RUNNER_TEMP/ollama.log" 2>&1 &
+          for attempt in {1..60}; do
+            if curl -fsS --max-time 2 http://127.0.0.1:11434/v1/models > /dev/null 2>&1; then
+              exit 0
+            fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/ollama.log"
+          exit 1
+      - name: Pull the model
+        run: ollama pull "$OLLAMA_MODEL"
+      - uses: ./
+        id: audit
+        env:
+          CASSANDRA_TIMEOUT: "7200"
+        with:
+          contract: examples/Treasury.sol
+          api-url: http://127.0.0.1:11434/v1
+          api-key: local
+          model: ${{ env.OLLAMA_MODEL }}
+      - name: Count SARIF findings
+        if: ${{ !cancelled() && steps.audit.outputs.sarif != '' }}
+        env:
+          SARIF: ${{ steps.audit.outputs.sarif }}
+        run: |
+          python3 -c 'import json, sys; print("SARIF findings:", sum(len(run["results"]) for run in json.load(open(sys.argv[1], encoding="utf-8"))["runs"]))' "$SARIF"
+      - uses: actions/upload-artifact@v7
+        if: ${{ !cancelled() && steps.audit.outputs.sarif != '' }}
+        with:
+          name: sarif-${{ matrix.os }}
+          path: ${{ steps.audit.outputs.sarif }}

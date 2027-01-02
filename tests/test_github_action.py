@@ -4,6 +4,7 @@ from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
+import yaml
 
 from cassandra_audit.schema import BugClass, Coverage, Finding, Report
 from scripts import github_action
@@ -161,7 +162,7 @@ def folder(action, monkeypatch):
     return action
 
 
-def stub_folder(monkeypatch, folder, changed, reports, *, missing_base=False):
+def stub_folder(monkeypatch, folder, changed, reports, *, missing_base=False, cross=None):
     audited = []
 
     def run(args, *, cwd, **kwargs):
@@ -174,6 +175,12 @@ def stub_folder(monkeypatch, folder, changed, reports, *, missing_base=False):
             assert args[1:] == ["diff", "--name-only", "-z", "--diff-filter=ACMR", "a" * 40 + "...HEAD", "--"]
             return SimpleNamespace(stdout=changed, returncode=0)
         assert cwd == Path(github_action.__file__).resolve().parents[1]
+        if args[1:5] == ["-I", "-X", "utf8", "-c"]:
+            assert "from cassandra_audit.agents.cross import review" in args[5]
+            assert args[6:] == [str(folder.path.parent), *(str(folder.path.parent / name) for name in audited)]
+            report = cross or Report(target=str(folder.path.parent))
+            return SimpleNamespace(stdout=report.model_dump_json(), stderr=f"::error::{folder.key}\n",
+                                   returncode=0)
         path = Path(args[2])
         assert args[1:] == ["audit", str(path), "--json"]
         audited.append(path.name)
@@ -255,6 +262,51 @@ def test_folder_audits_all_on_push(folder, monkeypatch):
     audited = stub_folder(monkeypatch, folder, b"", {name: Report(target=name) for name in names})
     assert github_action.main() == 0
     assert audited == names
+
+
+def test_changed_folder_reviews_contracts_together(folder, monkeypatch, capsys):
+    finding = Finding(contract=folder.path.name, function="f", lines=[1], bug_class="other",
+                      severity="high", title="finding", explanation="", source="cross", confidence=0.9)
+    audited = stub_folder(monkeypatch, folder, b"my contracts/A.sol\0my contracts/C #1.sol\0",
+                          {name: Report(target=name) for name in ("A.sol", folder.path.name)},
+                          cross=Report(target=str(folder.path.parent), findings=[finding]))
+    monkeypatch.setenv("CASSANDRA_MAX_FILES", "2")
+    monkeypatch.setenv("CASSANDRA_FAIL_ON", "high")
+
+    assert github_action.main() == 1
+    assert audited == ["A.sol", folder.path.name]
+    result, = read_run(folder)["results"]
+    location = result["locations"][0]["physicalLocation"]
+    assert location["artifactLocation"]["uri"] == "my%20contracts/C%20%231.sol"
+    assert location["region"]["startLine"] == 1
+    assert "# Contracts together\n\n## Cassandra findings\n\nHigh 1" in folder.summary.read_text(encoding="utf-8")
+    log = capsys.readouterr().out
+    assert folder.key not in log and "| ::error::[redacted]" in log
+
+
+def test_real_audit_workflow_runs_checkout_action_with_local_model(action, monkeypatch):
+    root = Path(github_action.__file__).resolve().parents[1]
+    workflow = yaml.load((root / ".github/workflows/real-audit.yml").read_text(encoding="utf-8"), Loader=yaml.BaseLoader)
+    assert list(workflow["on"]) == ["workflow_dispatch"]
+    assert workflow["permissions"] == {"contents": "read"}
+    job = workflow["jobs"]["audit"]
+    assert job["strategy"]["matrix"]["include"] == [
+        {"os": "ubuntu-latest", "model": "qwen2.5-coder:7b"},
+        {"os": "macos-latest", "model": "qwen2.5-coder:3b"},
+    ]
+    audit, = (step for step in job["steps"] if step.get("uses") == "./")
+    assert audit["env"]["CASSANDRA_TIMEOUT"] == "7200"
+    assert audit["with"]["contract"] == "examples/Treasury.sol"
+    assert (root / audit["with"]["contract"]).is_file()
+    assert audit["with"]["api-url"] == "http://127.0.0.1:11434/v1" and audit["with"]["api-key"] == "local"
+    assert job["steps"][-1]["with"]["path"] == "${{ steps.audit.outputs.sarif }}"
+    monkeypatch.setenv("CASSANDRA_API_URL", audit["with"]["api-url"])
+    monkeypatch.setenv("CASSANDRA_API_KEY", audit["with"]["api-key"])
+    stub_audit(monkeypatch, action, Report(target=str(action.path), coverage=[
+        Coverage(surface="local variable", checked=False),
+    ]))
+    assert github_action.main() == 0
+    assert "local variable" in json.dumps(read_run(action))
 
 
 def test_folder_missing_base(folder, monkeypatch, capsys):
