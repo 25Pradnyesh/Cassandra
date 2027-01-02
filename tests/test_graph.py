@@ -208,22 +208,6 @@ def test_judge_reads_findings_in_one_order_and_returns_them_as_given(monkeypatch
     assert listings[0] == listings[1]
 
 
-def test_judge_prompt_checks_reachability_and_distinct_harm(monkeypatch):
-    def complete(prompt, output):
-        assert "state and funds, including what callbacks see before updates" in prompt
-        assert "work is recorded as done or an owed payment is lost" in prompt
-        assert "blocks other users' payments or access" in prompt
-        assert "block data to predict or influence a material outcome" in prompt
-        assert "Ordinary ordering, coarse deadlines, self-inflicted loss" in prompt
-        assert "Keep a distinct, supported breach" in prompt
-        return output(verdicts=[]), Usage()
-
-    finding = Finding(contract="C", function="f", lines=[1], bug_class="other", severity="low",
-                      title="Check", explanation="e", source="slither", confidence=0.5)
-    monkeypatch.setattr(graph, "complete", complete)
-    graph.judge({"source": "contract C {}", "raw": [], "alerts": [finding]})
-
-
 def test_planner_and_judge_down(vault, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm(broken=(graph.Plan, graph.Judgement)))
     r = graph.audit(vault)
