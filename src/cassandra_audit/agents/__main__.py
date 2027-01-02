@@ -2,6 +2,7 @@
 
 import argparse
 import json
+import os
 import sys
 from pathlib import Path
 
@@ -37,11 +38,17 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
     if args.sarif is not None and args.sarif.is_dir():
         p.error(f"this is a directory: {args.sarif}")
 
-    sys.stdout.reconfigure(encoding="utf-8")  # findings hold characters a Windows console code page lacks
     if folder:
         files, skipped = audit_files(args.path)
         if not files:  # a success would look like a clean project
             p.error(f"no contract with a function body in: {args.path}")
+    else:
+        files = [args.path]
+    if args.sarif is not None and args.sarif.exists() and any(os.path.samefile(args.sarif, path) for path in files):
+        p.error(f"--sarif would overwrite a contract being audited: {args.sarif}")
+
+    sys.stdout.reconfigure(encoding="utf-8")  # findings hold characters a Windows console code page lacks
+    if folder:
         return _audit_folder(args, chaos, files, skipped)
 
     sarif_uri = _sarif_uri(args.path, args.path.parent)

@@ -6,9 +6,9 @@ import pytest
 
 from cassandra_audit.agents import __main__ as agents
 from cassandra_audit.agents import cross
-from cassandra_audit.agents.graph import UNTRUSTED
+from cassandra_audit.agents.graph import UNTRUSTED, proven
 from cassandra_audit.llm import Usage
-from cassandra_audit.schema import Report
+from cassandra_audit.schema import Evidence, Report
 
 
 def _write(folder, name, source):
@@ -87,6 +87,23 @@ def test_cross_counts_unproven_findings(contracts, tmp_path, monkeypatch, proble
     assert all(not c.checked and c.claimed for c in report.coverage)
     assert any(c.reason == "Findings without valid quotes across files: 1" for c in report.coverage)
     assert any("A.sol and src/B.sol" in c.reason for c in report.coverage)
+
+
+def test_line_quotes_preserve_tokens():
+    source = ('contract C {\nfunction f() public {\nreturn "a b";\nreturn x;\n'
+              '/* note\ncontinued */ x = 1;\nreturn "unfinished string\n}\n}')
+    lines = {"C.sol": cross._quote_lines(source)}
+    for line, quote, matches in [
+        (3, 'return "ab";', False),
+        (4, "returnx;", False),
+        (3, 'return"a b" ; // note', True),
+        (6, "continued */ x=1;", True),
+        (7, 'return "unfinished string', True),
+    ]:
+        place = cross.Place(file="C.sol", function="C.f", line=line, quote=quote)
+        check = Evidence(function="C.f", line=line, quote=quote, why="")
+        assert cross._matches(place, lines) is matches
+        assert bool(proven([check], source)) is matches
 
 
 def test_import_links_files_but_comments_and_strings_do_not(tmp_path, monkeypatch):

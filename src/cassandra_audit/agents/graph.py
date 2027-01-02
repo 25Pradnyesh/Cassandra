@@ -27,7 +27,7 @@ from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
 from cassandra_audit.llm import AuditCancellation, Usage, audit_cancellation, complete, fence_untrusted
 from cassandra_audit.project import background, load
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
-from cassandra_audit.solidity import contract_evidence, function_spans, numbered, split_source_lines, strip_comments
+from cassandra_audit.solidity import _code, contract_evidence, function_spans, numbered, split_source_lines, strip_comments
 
 B = BugClass
 WORKERS: dict[str, list[BugClass]] = {
@@ -157,7 +157,6 @@ def proven(checks: list[Evidence], source: str, effects: list[Effect] | None = N
 
 def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) -> tuple[dict[str, list[Evidence]], dict[str, set[int]]]:
     text = split_source_lines(source)
-    squash = lambda s: "".join(strip_comments(s).split())  # noqa: E731
     has_code = lambda s: any(x.isalnum() or x == "_" for x in s)  # noqa: E731
     bodies = list(function_spans(source))
     spans = [(f"{body.contract}.{body.name}", set(body.lines)) for body in bodies]
@@ -170,10 +169,13 @@ def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) ->
             if not lines:
                 continue
             first, last = min(lines), max(lines)
-            fits = (i for i, (start, end) in enumerate(ranges) if start <= first <= last <= end)
-            idx = min(fits, key=lambda i: ranges[i][1] - ranges[i][0], default=None)
-            if idx is not None and (eligible := code.intersection(lines, bodies[idx].lines)):
-                required.setdefault(idx, []).append(eligible)
+            fits = [(i, start, end) for i, (start, end) in enumerate(ranges) if start <= first <= last <= end]
+            for i, start, end in fits:
+                if any(bodies[j].contract == bodies[i].contract and start <= left <= right <= end
+                       and (j < i or (left, right) != (start, end)) for j, left, right in fits):
+                    continue
+                if eligible := code.intersection(lines, bodies[i].lines):
+                    required.setdefault(i, []).append(eligible)
 
     contracts: dict[str, list[set[int]]] = {}
     for name, lines in contract_evidence(source, per_span=True):
@@ -187,7 +189,7 @@ def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) ->
     missing: dict[str, set[int]] = {}
     for idx, (name, lines) in enumerate(spans):
         hits = [c for c in checks if c.function == name and c.line in lines
-                and has_code(squash(c.quote)) and squash(c.quote) == squash(text[c.line - 1])]
+                and has_code(quote := _code(c.quote)) and quote == _code(text[c.line - 1])]
         good.setdefault(name, []).extend(hits)
         if not hits:
             failed.add(name)

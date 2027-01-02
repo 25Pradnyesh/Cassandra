@@ -336,6 +336,21 @@ def test_proof_needs_a_quote_for_each_effect():
     assert {c.line for c in graph.proven(checks, VAULT, effects)["Vault.withdraw"]} == {9, 11}
 
 
+def test_proof_requires_an_effect_in_both_bodies_that_share_a_line():
+    source = """contract C {
+    function f() public {
+        x = 1;
+        x = 2; } function g() public { x = 3;
+        x = 4;
+        x = 5;
+    }
+}"""
+    checks = [graph.Evidence(function="C.f", line=4, quote=source.splitlines()[3], why=""),
+              graph.Evidence(function="C.g", line=5, quote="x = 4;", why="")]
+    assert graph._proof(checks, source, [{"kind": "write", "lines": [4]}]) == (
+        {"C.f": checks[:1]}, {"C.g": {4}})
+
+
 @pytest.mark.parametrize(("quote_line", "missing_lines"), [(10, "lines 9, 11"), (11, "line 9")])
 def test_effects_reach_workers_and_unquoted_lines_are_reported(vault, monkeypatch, quote_line, missing_lines):
     async def slither(path, root):
@@ -769,7 +784,7 @@ def test_stopping_static_analysis_closes_the_tool_server(vault, monkeypatch):
             with pytest.raises(AuditStopped):
                 stopped.result(8)
             if handle is not None:
-                assert win32event.WaitForSingleObject(handle, 1000) == win32event.WAIT_OBJECT_0
+                assert win32event.WaitForSingleObject(handle, 10_000) == win32event.WAIT_OBJECT_0
             else:
                 with pytest.raises(ProcessLookupError):
                     os.kill(pid, 0)

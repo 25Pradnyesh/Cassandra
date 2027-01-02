@@ -239,3 +239,20 @@ def test_cli_sarif_bad_target_errors_before_audit(target, tmp_path, monkeypatch)
     assert exc.value.code == 2
     assert not called
     assert not (tmp_path / "nope").exists()
+
+
+def test_cli_sarif_cannot_overwrite_an_audited_contract(tmp_path, monkeypatch):
+    source = "contract C { function f() public {} }"
+    sol = tmp_path / "C.sol"
+    sol.write_text(source, encoding="utf-8")
+    (tmp_path / "A.sol").write_text(source, encoding="utf-8")
+    alias = tmp_path / "out.sarif"
+    alias.hardlink_to(sol)
+    monkeypatch.setattr("cassandra_audit.agents.graph.audit", lambda *_: pytest.fail("audit was called"))
+
+    for path, output in [(sol, sol), (tmp_path, alias)]:
+        monkeypatch.setattr(sys, "argv", ["cassandra", str(path), "--yes", "--sarif", str(output)])
+        with pytest.raises(SystemExit) as exc:
+            runpy.run_module("cassandra_audit.agents", run_name="__main__")
+        assert exc.value.code == 2
+    assert sol.read_text(encoding="utf-8") == source

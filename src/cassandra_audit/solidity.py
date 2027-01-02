@@ -8,6 +8,7 @@ from dataclasses import dataclass
 _NEWLINE = re.compile(r"\r\n?|\n")
 # Contracts are untrusted: every pattern here must take linear time, so an unclosed string ends with its line.
 _NON_CODE = re.compile(r"""//[^\n]*|/\*.*?(?:\*/|$)|"(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?""", re.S)
+_FILE_TOKEN = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\.{3,}|…|[\w$]+|\S""")
 _IDENTIFIER = r"[A-Za-z_$][\w$]*"
 _STRUCTURE = re.compile(
     rf"(?<![\w$])(?:(?:abstract\s+)?(?:contract|library|interface)\s+(?P<contract>{_IDENTIFIER})"
@@ -51,6 +52,11 @@ def numbered(source: str) -> str:
 def strip_comments(source: str) -> str:
     """Line breaks inside a comment stay, so line numbers do not move."""
     return _NON_CODE.sub(lambda m: m[0] if m[0][0] in "\"'" else " " + "\n" * m[0].count("\n"), source)
+
+
+def _code(text: str) -> str:
+    """One token per line, so a match cannot start or end inside a word."""
+    return "\n" + "".join(m[0] + "\n" for m in _FILE_TOKEN.finditer(strip_comments(text)))
 
 
 def _mask(match: re.Match) -> str:

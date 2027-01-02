@@ -13,7 +13,7 @@ from cassandra_audit.agents.graph import UNTRUSTED
 from cassandra_audit.llm import complete, fence_untrusted
 from cassandra_audit.project import _Resolver, directives
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
-from cassandra_audit.solidity import _NON_CODE, _mask, numbered, split_source_lines, strip_comments
+from cassandra_audit.solidity import _NON_CODE, _code, _mask, numbered, split_source_lines, strip_comments
 
 SURFACE = "contracts together"
 SOURCE_LIMIT = 150_000
@@ -81,18 +81,14 @@ def _select(sources: dict[str, str], pairs: list[tuple[str, str]]) -> dict[str, 
     return selected
 
 
-def _squash(line: str) -> str:
-    return "".join(strip_comments(line).split())
-
-
 def _quote_lines(source: str) -> dict[int, str]:
-    return {n: _squash(line) for n, (line, code) in
+    return {n: _code(line) for n, (line, code) in
             enumerate(zip(split_source_lines(source), split_source_lines(strip_comments(source))), 1)
             if any(c.isalnum() or c == "_" for c in code)}
 
 
 def _matches(place: Place, lines: dict[str, dict[int, str]]) -> bool:
-    return _squash(place.quote) == lines.get(place.file, {}).get(place.line)
+    return _code(place.quote) == lines.get(place.file, {}).get(place.line)
 
 
 def _finding(item: CrossFinding) -> Finding:

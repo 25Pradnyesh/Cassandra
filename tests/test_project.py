@@ -102,6 +102,22 @@ def test_a_remapping_without_a_final_slash_is_read_as_foundry_does(tmp_path):
     assert not project.load(tmp_path / "A.sol").missing
 
 
+def test_only_the_first_matching_remapping_is_used(tmp_path):
+    write(tmp_path, {
+        "remappings.txt": "@pkg/=short/\n@pkg/deep/=missing/\n",
+        "short/deep/X.sol": "contract X {}",
+        "lib/@pkg/deep/X.sol": "contract X {}",
+        "lib/@other/Y.sol": "contract Y {}",
+        "lib/local/remappings.txt": "@pkg/deep/=code/\n@other/=code/\n",
+        "lib/local/code/X.sol": "contract X {}",
+        "lib/local/code/Y.sol": "contract Y {}",
+        "lib/local/A.sol": 'import "@pkg/deep/X.sol"; import "@other/Y.sol";',
+    })
+    found = project.load(tmp_path / "lib/local/A.sol", root=tmp_path)
+    assert found.missing == ["@pkg/deep/X.sol"]
+    assert names(found) == ["lib/local/A.sol", "lib/local/code/Y.sol"]
+
+
 @pytest.mark.parametrize("filename, settings", [
     ("remappings.txt", "@x/=code/x/\r\n"),
     ("foundry.toml", '[profile.default]\r\nremappings = ["@x/=code/x/"]\r\n'),

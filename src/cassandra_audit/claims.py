@@ -18,7 +18,7 @@ from pydantic import BaseModel
 from cassandra_audit.llm import Usage, complete, fence_untrusted
 from cassandra_audit.project import decode
 from cassandra_audit.schema import BugClass
-from cassandra_audit.solidity import function_spans, split_source_lines, strip_comments
+from cassandra_audit.solidity import _code, function_spans, split_source_lines, strip_comments
 
 ASK = ("For every function you reviewed, show one complete line of code from inside its body that supports your "
        "verdict.")
@@ -70,13 +70,6 @@ class Result(BaseModel):
 
 
 _TOKEN = re.compile(r"""(?P<text>"(?:\\.|[^"\\\n])*"|'(?:\\.|[^'\\\n])*')|(?P<dots>\.{3,}|…)|(?P<word>[\w$]+)|\S""")
-# The same for a whole file, where an unclosed string must not cost quadratic time.
-_FILE_TOKEN = re.compile(r""""(?:\\.|[^"\\\n])*"?|'(?:\\.|[^'\\\n])*'?|\.{3,}|…|[\w$]+|\S""")
-
-
-def _code(text: str) -> str:
-    """One token per line, so a match cannot start or end inside a word."""
-    return "\n" + "".join(m[0] + "\n" for m in _FILE_TOKEN.finditer(strip_comments(text)))
 
 
 def extract(report: str) -> tuple[list[Claim], Usage]:
@@ -160,7 +153,7 @@ def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], 
     if not _in_order(parts, body):
         return Verdict.ELSEWHERE
     rest = code.replace(body, "\n", 1)
-    if any(not re.search(p, rest) for p in parts):
+    if not _in_order(parts, rest):
         return Verdict.VERIFIED
     # The same code is in several places: only a correct line number says which one was read.
     if _in_order(parts, _code("\n".join(text[n - 1] for n in sorted({*lines} & {*span})))):
@@ -170,10 +163,12 @@ def _judge(quote: str, lines: list[int], body: str, code: str, text: list[str], 
 
 def verify(claims: list[Claim], report: str, source: str) -> Result:
     """Decide from text alone. A verified quote shows the tool had that line, not that its reasoning is right."""
-    text, code, said_text = split_source_lines(source), _code(source), "".join(report.split())
+    text = split_source_lines(source)
+    source = "\n".join(text)
+    code, said_text = _code(source), "".join(report.split())
     # shortcut: overloads share a name, so one verified body counts for all; key by signature when that matters.
     bodies = [(f"{b.contract}.{b.name}", range(b.first, b.last + 1), _code(b.text)) for b in function_spans(source)]
-    bare = strip_comments("\n".join(text)).split("\n")
+    bare = strip_comments(source).split("\n")
     result = Result(functions={name: None for name, *_ in bodies}, rows=[])
     for claim in claims:
         said = "".join(claim.said.split())

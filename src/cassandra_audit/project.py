@@ -152,24 +152,26 @@ class _Resolver:
         if value.startswith(("./", "../")):
             yield source.parent / value
             return
-        package, _, rest = value.partition("/")
         # The project's own settings win, then those of the library the importing file is in.
-        for folder in dict.fromkeys([self.root, *(p for p in source.parents if p.is_relative_to(self.root))]):
+        folders = dict.fromkeys([self.root, *(p for p in source.parents if p.is_relative_to(self.root))])
+        for folder in folders:
             if folder not in self.configs:
                 self.configs[folder] = _config(folder)
-            remaps, libs = self.configs[folder]
+            remaps, _ = self.configs[folder]
             for prefix, target in remaps:
                 if value.startswith(prefix):
                     yield folder / (target + value[len(prefix):])
-            if folder == self.root:
-                # A pnpm package finds its siblings before the project's libraries.
-                for parent in source.parents:
-                    if parent == self.root:
-                        break
-                    if parent.name == "node_modules":
-                        yield parent / value
+                    return
+        # A pnpm package finds its siblings before the project's libraries.
+        for parent in source.parents:
+            if parent == self.root:
+                break
+            if parent.name == "node_modules":
+                yield parent / value
+        package, _, rest = value.partition("/")
+        for folder in folders:
             yield folder / value
-            for lib in libs:
+            for lib in self.configs[folder][1]:
                 yield folder / lib / value
                 yield folder / lib / package / "src" / rest
                 yield folder / lib / package / "contracts" / rest

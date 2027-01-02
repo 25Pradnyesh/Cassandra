@@ -84,6 +84,19 @@ def test_a_quote_over_two_lines_uses_the_line_numbers():
     assert judge("f", two, lines=[7, 8], source=source) == V.NOT_SPECIFIC
 
 
+def test_quote_parts_in_reverse_order_elsewhere_do_not_count():
+    source = """contract C {
+    function f() public { first = 1; second = 2; }
+    function g() public { second = 2; first = 1; }
+}"""
+    assert judge("f", "first = 1; ... second = 2;", source=source) == V.VERIFIED
+
+
+def test_quote_after_a_comment_with_cr_only_line_endings():
+    source = "contract C {\rfunction f() public {\r// note\rtotal = 12345;\r}\r}"
+    assert judge("f", "total = 12345;", source=source) == V.VERIFIED
+
+
 def test_a_claim_that_names_nothing_is_not_a_missing_function():
     assert verify([claim(["the function"])], "I checked it.", SOURCE).rows == []
 
