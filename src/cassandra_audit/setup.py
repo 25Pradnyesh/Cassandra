@@ -40,7 +40,8 @@ def _page() -> None:
         return
     web = REPO / "web"
     built = web / "dist" / "index.html"
-    sources = [web / "index.html", web / "package-lock.json", *(web / "src").rglob("*"), *(web / "public").rglob("*")]
+    sources = [web / "index.html", web / "package-lock.json", web / "vite.config.ts", web / "tsconfig.json",
+               web / "package.json", *(web / "src").rglob("*"), *(web / "public").rglob("*")]
     if built.is_file() and all(f.stat().st_mtime <= built.stat().st_mtime for f in sources if f.is_file()):
         print("The web page is already built.", flush=True)
         return

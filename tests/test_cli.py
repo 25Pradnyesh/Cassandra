@@ -244,13 +244,15 @@ def test_setup_rebuilds_a_cut_off_search_manifest(checkout, monkeypatch):
     assert json.loads(manifest.read_bytes()) == [chunk.model_dump()]
 
 
-def test_setup_rebuilds_the_page_after_an_update(checkout, monkeypatch):
+@pytest.mark.parametrize("name", ["src/App.tsx", "vite.config.ts", "tsconfig.json", "package.json"])
+def test_setup_rebuilds_the_page_after_an_update(checkout, monkeypatch, name):
     (checkout.web / "dist").mkdir()
     built = checkout.web / "dist" / "index.html"
     built.touch()
     os.utime(built, (1, 1))
-    (checkout.web / "src").mkdir()
-    (checkout.web / "src" / "App.tsx").touch()
+    source = checkout.web / name
+    source.parent.mkdir(exist_ok=True)
+    source.touch()
     monkeypatch.setattr(setup.subprocess, "run", lambda args, **k: checkout.calls.append(args[1:]) or SimpleNamespace(stdout="v24.0.0"))
     setup._page()
     assert checkout.calls[-1] == ["run", "build"]
