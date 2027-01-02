@@ -156,11 +156,15 @@ def proven(checks: list[Evidence], source: str, effects: list[Effect] | None = N
 
 
 def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) -> tuple[dict[str, list[Evidence]], dict[str, set[int]]]:
+    from cassandra_audit.solidity import source_effects
+
     text = split_source_lines(source)
     has_code = lambda s: any(x.isalnum() or x == "_" for x in s)  # noqa: E731
     bodies = list(function_spans(source))
     spans = [(f"{body.contract}.{body.name}", set(body.lines)) for body in bodies]
     required: dict[int, list[set[int]]] = {}
+    if effects is None:
+        effects = list(source_effects(bodies))
     if effects:
         code = {i for i, line in enumerate(split_source_lines(strip_comments("\n".join(text))), 1) if has_code(line)}
         ranges = [(b.last - b.text.count("\n"), b.last) for b in bodies]
@@ -263,17 +267,21 @@ def static_analysis(state: State) -> dict:
                 confidence=CONFIDENCE[f["confidence"]]))
             alert.lines = sorted({*alert.lines, *f["lines"]})
     coverage = []
-    if result.get("effects", []) is None:
+    if result.get("effects") is None:
+        reason = "Slither could not list effects"
+        if spans:
+            reason += ", so the required quotes came from a simpler reading of the source"
         coverage.append(Coverage(surface="slither", checked=False,
-                                 reason="calls and state writes could not be listed, so one quoted line per function was enough"))
+                                 reason=reason))
     return {"alerts": list(alerts.values()), "effects": result.get("effects"), "coverage": coverage, "hints": "\n".join(
         f"- {check} ({a.severity}) in {name} lines {a.lines[:10]}"
         for (check, name), a in alerts.items())[:6000]}
 
 
 def static_failed(state: State, error: NodeError) -> Command:
+    reason = "The required quotes came from a simpler reading of the source because static analysis failed"
     return Command(goto="planner", update={"hints": "", "effects": None, "coverage": [Coverage(
-        surface="slither", checked=False, reason=f"static analysis failed: {error.error}"[:300])]})
+        surface="slither", checked=False, reason=f"{reason}: {error.error}"[:300])]})
 
 
 def slither_only(state: State) -> dict:
@@ -329,6 +337,11 @@ def dispatch(state: State) -> list[Send]:
 
 
 def worker(state: WorkerInput) -> dict:
+    from cassandra_audit.llm import AuditStopped
+
+    class QuoteChecks(BaseModel):
+        checks: list[Evidence]
+
     a = state["assignment"]
     if state["chaos"].get(a.worker, 0) > 0:
         state["chaos"][a.worker] -= 1
@@ -336,6 +349,12 @@ def worker(state: WorkerInput) -> dict:
     classes = WORKERS[a.worker]
     # The planner read the untrusted source, so its words may carry instructions from there.
     look_first = [f for f in state["functions"] if f in {listed_name(n, state["functions"]) for n in a.look_first}]
+    effects = state.get("effects")
+    quote_rule = PROOF_RULE
+    if effects is None:
+        quote_rule += ("Without Slither's effects, also quote each clear assignment, call, return and "
+                       "require, assert, revert or if statement.\n")
+    source = numbered(state["source"])
     prompt = (
         f"You are a smart contract auditor who only looks for: {', '.join(classes)}.\n"
         + METHOD.get(a.worker, "") +
@@ -349,10 +368,10 @@ def worker(state: WorkerInput) -> dict:
         "Report a bug only if you can name the attacker's steps and the harm. No style remarks. "
         "No findings is a valid answer. `function` must be one of the names above, `lines` are the "
         "numbered lines of the flaw, `severity` is high, medium or low, `confidence` is 0 to 1. "
-        + PROOF_RULE +
+        + quote_rule +
         f"Slither hints, often false alarms, verify each yourself:\n{state['hints'] or 'none'}\n"
         + imported_code(state.get("imported", ""))
-        + UNTRUSTED + fence_untrusted("source", numbered(state["source"])))
+        + UNTRUSTED + fence_untrusted("source", source))
     result, usage = complete(prompt, WorkerResult)
     for item in [*result.findings, *result.checks]:
         item.function = listed_name(item.function, state["functions"])
@@ -363,8 +382,28 @@ def worker(state: WorkerInput) -> dict:
                 severity=f.severity, title=f.title, explanation=f.explanation, source=a.worker,
                 confidence=min(max(f.confidence, 0), 1))
         for f in result.findings]
-    proof, missing = _proof(result.checks, state["source"], state.get("effects"))
-    claims = {c.function for c in result.checks}
+    proof, missing = _proof(result.checks, state["source"], effects)
+    checks = result.checks
+    usages = [usage]
+    remaining = [f for f in state["functions"] if f not in proof]
+    if remaining:
+        try:
+            extra, extra_usage = complete(
+                f"Return only source checks for these names: {remaining}\n"
+                "Leave out anything you cannot see in the source.\n"
+                + quote_rule + UNTRUSTED + fence_untrusted("source", source), QuoteChecks)
+        except AuditStopped:
+            raise
+        except Exception:
+            pass
+        else:
+            usages.append(extra_usage)
+            if extra_usage.model == usage.model:
+                for check in extra.checks:
+                    check.function = listed_name(check.function, state["functions"])
+                checks = checks + [check for check in extra.checks if check.function in remaining]
+                proof, missing = _proof(checks, state["source"], effects)
+    claims = {c.function for c in checks}
     unproven = [f for f in state["functions"] if f in claims and f not in proof and f not in missing]
     missed = [f for f in state["functions"] if f not in claims]
     coverage = []
@@ -384,7 +423,7 @@ def worker(state: WorkerInput) -> dict:
         if missed:
             coverage.append(Coverage(surface=c, checked=False, functions=missed,
                                      reason="agent did not confirm analysing these"))
-    return {"raw": findings, "coverage": coverage, "usage": [usage]}
+    return {"raw": findings, "coverage": coverage, "usage": usages}
 
 
 def worker_failed(state: WorkerInput, error: NodeError) -> Command:

@@ -40,6 +40,30 @@ def test_a_stray_bracket_does_not_hide_the_rest():
     assert [b.name for b in function_spans("contract A {\n uint x = 1);\n function f() public {}\n}")] == ["f"]
 
 
+def test_source_effects_use_whole_statements_and_ignore_comments_and_strings():
+    from cassandra_audit.agents.graph import _proof
+    from cassandra_audit.schema import Evidence
+
+    source = """contract C {
+    function f(uint x) external returns (uint) {
+        // assert(false);
+        if (
+            x == 0
+        ) revert Missing();
+        values[x] +=
+            1;
+        target.call{gas: x}(
+            "return fake();"
+        );
+        return x;
+    }
+}"""
+    checks = [Evidence(function="C.f", line=n, quote=source.splitlines()[n - 1], why="")
+              for n in (5, 6, 8, 10, 12)]
+    assert _proof(checks[-1:], source, None) == ({}, {"C.f": {4, 5, 6, 7, 8, 9, 10}})
+    assert _proof(checks, source, None) == ({"C.f": checks}, {})
+
+
 def test_contract_evidence_uses_declaration_lines_or_the_inherited_header():
     source = '''contract Settings is Base {
     using {Lib.f} for uint;

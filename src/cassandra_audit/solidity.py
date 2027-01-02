@@ -23,6 +23,11 @@ _NON_STATE = re.compile(
 _FUNCTION_VARIABLE = re.compile(
     rf"\s(?!(?:external|internal|pure|view|payable|virtual|override)\s*$){_IDENTIFIER}\s*$"
 )
+_EFFECT_BOUNDARY = re.compile(r"\{\s*[\w$]+\s*:[^{};]*\}(?=\s*\()|[();{}]")
+_CONTROL = re.compile(r"\s*(?:else\s+)?(if|for|while)\s*\(")
+_STATEMENT_START = re.compile(r"\s*(?:(?:else|do)\b\s*)?")
+_WRITE = re.compile(r"<<=|>>=|(?<![=!<>])=(?!=|>)|\+\+|--|^delete\s+")
+_CALL = re.compile(rf"(?<![\w$]){_IDENTIFIER}\s*(?:\{{[^{{}};]*\}}\s*)?\(")
 STATE_AND_INHERITANCE = "state and inheritance"
 
 
@@ -185,3 +190,51 @@ def function_spans(source: str) -> Iterator[Body]:
                     contract = ""
             case _ if depth == (1 if contract else 0):
                 declaration = token
+
+
+def source_effects(bodies: list[Body]) -> Iterator[dict]:
+    """Find clear statement spans when Slither cannot supply effects."""
+    for body in bodies:
+        code = _NON_CODE.sub(_mask, body.text)
+        newlines = [m.start() for m in re.finditer("\n", code)]
+        opening = body.last - len(newlines)
+        start = parentheses = assembly = 0
+        for token in _EFFECT_BOUNDARY.finditer(code):
+            end = token.end()
+            char = token[0]
+            kind = None
+            if assembly:
+                assembly += (char == "{") - (char == "}")
+                start = end
+                continue
+            if char == "(":
+                parentheses += 1
+            elif char == ")":
+                parentheses = max(parentheses - 1, 0)
+                if not parentheses and (control := _CONTROL.match(code, start, end)):
+                    if control[1] == "if":
+                        start = control.start(1)
+                        kind = "guard"
+                    else:
+                        start = end
+            elif not parentheses and char in ("{", "}"):
+                if char == "{" and re.match(r"assembly\b", code[start:end].lstrip()):
+                    assembly = 1
+                start = end
+            elif not parentheses and char == ";":
+                start = _STATEMENT_START.match(code, start, end).end()
+                statement = code[start:end]
+                if re.match(r"(?:require|assert)\s*\(|revert\b", statement):
+                    kind = "guard"
+                elif re.match(r"return\b", statement):
+                    kind = "return"
+                elif _WRITE.search(statement):
+                    kind = "write"
+                elif not re.match(r"(?:emit|function)\b", statement) and _CALL.search(statement):
+                    kind = "call"
+                else:
+                    start = end
+            if kind:
+                lines = range(opening + bisect_left(newlines, start), opening + bisect_left(newlines, end - 1) + 1)
+                yield {"kind": kind, "lines": list(lines)}
+                start = end

@@ -42,7 +42,7 @@ def vault(tmp_path, monkeypatch):
     monkeypatch.setattr(graph, "complete", fake_llm())
 
     async def slither(path, root):
-        return {"ok": True, "findings": []}
+        return {"ok": True, "findings": [], "effects": []}
 
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     monkeypatch.setattr("cassandra_audit.rag.search", lambda q, k, rerank: [SimpleNamespace(id="SWC-107")])
@@ -68,6 +68,8 @@ def fake_llm(verdicts=None, broken=(), calls=None):
                 graph.Verdict(index=int(i), ruling="bug", duplicate_of=None, reason="test")
                 for i in re.findall(r"^\[(\d+)\] \{", prompt, re.M)]
             return graph.Judgement(verdicts=replies), Usage(input_tokens=1, output_tokens=1)
+        if output is not graph.WorkerResult:
+            raise RuntimeError("quote retry unavailable")
         bug = graph.RawFinding(function="Vault.withdraw", lines=[9, 999], bug_class="reentrancy",
                                severity="high", title="t", explanation="e", confidence=2)
         state = graph.Evidence(function="Vault.state and inheritance", line=5,
@@ -253,13 +255,22 @@ def test_slither_and_rag_down(vault, monkeypatch):
     def search(*args, **kwargs):
         raise RuntimeError("no index")
 
+    def complete(prompt, output):
+        result, usage = fake_llm()(prompt, output)
+        if output is graph.WorkerResult:
+            result.checks.extend(graph.Evidence(function="Vault.withdraw", line=n, quote=VAULT.splitlines()[n - 1],
+                                                why="w") for n in (9, 10))
+        return result, usage
+
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     monkeypatch.setattr("cassandra_audit.rag.search", search)
+    monkeypatch.setattr(graph, "complete", complete)
     steps = []
     r = graph.audit(vault, on_step=steps.append)
     assert steps[0] == "static" and steps[-1] == "cite"
     assert calls == [vault]
-    assert any(c.surface == "slither" and c.reason == "static analysis failed: no solc" for c in r.coverage)
+    assert any(c.surface == "slither" and "simpler reading of the source" in c.reason and "no solc" in c.reason
+               for c in r.coverage)
     assert unchecked(r) == {"slither", "references"} and len(r.findings) == 2
 
 
@@ -275,7 +286,8 @@ def test_slither_reports_unavailable_effects(vault, monkeypatch, slither_only):
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     gap, = [c for c in graph.audit(vault).coverage if c.surface == "slither"]
     assert not gap.checked
-    assert gap.reason == "calls and state writes could not be listed, so one quoted line per function was enough"
+    assert gap.reason == ("Slither could not list effects" if slither_only else
+                          "Slither could not list effects, so the required quotes came from a simpler reading of the source")
 
 
 def test_slither_startup_failure_is_retried(vault, monkeypatch):
@@ -288,7 +300,7 @@ def test_slither_startup_failure_is_retried(vault, monkeypatch):
     monkeypatch.setattr(graph, "_slither_over_mcp", slither)
     report = graph.audit(vault)
     assert calls == [vault, vault]
-    assert any(c.surface == "slither" and c.reason == "static analysis failed: server did not start"
+    assert any(c.surface == "slither" and "static analysis failed: server did not start" in c.reason
                for c in report.coverage)
 
 
@@ -322,7 +334,7 @@ def test_proof_needs_a_real_line_from_every_body():
         return graph.Evidence(function=function, line=line, quote=quote, why="")
 
     def names(*checks):
-        return list(graph.proven(list(checks), OVERLOADED))
+        return list(graph.proven(list(checks), OVERLOADED, []))
 
     assert names(*quotes(OVERLOADED)) == ["C.a", "C.b", "C.empty"]
     assert names(check("C.b", 7, " x  = v; ")) == ["C.b"]
@@ -347,7 +359,7 @@ def test_proof_needs_a_quote_for_each_effect():
     checks = quotes(VAULT)
     effects = [{"kind": "call", "lines": [9]}, {"kind": "write", "lines": [11]}]
     assert "Vault.withdraw" not in graph.proven(checks, VAULT, effects)
-    assert "Vault.withdraw" in graph.proven(checks, VAULT, None)
+    assert "Vault.withdraw" in graph.proven(checks, VAULT, [])
     checks.append(graph.Evidence(function="Vault.withdraw", line=9, quote=VAULT.splitlines()[8], why=""))
     assert {c.line for c in graph.proven(checks, VAULT, effects)["Vault.withdraw"]} == {9, 11}
 
@@ -388,6 +400,42 @@ def test_effects_reach_workers_and_unquoted_lines_are_reported(vault, monkeypatc
     assert len(gaps) == sum(map(len, graph.WORKERS.values()))
     assert all(c.claimed and c.functions == ["Vault.withdraw"] and
                c.reason == f"no quote for Vault.withdraw {missing_lines}" for c in gaps)
+
+
+def test_worker_retries_only_unconfirmed_quotes(monkeypatch):
+    source = """contract C {
+    function f() external {
+        x = 1;
+        x = 2;
+    }
+    function g() external {}
+    function h() external {}
+    function i() external {}
+}"""
+    f, g, h, i = quotes(source)
+    first = graph.WorkerResult(findings=[], checks=[f, g.model_copy(update={"quote": "wrong"}), i])
+    calls = []
+
+    def complete(prompt, output):
+        calls.append(output)
+        if len(calls) == 1:
+            return first, Usage(input_tokens=10, output_tokens=4)
+        assert set(output.model_fields) == {"checks"}
+        instructions = prompt.split("\n1: contract C", 1)[0]
+        assert "['C.f', 'C.g', 'C.h']" in instructions
+        assert "x = 1" not in instructions and "line 3" not in instructions
+        assert "3:         x = 1;" in prompt
+        return output(checks=[f.model_copy(update={"line": 3, "quote": "x = 1;"}), g, h]), Usage(
+            input_tokens=5, output_tokens=2)
+
+    monkeypatch.setattr(graph, "complete", complete)
+    result = graph.worker({"source": source, "functions": graph.list_functions(source), "hints": "",
+                           "effects": [{"kind": "write", "lines": [3]}],
+                           "assignment": graph.full_scan("accounting"), "chaos": {}})
+    assert len(calls) == 2
+    coverage, = result["coverage"]
+    assert coverage.checked and coverage.functions == graph.list_functions(source)
+    assert [(u.input_tokens, u.output_tokens) for u in result["usage"]] == [(10, 4), (5, 2)]
 
 
 def test_agent_that_never_saw_the_code_is_not_proven(vault, monkeypatch):
@@ -511,7 +559,7 @@ def test_a_file_without_function_bodies_still_gets_slither(tmp_path, monkeypatch
     path = tmp_path / "A.sol"
     path.write_text("contract A is Base { address owner; }")
     alert = {"check": "shadowing-state", "impact": "High", "confidence": "High", "function": "", "lines": [1]}
-    answers = iter([{"ok": True, "findings": [alert]}, {"ok": False, "message": "no compiler"}])
+    answers = iter([{"ok": True, "findings": [alert], "effects": []}, {"ok": False, "message": "no compiler"}])
 
     async def slither(path, root):
         return next(answers)
@@ -648,7 +696,7 @@ def test_solidity_numbering_and_proof_keep_non_newline_characters(tmp_path, monk
     expected = f"1: contract C {{\n2: function f() public {{\n3: {odd_line}\n4:     x = 1;\n5: }}\n6: }}"
     assert graph.numbered(source) == expected
     check = graph.Evidence(function="C.f", line=4, quote="x = 1;", why="")
-    assert graph.proven([check], source) == {"C.f": [check]}
+    assert graph.proven([check], source, []) == {"C.f": [check]}
     path = tmp_path / "C.sol"
     path.write_bytes(source.encode("utf-8"))
 
@@ -748,7 +796,7 @@ def test_a_stuck_slither_is_a_gap(vault, monkeypatch):
     monkeypatch.setattr(graph, "_slither_over_mcp", REAL_SLITHER)
     report = graph.audit(vault)
     assert calls == ["start"]
-    assert any(c.surface == "slither" and c.reason == "static analysis failed: no answer in 0.05s"
+    assert any(c.surface == "slither" and "static analysis failed: no answer in 0.05s" in c.reason
                for c in report.coverage)
 
 
