@@ -97,15 +97,18 @@ def main() -> None:
     p.add_argument("--jobs", type=int, default=3)
     p.add_argument("--versions", nargs="+", choices=["buggy", "fixed"], default=["buggy", "fixed"])
     p.add_argument("--projects", action="store_true", help="read the imports too")
+    p.add_argument("--unseen", action="store_true", help="the audits of scripts/fetch_unseen.py, only buggy versions")
     p.add_argument("--name", default="", help="suffix of the result file")
     args = p.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    manifest = json.loads((ROOT / "data/real/manifest.json").read_text("utf-8"))
+    if args.unseen:
+        args.versions, args.projects = ["buggy"], True
+    manifest = json.loads((ROOT / f"data/real/{'unseen' if args.unseen else 'manifest'}.json").read_text("utf-8"))
     # Smallest first, so a run that hits the plan's limit still covers as many contracts as possible.
     cases = sorted(manifest["cases"], key=lambda c: c["lines"])[args.skip:args.limit]
     model = f"{os.getenv('CASSANDRA_MODEL', 'gpt-6.2-sol')} effort={os.getenv('CASSANDRA_EFFORT', 'medium')}"
-    out = ROOT / "results" / f"cassandra-real{args.name}.json"
+    out = ROOT / "results" / f"cassandra-real{'-unseen' if args.unseen else ''}{args.name}.json"
     commit = git("rev-parse", "HEAD:src/cassandra_audit/agents")
     record = {"model": model, "dataset_commit": manifest["commit"], "agents_tree": commit,
               "input": "project" if args.projects else "file", "reports": {}, "matches": {}}

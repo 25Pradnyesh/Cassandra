@@ -211,6 +211,8 @@ def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monke
             return output(findings=[], functions_checked=["a", "b", "c"]), Usage()
         checks = [proof.graph.Evidence(function=f, line=n, quote=source.splitlines()[n - 1], why="")
                   for f, n in (("a", 3), ("b", 7), ("c", 11))]
+        if output is proof.graph.QuoteChecks:
+            return output(checks=[]), Usage()
         return output(findings=[], checks=checks), Usage()
 
     out = tmp_path / "output.json"
@@ -225,7 +227,7 @@ def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monke
     assert [(r["arm"], r["run"], r["case"]) for r in rows] == [
         (arm, run, "test") for arm in proof.ARMS for run in (1, 2)]
     assert sum(proof.PROOF_RULE in p for p in prompts) == 2
-    assert sum(proof.graph.PROOF_RULE in p for p in prompts) == 2
+    assert sum(proof.graph.PROOF_RULE in p for p in prompts) == 4  # each run asks again for b and c
     assert all("state = n;" not in p for p in prompts)
     for row in rows[-2:]:
         assert row["falsely_checked"] == []
@@ -245,7 +247,7 @@ def test_proof_experiment_scores_the_same_checks_under_each_rule(tmp_path, monke
     monkeypatch.setattr(proof.tools, "slither", lambda *a, **kw: {"ok": True, "effects": None})
     with pytest.raises(SystemExit, match="1"):
         proof.main()
-    assert len(prompts) == 6
+    assert len(prompts) == 8  # the two new-rule runs ask again for b and c
 
 
 def test_real_match_counts_notes_apart(monkeypatch):

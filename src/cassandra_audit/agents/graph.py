@@ -24,10 +24,12 @@ from mcp.client.stdio import StdioServerParameters, stdio_client
 from pydantic import BaseModel
 
 from cassandra_audit.evals.slither import CONFIDENCE, DETECTORS
-from cassandra_audit.llm import AuditCancellation, Usage, audit_cancellation, complete, fence_untrusted
+from cassandra_audit.llm import AuditCancellation, AuditStopped, Usage, audit_cancellation, complete, fence_untrusted
 from cassandra_audit.project import background, load
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
-from cassandra_audit.solidity import _code, contract_evidence, function_spans, numbered, split_source_lines, strip_comments
+from cassandra_audit.solidity import (
+    _code, contract_evidence, function_spans, numbered, source_effects, split_source_lines, strip_comments,
+)
 
 B = BugClass
 WORKERS: dict[str, list[BugClass]] = {
@@ -96,6 +98,10 @@ class WorkerResult(BaseModel):
     checks: list[Evidence]
 
 
+class QuoteChecks(BaseModel):
+    checks: list[Evidence]
+
+
 class Verdict(BaseModel):
     index: int
     ruling: Literal["bug", "note", "wrong"]
@@ -156,8 +162,6 @@ def proven(checks: list[Evidence], source: str, effects: list[Effect] | None = N
 
 
 def _proof(checks: list[Evidence], source: str, effects: list[Effect] | None) -> tuple[dict[str, list[Evidence]], dict[str, set[int]]]:
-    from cassandra_audit.solidity import source_effects
-
     text = split_source_lines(source)
     has_code = lambda s: any(x.isalnum() or x == "_" for x in s)  # noqa: E731
     bodies = list(function_spans(source))
@@ -337,11 +341,6 @@ def dispatch(state: State) -> list[Send]:
 
 
 def worker(state: WorkerInput) -> dict:
-    from cassandra_audit.llm import AuditStopped
-
-    class QuoteChecks(BaseModel):
-        checks: list[Evidence]
-
     a = state["assignment"]
     if state["chaos"].get(a.worker, 0) > 0:
         state["chaos"][a.worker] -= 1

@@ -44,6 +44,8 @@ def test_audit_cli(tmp_path):
             elif schema == "WorkerResult":
                 workers.append(prompt.splitlines()[0])
                 answer = {"findings": [], "checks": checks}
+            elif schema == "QuoteChecks":
+                answer = {"checks": []}
             elif schema == "Judgement":
                 # Reject the fixture's findings so citations have nothing to look up.
                 answer = {"verdicts": [
@@ -82,6 +84,6 @@ def test_audit_cli(tmp_path):
     assert not [gap for gap in report["coverage"] if not gap["checked"] and gap["surface"] in ("slither", "judge")]
     assert report["findings"]
     assert all(finding["source"] == "slither" and finding["status"] == "rejected" for finding in report["findings"])
-    assert Counter(calls) == {"Plan": 1, "WorkerResult": 6, "Judgement": 1}
+    assert Counter(calls) == {"Plan": 1, "WorkerResult": 6, "QuoteChecks": 6, "Judgement": 1}
     assert len(set(workers)) == 6
     assert any(item["checked"] and "Treasury.deposit" in item["functions"] for item in report["coverage"])

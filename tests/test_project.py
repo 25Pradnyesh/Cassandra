@@ -276,7 +276,7 @@ def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monk
         bug = graph.RawFinding(function="A.f", lines=[5], bug_class="access_control", severity="high", title="t",
                                explanation="e", confidence=1)
         answer = {graph.Plan: {"assignments": []}, graph.WorkerResult: {"findings": [bug], "checks": []},
-                  graph.Judgement: {"verdicts": []}}[output]
+                  graph.QuoteChecks: {"checks": []}, graph.Judgement: {"verdicts": []}}[output]
         return output(**answer), graph.Usage(model="m")
 
     async def slither(path, root):
@@ -288,7 +288,8 @@ def test_agents_and_judge_see_imports_but_audit_only_the_contract(tmp_path, monk
     monkeypatch.setattr("cassandra_audit.rag.search", lambda *a, **k: [])
     report = graph.audit(tmp_path / "src/A.sol")
     assert report.models == ["m"]
-    assert all(("tx.origin" in p) == (o is not graph.Plan) for o, p in prompts) and len(prompts) == 8
+    assert all(("tx.origin" in p) == (o in (graph.WorkerResult, graph.Judgement)) for o, p in prompts)
+    assert len(prompts) == 14  # plan, judge, and each worker twice because it quoted nothing
     assert {f for c in report.coverage for f in c.functions} == {"A.f", "A.state and inheritance"}
     row, = [c for c in report.coverage if c.surface == "imported files"]
     assert not row.checked and row.reason.startswith("read as background, not audited: src/B.sol, ")

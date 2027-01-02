@@ -139,7 +139,7 @@ def test_line_quotes_preserve_tokens():
         place = cross.Place(file="C.sol", function="C.f", line=line, quote=quote)
         check = Evidence(function="C.f", line=line, quote=quote, why="")
         assert cross._matches(place, lines) is matches
-        assert bool(proven([check], source)) is matches
+        assert bool(proven([check], source, [])) is matches
 
 
 def test_quotes_keep_their_line_after_a_comment_with_cr_only_line_endings():

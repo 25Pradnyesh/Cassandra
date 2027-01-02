@@ -78,12 +78,14 @@ local = threading.local()
 
 
 def ask(prompt, output, **kw):
+    if output is graph.QuoteChecks and local.arm != "effects":
+        raise RuntimeError("these rules are older than the second question for missing quotes")
     if local.arm == "proof":
         return complete(prompt.replace(graph.PROOF_RULE, PROOF_RULE), output, **kw)
     if local.arm == "effects":
         result, usage = complete(prompt, output, **kw)
-        local.checks = result.checks
-        local.raw_checks = [c.model_dump(include={"function", "line"}) for c in result.checks]
+        local.checks += result.checks
+        local.raw_checks += [c.model_dump(include={"function", "line"}) for c in result.checks]
         return result, usage
     assert graph.PROOF_RULE in prompt
     result, usage = complete(prompt.replace(graph.PROOF_RULE, CLAIM_RULE), ClaimResult, **kw)
@@ -103,7 +105,7 @@ def previous_rule(checks, source, effects) -> set[str]:
 def run(job) -> dict:
     name, source, fault, arm, worker, run_number, effects = job
     local.arm = arm
-    local.raw_checks = []
+    local.checks, local.raw_checks = [], []
     row = {"case": name, "fault": fault, "arm": arm, "worker": worker, "run": run_number}
     local.shown, damaged = damage(source, fault)
     functions = graph.list_functions(source)
@@ -124,7 +126,7 @@ def run(job) -> dict:
     if arm == "effects":
         row["checks"] = local.raw_checks
         calls_writes = [effect for effect in effects if effect["kind"] in ("write", "call")]
-        for rule, verified in (("one_quote", set(graph.proven(local.checks, source))),
+        for rule, verified in (("one_quote", set(graph.proven(local.checks, source, []))),
                                ("calls_writes", set(graph.proven(local.checks, source, calls_writes))),
                                ("previous", previous_rule(local.checks, source, effects))):
             row[f"passed_{rule}"] = sorted(lost & verified)
@@ -133,8 +135,8 @@ def run(job) -> dict:
             "falsely_checked": sorted(passed & lost),
             "claimed_damaged": sorted(claimed & lost),
             "intact_not_checked": sorted(intact - passed),
-            "input_tokens": out["usage"][0].input_tokens,
-            "output_tokens": out["usage"][0].output_tokens}
+            "input_tokens": sum(u.input_tokens for u in out["usage"]),
+            "output_tokens": sum(u.output_tokens for u in out["usage"])}
 
 
 def main():
