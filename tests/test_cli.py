@@ -142,17 +142,53 @@ def test_audit_folder_keeps_reports_after_a_failure(tmp_path, monkeypatch, capsy
                                          "  B.sol: FAILED, 0 findings, some parts not checked", "  C.sol: 0 findings"]
 
 
-def test_audit_folder_propagates_keyboard_interrupt(tmp_path, monkeypatch):
-    for name in ("A.sol", "B.sol"):
+@pytest.mark.parametrize("as_json", [False, True])
+@pytest.mark.parametrize("during_review", [False, True])
+def test_audit_folder_keeps_reports_after_keyboard_interrupt(tmp_path, monkeypatch, capsys, as_json, during_review):
+    for name in ("A.sol", "B.sol", "C.sol"):
         (tmp_path / name).write_text("contract C { function f() public {} }", encoding="utf-8")
+    calls = []
 
     def audit(path, chaos):
-        assert path.name == "A.sol"
+        calls.append(path.name)
+        if not during_review and path.name == "B.sol":
+            raise KeyboardInterrupt
+        return Report(target=str(path), input_tokens=31)
+
+    def review(files, folder):
+        assert during_review
         raise KeyboardInterrupt
 
     monkeypatch.setattr(agents, "audit", audit)
-    with pytest.raises(KeyboardInterrupt):
-        cli.main(["audit", str(tmp_path), "--yes"])
+    monkeypatch.setattr(agents, "review", review)
+    sarif = tmp_path / "report.sarif"
+    args = ["audit", str(tmp_path), "--yes", "--sarif", str(sarif)]
+    try:
+        status = cli.main(args + (["--json"] if as_json else []))
+    except KeyboardInterrupt:
+        pytest.fail("folder audit did not handle KeyboardInterrupt")
+    assert status == 130
+    assert calls == (["A.sol", "B.sol", "C.sol"] if during_review else ["A.sol", "B.sol"])
+    out = capsys.readouterr().out
+    reason = "Contracts were not checked together"
+    pending = "stopped before this file was audited"
+    if as_json:
+        reports = json.loads(out)
+        assert [r["target"] for r in reports[:3]] == [str(tmp_path / f"{name}.sol") for name in "ABC"]
+        assert reports[0]["input_tokens"] == 31
+        assert [r["error"] for r in reports] == (["", "", "", "stopped"] if during_review else ["", "stopped", pending])
+        if during_review:
+            coverage, = reports[-1]["coverage"]
+            assert not coverage["checked"] and coverage["reason"] == reason
+    else:
+        assert out.count("A.sol: 0 findings, 0 notes") == 1
+        assert "Summary (3 files)" in out and "ERROR: stopped" in out
+        assert (reason if during_review else pending) in out
+    invocation = json.loads(sarif.read_bytes())["runs"][0]["invocations"][0]
+    assert not invocation["executionSuccessful"]
+    messages = [n["message"]["text"] for n in invocation["toolExecutionNotifications"]]
+    assert any(message.endswith(": stopped") for message in messages)
+    assert any((reason if during_review else pending) in message for message in messages)
 
 
 @pytest.fixture

@@ -6,11 +6,11 @@ import os
 import sys
 from pathlib import Path
 
-from cassandra_audit.agents.cross import review
+from cassandra_audit.agents.cross import SURFACE, review
 from cassandra_audit.agents.graph import WORKERS, audit
 from cassandra_audit.project import audit_files
 from cassandra_audit.sarif import to_sarif
-from cassandra_audit.schema import Finding, Report
+from cassandra_audit.schema import Coverage, Finding, Report
 from cassandra_audit.solidity import STATE_AND_INHERITANCE
 
 
@@ -37,6 +37,8 @@ def main(argv: list[str] | None = None, *, prog: str | None = None) -> int:
         p.error(f"no such directory: {args.sarif.parent}")
     if args.sarif is not None and args.sarif.is_dir():
         p.error(f"this is a directory: {args.sarif}")
+    if args.sarif is not None and args.sarif.resolve().name.lower().endswith(".sol"):
+        p.error(f"--sarif would overwrite a Solidity file: {args.sarif}")
 
     if folder:
         files, skipped = audit_files(args.path)
@@ -119,20 +121,34 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
         return 0
 
     reports = []
+    stopped = False
     for i, (path, name) in enumerate(zip(files, names), 1):
-        print(f"{i} of {len(files)}: {name}", file=sys.stderr)
-        try:
-            report = audit(path, chaos)
-        except Exception as exc:
-            report = Report(target=str(path), error=f"{type(exc).__name__}: {exc}")
+        if stopped:
+            report = Report(target=str(path), error="stopped before this file was audited")
+        else:
+            print(f"{i} of {len(files)}: {name}", file=sys.stderr)
+            try:
+                report = audit(path, chaos)
+            except KeyboardInterrupt:
+                stopped = True
+                report = Report(target=str(path), error="stopped")
+            except Exception as exc:
+                report = Report(target=str(path), error=f"{type(exc).__name__}: {exc}")
         reports.append(report)
         if report.error:
             print(f"{name}: {' '.join(report.error.splitlines())}", file=sys.stderr)
         if not args.json:
             _print_report(report)
 
-    failed = [name for name, report in zip(names, reports) if report.error]
-    cross = review(files, args.path) if len(files) >= 2 else None
+    cross = None
+    if not stopped and len(files) >= 2:
+        try:
+            cross = review(files, args.path)
+        except KeyboardInterrupt:
+            stopped = True
+            cross = Report(target=str(args.path), error="stopped", coverage=[
+                Coverage(surface=SURFACE, checked=False, reason="Contracts were not checked together"),
+            ])
     if args.json:
         output = reports + ([cross] if cross is not None else [])
         print(json.dumps([report.model_dump(mode="json") for report in output], indent=2, ensure_ascii=False))
@@ -157,8 +173,10 @@ def _audit_folder(args: argparse.Namespace, chaos: dict[str, int], files: list[P
             entries.append((cross.model_copy(update={"findings": []}), _sarif_uri(args.path, args.path)))
         sarif = to_sarif(entries)
         args.sarif.write_text(json.dumps(sarif, indent=2, ensure_ascii=False), encoding="utf-8")
-    return 1 if failed or (cross is not None and cross.error) else 0
+    if stopped:
+        return 130
+    return 1 if any(report.error for report in reports) or (cross is not None and cross.error) else 0
 
 
-if __name__ == "__main__" and main():
-    sys.exit(1)
+if __name__ == "__main__" and (status := main()):
+    sys.exit(status)
