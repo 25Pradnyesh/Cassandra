@@ -58,7 +58,7 @@ The two runs are separate, and a model does not repeat itself exactly, so wordin
 You need git, [uv](https://docs.astral.sh/uv/getting-started/installation/) and, for the default model, the
 [Codex CLI](https://github.com/openai/codex). Sign in to Codex first (`codex login`), because setup checks it at the end.
 To use another model or an API, set its variables from further down before you run setup.
-Full audits with a real model were tried on Windows 11 only. On Ubuntu and macOS the tests run a whole audit with real Slither and a stand-in for the model.
+The measured audits ran on Windows 11. On Ubuntu and macOS one full audit each ran on GitHub with a small local model ([run](https://github.com/25Pradnyesh/Cassandra/actions/runs/53266245505), 2 January): it shows that the program works there, not that such a model audits well.
 On a fresh Ubuntu:
 
 ```
@@ -109,7 +109,7 @@ and what was not checked:
 ```
 
 The output `sarif` is the path of the report. If the contract imports libraries, install them in an earlier
-step. The action ran on a real pull request, but only with a stand-in for the API: no real API was tried yet. The
+step. The action ran on a real pull request with a stand-in for the API, and outside a pull request with a real local model. No paid API was tried yet. The
 [guide](docs/github-action.md) has the whole workflow and the costs.
 
 `CASSANDRA_MODEL` picks the model. With several, separated by commas, the next one takes over when a plan reaches its limit:
@@ -146,7 +146,7 @@ The endpoint must support JSON-schema responses. If you set `CASSANDRA_EFFORT`, 
 Temporary limits and service outages can trigger up to four retries within the model call's `CASSANDRA_TIMEOUT`.
 The doctor checks the URL locally. To check your key and model, run a small audit.
 Cassandra sends contracts to that service. API providers bill per token, and a small contract took up to 90,000 input tokens in version 1.1.0. Most of that came from the Codex program, so an API should need less, but that was not measured.
-This mode has only been tested with a local test server. No real API service has been tried yet.
+This mode was tried with real models on a local Ollama server, on Linux and macOS. No paid API service has been tried yet.
 
 **Contracts with imports.** Give the path of the contract inside its project. Imports are followed through `foundry.toml`,
 `remappings.txt`, `lib/` and `node_modules/`, so install the project's libraries first

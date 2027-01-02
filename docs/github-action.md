@@ -69,5 +69,10 @@ The same trial passed on 31 December with the code of `v1.1.0`, before its relea
 Start `ollama serve` on your computer, pull a local model such as `ollama pull qwen2.5-coder:7b`, and run `cassandra audit`
 with `CASSANDRA_API_URL=http://127.0.0.1:11434/v1`, `CASSANDRA_API_KEY=local`, and `CASSANDRA_MODEL=qwen2.5-coder:7b`
 in your environment so your private code stays on your computer.
-A small model generally finds fewer issues.
-The manual `real-audit.yml` workflow runs this setup on Linux and macOS against the public Treasury example.
+Start the server with `OLLAMA_CONTEXT_LENGTH=24576` or more, and raise `CASSANDRA_TIMEOUT`, because a longer prompt than the
+server's limit is cut without a warning and a model without a graphics card is slow.
+
+Do not trust a small model's result. The manual `real-audit.yml` workflow runs this setup against the public Treasury example, a
+contract that is vulnerable on purpose. On [2 January 2027](https://github.com/25Pradnyesh/Cassandra/actions/runs/53266245505) `qwen2.5-coder:7b` on Linux took under 25 minutes. It found the
+planted reentrancy, and also reported several bugs that are not there. `qwen2.5-coder:3b` on macOS took about an hour and reported nothing. In both reports most
+functions are listed as not checked, because the models' quotes did not match the code.

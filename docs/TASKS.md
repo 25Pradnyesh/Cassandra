@@ -10,15 +10,14 @@ Updated 2027-01-02. Version 1.0.0 was released on 29 December, version 1.1.0 on 
 ## Still open
 
 The code is public and version 1.1.0 is released. A stranger on Windows can install it from the README, audit their own contract
-with their own AI login, and see what was not checked. On Linux one real audit is still missing.
+with their own AI login, and see what was not checked. On Linux and macOS one real audit each ran on GitHub with a small local model.
 
 ### Owner
 
 | # | To do | What it unblocks |
 |---|---|---|
-| 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 37,000 input tokens on average in the newest test) | The README can name one API that was really tried. Today the action is only proven with a stand-in |
+| 51 | Next: make an API key at a provider, set it on your own computer and run one audit. It costs money (about 37,000 input tokens on average in the newest test) | The README can name one API that was really tried. Today the action is proven with a stand-in and with a local model |
 | 46 | Open the site on a real phone, go from the home page to a report, and say what looks wrong or blurred | Closes the phone half of 46 |
-| 32 | Start the Linux USB stick and follow [Run it](../README.md#run-it) to one audit. Optional: find someone with a Mac to try one audit | Closes 32. Until then the README says that only Windows was tried |
 | 47 | Pass on GitHub's answer about the old commits in the other repositories. Cassandra no longer needs it | Closes 47 |
 
 ### Waiting for something
@@ -27,7 +26,6 @@ with their own AI login, and see what was not checked. On Linux one real audit i
 |---|---|---|---|
 | 46 | Listen to the site and the local page with a real screen reader. The code side is done, see below | Owner, to listen | Both pages can be used from start to report |
 | 48 | Measure again: the agents' prompt changed with 43 and 60, and all test sets are used up. Try two ideas from the missed bugs in the same run: look for the same flaw in sibling functions, and ask what a function fails to check | 36 unseen contracts: done on 2 January, 27 of 36 bugs, Slither 30 of 36 (26 without its low-severity alerts). The 24 of `holdout`, repeated the same day: 12 of 12 bugs again, 1 of 12 clean contracts flagged again. The two ideas need new audited contracts, and so does a less strict judge: in all 9 misses it had an alert of the right class and turned it down | Scores before and after, on contracts nobody tuned for |
-| 32 | Full audit on Linux. Only the tests run there today, on GitHub | Owner, at the laptop | One real audit from a fresh clone. A system that was not tried is named in the README |
 | 47 | Check that the old commits in the other repositories are gone | GitHub support | None of them opens by its ID |
 
 The demo video (11) is on hold and does not block the release. Its [script](proposals/demo-script.md) needs new scenes.
@@ -45,6 +43,7 @@ After version 1 the owner also decides on 45: is a hosted version wanted, and wi
 
 | # | Task | PRD | Who | Result |
 |---|---|---|---|---|
+| 32 | Full audit on Linux and macOS | Plan | Codex wrote the workflow, Claude reviewed and ran it | One audit each from a fresh checkout on GitHub with a local model, no key and no cost ([run](https://github.com/25Pradnyesh/Cassandra/actions/runs/53266245505)). The small models were weak, the program worked |
 | 57 | Look for bugs that need two contracts together | Plan | Codex wrote it, Gemini and Claude reviewed it | One more call at the end of a folder audit. On 17 real projects it found 7 of 18 confirmed bugs, 2 of them missed by the audits file by file, and none on the fixed versions. Not released yet |
 | 58 | Let the GitHub Action audit a folder | Plan | Codex wrote it, Claude reviewed it | Only changed contracts on a pull request, at most five by default. Tested without a real API. Not released yet |
 | 61 | Use fewer tokens | Plan | Claude | Codex calls no longer carry its own instructions and tools: 90,000 to about 35,000 input tokens for a small contract. Not released yet |

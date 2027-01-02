@@ -188,7 +188,7 @@ Priority: **M** must for v1, **S** should, **C** could.
 | Reliability | No failure is reported as a clean result | Covered by tests |
 | Accessibility | WCAG 2.2 AA contrast; every control works by keyboard; Lenis and movement off under reduced motion | Built; screen readers and real phones not tested |
 | Web speed | Largest Contentful Paint under 2.5 s on a mid-range phone; page JS under 250 kB gzipped | JS 172 kB; paint time not measured |
-| Platforms | Windows verified; macOS and Linux expected but untested | |
+| Platforms | Windows, Linux and macOS | Measured audits on Windows; one full audit each on Linux and macOS with a small local model |
 
 ### Security and privacy
 - Source reaches the model as fenced, untrusted text. The model has no shell, browser or network tools.
