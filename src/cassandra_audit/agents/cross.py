@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from cassandra_audit.agents.graph import UNTRUSTED
 from cassandra_audit.llm import complete, fence_untrusted
-from cassandra_audit.project import _Resolver, directives
+from cassandra_audit.project import _Resolver, decode, directives
 from cassandra_audit.schema import BugClass, Coverage, Evidence, Finding, Report, Severity
 from cassandra_audit.solidity import _NON_CODE, _code, _mask, numbered, split_source_lines, strip_comments
 
@@ -101,7 +101,7 @@ def _finding(item: CrossFinding) -> Finding:
 
 
 def _review(files: list[Path], folder: Path, report: Report) -> None:
-    sources = {path.relative_to(folder).as_posix(): path.read_text(encoding="utf-8-sig", errors="replace")
+    sources = {path.relative_to(folder).as_posix(): decode(path.read_bytes(), "replace")
                for path in sorted(files, key=Path.as_posix)}
     pairs = _connections(sources, folder)
     selected = _select(sources, pairs)

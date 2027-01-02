@@ -53,6 +53,22 @@ def test_audit_targets_skip_links(tmp_path):
     assert skipped == {"links": 2}
 
 
+@pytest.mark.parametrize("data_prefix, encoding, loaded_prefix", [
+    (codecs.BOM_UTF16_LE, "utf-16-le", b""),
+    (codecs.BOM_UTF16_BE, "utf-16-be", b""),
+    (codecs.BOM_UTF8, "utf-8", b""),
+    (b"", "utf-8", b""),
+    (b"// \xff\n", "utf-8", b"// \xff\n"),
+])
+def test_contract_source_encoding(tmp_path, data_prefix, encoding, loaded_prefix):
+    path = tmp_path / "C.sol"
+    source = "contract C { function f() public {} }"
+    path.write_bytes(data_prefix + source.encode(encoding))
+
+    assert project.audit_files(tmp_path) == ([path], {})
+    assert project.load(path).files[path.resolve()] == loaded_prefix + source.encode("utf-8")
+
+
 @pytest.mark.skipif(not hasattr(os, "mkfifo"), reason="no named pipes on Windows")
 def test_a_pipe_named_like_a_contract_is_not_read(tmp_path):
     os.mkfifo(tmp_path / "A.sol")

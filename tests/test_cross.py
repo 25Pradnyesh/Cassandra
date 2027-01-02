@@ -69,6 +69,17 @@ def test_cross_keeps_verified_finding_and_pair(contracts, tmp_path, monkeypatch)
     assert "2:     function read(B b) public { b.value(); } // review this" in prompt
 
 
+def test_cross_verifies_quotes_from_utf16_sources(contracts, tmp_path, monkeypatch):
+    source = contracts[0]
+    source.write_bytes(source.read_text(encoding="utf-8").encode("utf-16"))
+    first, second = _places()
+    _complete(monkeypatch, pairs=[dict(first=first, second=second)])
+    report = cross.review(contracts, tmp_path)
+    coverage, = report.coverage
+    assert coverage.checked
+    assert [hit.quote for hit in coverage.evidence] == [first["quote"], second["quote"]]
+
+
 @pytest.mark.parametrize("problem", ["wrong quote", "same file", "invalid third place", "comment line"])
 def test_cross_counts_unproven_findings(contracts, tmp_path, monkeypatch, problem):
     first, second = _places()

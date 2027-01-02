@@ -93,7 +93,7 @@ def audit_files(folder: Path) -> tuple[list[Path], Counter[str]]:
                       else "test and script files" if path.name.endswith((".t.sol", ".s.sol"))
                       else "files that are too large" if path.stat().st_size > MAX_BYTES
                       else "files without function bodies"
-                      if not any(function_spans(path.read_bytes().decode("utf-8", "replace"))) else "")
+                      if not any(function_spans(decode(path.read_bytes(), "replace"))) else "")
             if reason:
                 skipped[reason] += 1
             else:
@@ -205,7 +205,11 @@ def _load(file: Path, root: Path) -> Project:
     resolver, project = _Resolver(root), Project(root)
     queue, targets = [file], {}
     for source in queue:  # grows while it runs: nearest imports come first
-        data = source.read_bytes().removeprefix(b"\xef\xbb\xbf")  # solc rejects a byte order mark
+        data = source.read_bytes()
+        if data.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE)):
+            data = decode(data, "replace").encode("utf-8")
+        else:
+            data = data.removeprefix(codecs.BOM_UTF8)  # solc rejects a byte order mark
         project.files[source] = data
         source_name = source.relative_to(root).as_posix()
         for kind, value in directives(data.decode("utf-8", "replace")):
