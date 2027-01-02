@@ -164,13 +164,14 @@ and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PAT
 ## Measured results
 
 Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
-Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt, and no bug-finding score has been measured since. A new run on 60 contracts has started.
+Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt. The `holdout2` table below is the only bug-finding score made with the new prompt.
 
 | Test | Result |
 |---|---|
 | Damaged code still reported as "checked" | 27 of 44 functions when trusting agents, **6 of 44** with one quote per function (3 contracts, 1 run) |
 | The same damage, when every state write and external call that Slither lists must be quoted too (after version 1.1.0) | **0 of 44**, but the rule was designed on these contracts. On 3 others: **1 of 25**, against 5 of 25 with one quote |
-| Undamaged functions wrongly doubted by that rule | 1 of 168 in 6 longer contracts, against 0 with one quote |
+| The rule of 2 January, which also asks for guards and every state variable (10 unseen contracts, 1 run) | **5 of 60** damaged functions still passed, the same 5 as without guards, and 21 of 60 with one quote. Removed state variables: **0 of 15** contracts passed, before 15 of 15. It wrongly doubted 6 of 95 undamaged functions, 3 with one quote |
+| Undamaged functions wrongly doubted by the rule of 1 January | 1 of 168 in 6 longer contracts, against 0 with one quote |
 | Slither baseline, 125 buggy + 12 clean contracts | finds 0.736 of labelled bugs (95% CI 0.65–0.81), flags 4 of 12 clean ones |
 | Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice. Since 2 January it always gets them in the same order |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
@@ -189,6 +190,20 @@ One run per contract, 24 contracts picked by hash before any run. **This does no
 - Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
 - 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
   remember them. The clean ones were written for this project.
+
+**36 more unseen contracts (`holdout2`), with six agents and the prompt of 2 January**
+
+| Tool | Bugs found, right class |
+|---|---|
+| Slither, all alerts | 30 of 36 (95% CI 0.68–0.92) |
+| **Cassandra** | 27 of 36 (0.59–0.86) |
+| Slither, low-severity alerts hidden | 26 of 36 (0.56–0.84) |
+
+One run per contract, no clean ones in this set. **No advantage over Slither here either**, and the intervals overlap.
+- Of the 9 bugs Cassandra missed, 3 were reported in the right place under another class, 5 were dismissed or filed as notes because the contract as
+  written can never receive or hold the money, and 1 was filed as a note for another reason. Slither reported all 9. One Slither crash counts as a miss.
+- Cassandra found 6 bugs that Slither missed.
+- The contracts are public, so the model may remember them.
 
 An older version found 12 of 17 and 8 of 8 bugs on two sets that were later used for tuning. Those tables, and the
 drawbacks of each set, are in the [evals README](src/cassandra_audit/evals/README.md).
@@ -232,6 +247,18 @@ One run, 10 contracts with a planted bug and 10 clean twins, all written by an A
 - In 9 of the 10 bugs that finished audits of the first run missed, the agents had proven that they read the function. So "checked" does not
   mean a bug there would have been seen. [Causes](src/cassandra_audit/evals/README.md#why-10-bugs-were-missed).
 - The audits are public, so the model may remember them.
+
+**Linked contracts reviewed together (the extra step of a folder audit)**
+
+17 of these projects, where the audited file is linked to another file, with 18 confirmed bugs. One run, 9 before-fix projects with Gemini and 8 with Codex.
+
+| | Confirmed bugs reported |
+|---|---|
+| Before the fix | 7 of 18 (95% CI 0.20–0.61) |
+| After the fix | 0 of 18 (0.00–0.18) |
+
+Two of the 7 had been missed by the audits file by file, which found 13 of the 18. So the step adds to them and does not replace them.
+It also reported 43 other findings on the 17 fixed projects, which nobody has checked.
 
 Raw outputs are in `results/` and `data/rag/`. Limits are explained next to each table in the linked READMEs.
 
@@ -290,10 +317,10 @@ We also publish how often that check fails (see the damaged code rows above). Fr
 - An audit of a single file can miss a bug that needs two contracts together. Only a folder audit looks for those, in one extra call that reads at most 150,000 characters.
 - A quote shows that the agent had the line, not that its reasoning is right.
 - It does not replace a human audit, and there is no hosted version: you run it yourself.
-- No measured advantage over Slither with its low-severity alerts hidden, on the one unseen set so far.
+- No measured advantage over Slither with its low-severity alerts hidden, on either of the two unseen sets.
 - No finding is confirmed by an exploit yet, and version 1 ships without that. In a
   first trial of 8 attempts none was confirmed and the model provider's safety filter refused 4.
-- Since 2 January the quote check also asks for every state variable and, in functions without state writes, calls or returns, for every `require` and `if`. How often it can still be fooled is being measured. If Slither cannot list those lines, one quote is enough and the report says so.
+- Since 2 January the quote check also asks for every state variable and, in functions without state writes, calls or returns, for every `require` and `if`. It can still be fooled: 5 of 60 damaged functions passed, see above. If Slither cannot list those lines, one quote is enough and the report says so.
 
 Found a security problem in Cassandra? See [SECURITY.md](SECURITY.md). Want to help? See [CONTRIBUTING.md](CONTRIBUTING.md).
 Plan and requirements: [docs/PRD.md](docs/PRD.md). Similar projects: [survey](docs/research/competitors.md).

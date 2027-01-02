@@ -2,7 +2,7 @@
 
 ```
 uv run python scripts/fetch_benchmark.py          # once: downloads the data, rebuilds the manifest
-uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout|logic [--limit N] [--jobs J] [--resume] [--judge N]
+uv run python -m cassandra_audit.evals --auditor slither|cassandra --split dev|test|fresh|holdout|holdout2|logic [--limit N] [--jobs J] [--resume] [--judge N]
 ```
 
 Results go to `results/<auditor>-<split>.json` (`-limitN` is added for partial runs) and to W&B, which
@@ -42,7 +42,23 @@ are too small to turn the precision range into one number.
 
 ## Cassandra against Slither
 
-**Current version, contracts it had never been run on (`holdout`)**
+**Newest version, 36 contracts it had never been run on (`holdout2`)**
+
+gpt-6.2-sol at medium effort, one run, 2027-01-02, commit `bfc78d6`. All 36 are buggy, so this set says nothing about false alarms.
+
+| Tool | Bugs found, right class | 95% CI |
+|---|---|---|
+| Slither, all alerts | 30 of 36 | 0.68–0.92 |
+| **Cassandra** | 27 of 36 | 0.59–0.86 |
+| Slither, low-severity alerts hidden | 26 of 36 | 0.56–0.84 |
+
+- Only Cassandra found 6 bugs, only Slither 9. Without Slither's low-severity alerts: 6 and 5. Slither crashed on one contract, which counts as a miss.
+- Cassandra's 9 misses: 3 reported in the right place under another class, 5 dismissed or filed as notes because the contract as
+  written can never receive or hold the money, 1 filed as a note for another reason. In all 9 the judge had an alert of the right
+  class: it rejected 6 and made 3 a note. So its strictness costs bugs here. By the label these are misses, whether or not the judge was right.
+- Mean input per audit: 36,793 tokens (29,733 to 73,203). Raw reports: `results/cassandra-holdout2.json`, without the quoted code.
+
+**Version with five agents, contracts it had never been run on (`holdout`)**
 
 | Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
 |---|---|---|---|
@@ -199,7 +215,20 @@ The agent is told the rule but not which lines are missing. Both rules ran on th
 - "Writes and calls" is computed from the same answers as the last column, not from a run of its own.
 - On the longer contracts agents wrote 44% more output tokens (21,541 against 14,974); input stayed the same.
 - The longer contracts were run with one agent each by a script that is not in the repository.
-- The rule shows which lines an agent quoted, not that it understood them. Bug-finding scores were not measured again.
+- The rule shows which lines an agent quoted, not that it understood them.
+
+**With guards and every state variable, 2 January.** 10 contracts of `holdout2`, gpt-6.2-sol, one run. All rules are computed from the
+same answers. Raw data: `results/guards-check.json`.
+
+| Damaged code still reported as checked | One quote | Writes and calls | Rule of 1 January | Newest rule |
+|---|---|---|---|---|
+| Functions with one body line left | 21 of 30 | 7 of 30 | 5 of 30 | **5 of 30** |
+| Functions with an empty body | 0 of 30 | 0 of 30 | 0 of 30 | 0 of 30 |
+| Contracts whose state variables were partly removed | not comparable | not comparable | 15 of 15 | **0 of 15** |
+| Undamaged functions not accepted | 3 of 95 | not computed | 5 of 95 | 6 of 95 |
+
+- Asking for every state variable closed that gap. Asking for guards caught nothing more on these contracts.
+- The 5 that passed are modifiers and short functions whose one surviving line is all that the rule asks for.
 
 ## Claim checker
 
