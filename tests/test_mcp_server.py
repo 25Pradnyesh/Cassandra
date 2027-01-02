@@ -6,7 +6,6 @@ import sys
 import sysconfig
 import textwrap
 import time
-import tomllib
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
 from pathlib import Path
@@ -53,16 +52,6 @@ def test_reject_resolved_link_escape(tmp_path):
     result = tools.slither("link/Secret.sol", workspace=root)
     assert result["error"] == "slither_error"
     assert "outside the workspace" in result["message"]
-    assert list(tools._files(root, skip_hidden=True)) == []
-
-
-@pytest.mark.parametrize("value", ["--help", "-n", "HEAD --help", "HEAD:foo", "HEAD..main", "test.*"])
-def test_reject_flag_injection(tmp_path, monkeypatch, value):
-    def unexpected(*args, **kwargs):
-        pytest.fail("Rejected inputs must never launch a tool")
-
-    monkeypatch.setattr(_process, "run", unexpected)
-    assert not tools.forge_test(value, workspace=tmp_path)["ok"]
 
 
 def test_process_timeout_kills_descendant(tmp_path, monkeypatch):
@@ -151,13 +140,6 @@ def test_process_output_cap(monkeypatch):
     assert result["error"] == "output_limit", result
 
 
-def test_forge_missing(tmp_path, monkeypatch):
-    monkeypatch.setattr(tools, "_executable", lambda *_: None)
-    result = tools.forge_build(workspace=tmp_path)
-    assert result["error"] == "tool_missing"
-    assert "forge" in result["message"]
-
-
 def test_reject_external_solidity_import(tmp_path, monkeypatch):
     root = tmp_path / "workspace"
     root.mkdir()
@@ -169,47 +151,9 @@ def test_reject_external_solidity_import(tmp_path, monkeypatch):
         pytest.fail("An escaping import must be rejected before invoking the tool")
 
     monkeypatch.setattr(_process, "run", unexpected)
-    for result, why in ((tools.slither("Example.sol", workspace=root), "import not found: ../Other.sol"),
-                        (tools.forge_build(workspace=root), "outside the workspace")):
-        assert not result["ok"]
-        assert why in result["message"]
-
-
-def test_forge_stages_safe_config_and_environment(tmp_path, monkeypatch):
-    (tmp_path / "contracts").mkdir()
-    (tmp_path / "contracts" / "Example.sol").write_text("pragma solidity ^0.8.0;", encoding="utf-8")
-    (tmp_path / "foundry.toml").write_text(
-        '[profile.default]\nffi = true\nsrc = "contracts"\nout = "../escape"\n'
-        'fs_permissions = [{access = "read-write", path = "/"}]\n',
-        encoding="utf-8",
-    )
-    (tmp_path / ".env").write_text("WORKSPACE_TOKEN=test-value", encoding="utf-8")
-    monkeypatch.setenv("CASSANDRA_TEST_SECRET", "parent-only")
-    monkeypatch.setenv("FOUNDRY_FFI", "true")
-    monkeypatch.setattr(tools, "_executable", lambda *_: Path("forge"))
-    monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
-
-    def verify(exe, args, cwd, env):
-        config = tomllib.loads((cwd / "foundry.toml").read_text(encoding="utf-8"))["profile"]["default"]
-        assert config["ffi"] is False and config["fs_permissions"] == []
-        assert "out" not in config
-        assert (cwd / config["src"] / "Example.sol").is_file()
-        assert cwd != tmp_path and not (cwd / ".env").exists()
-        assert env["FOUNDRY_FFI"] == "false"
-        assert "CASSANDRA_TEST_SECRET" not in env
-        assert args[0] == "test" and args[-2:] == ["--match-test", r"^testWithdraw\("]
-        return {"ok": True, "stdout": "[PASS] testWithdraw() (gas: 1)"}
-
-    monkeypatch.setattr(_process, "run", verify)
-    assert tools.forge_test("testWithdraw", workspace=tmp_path)["ok"]
-
-
-def test_forge_build_ignores_a_non_table_profile(tmp_path, monkeypatch):
-    (tmp_path / "foundry.toml").write_text('profile = "default"\n', encoding="utf-8")
-    monkeypatch.setattr(tools, "_executable", lambda *_: Path("forge"))
-    monkeypatch.setattr(tools, "_compiler", lambda specs, tmp: tmp / "solc")
-    monkeypatch.setattr(_process, "run", lambda *args: {"ok": True})
-    assert tools.forge_build(workspace=tmp_path)["ok"]
+    result = tools.slither("Example.sol", workspace=root)
+    assert not result["ok"]
+    assert "import not found: ../Other.sol" in result["message"]
 
 
 def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
@@ -226,8 +170,7 @@ def test_tool_process_environments_exclude_api_key(tmp_path, monkeypatch):
 
     monkeypatch.setattr(_process, "run", verify)
     assert tools.slither("Example.sol", workspace=tmp_path) == {"ok": True, "findings": [], "effects": None}
-    assert tools.forge_build(workspace=tmp_path)["ok"]
-    assert seen == ["slither", "forge"]
+    assert seen == ["slither"]
 
 
 def test_partial_solidity_hyphen_range():
@@ -294,7 +237,7 @@ def test_real_stdio_mcp_round_trip():
             async with stdio_client(params) as (reader, writer), ClientSession(reader, writer) as session:
                 await session.initialize()
                 listed = await session.list_tools()
-                assert {tool.name for tool in listed.tools} == {"slither", "forge_build", "forge_test"}
+                assert {tool.name for tool in listed.tools} == {"slither"}
                 assert all("workspace" not in tool.input_schema.get("properties", {}) for tool in listed.tools)
                 response = await session.call_tool("slither", {"path": "Vault.sol"})
                 assert not response.is_error
@@ -304,21 +247,6 @@ def test_real_stdio_mcp_round_trip():
                 assert "workspace-relative path without parent traversal" in rejection.structured_content["message"]
 
     anyio.run(round_trip)
-
-
-@pytest.mark.skipif(tools._executable("forge", REPO / "tests") is None, reason="forge not installed")
-def test_forge_confirms_only_a_working_exploit():
-    exploit = REPO / "tests/fixtures/exploit"
-    build = tools.forge_build(workspace=exploit)
-    assert build["ok"], build
-    drained = tools.forge_test("test_drain", workspace=exploit)
-    assert drained["ok"] and "[PASS] test_drain()" in drained["stdout"], drained
-    assert not tools.forge_test("test_wrong_claim", workspace=exploit)["ok"]
-    # The fixture's foundry.toml asks for shell access; the server must override it.
-    blocked = tools.forge_test("test_shell_is_blocked", workspace=exploit)
-    assert not blocked["ok"] and "ffi" in blocked["stdout"].lower(), blocked
-    for name in ("test_nothing", "test_dra"):  # forge exits 0 here although nothing ran
-        assert tools.forge_test(name, workspace=exploit)["error"] == "test_not_run"
 
 
 @pytest.mark.parametrize("comment", ["// slither-disable-next-line all", "// slither-disable-start all", "/* é slither-disable-end all */"])

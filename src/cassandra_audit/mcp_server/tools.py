@@ -9,7 +9,6 @@ import re
 import shutil
 import sys
 import sysconfig
-import tomllib
 from pathlib import Path, PureWindowsPath
 from tempfile import TemporaryDirectory
 from threading import Lock
@@ -62,22 +61,6 @@ def _path(root: Path, value: str) -> Path:
     return resolved
 
 
-def _linked(path: Path) -> bool:
-    return path.is_symlink() or path.is_junction()
-
-
-def _files(root: Path, *, skip_hidden: bool = False):
-    for directory, dirs, files in root.walk():
-        dirs[:] = sorted(
-            name for name in dirs
-            if not _linked(directory / name) and not (skip_hidden and name.startswith("."))
-        )
-        for name in sorted(files):
-            path = directory / name
-            if (not skip_hidden or not name.startswith(".")) and not _linked(path) and path.is_file():
-                yield path
-
-
 def _executable(name: str, root: Path) -> Path | None:
     scripts = Path(sysconfig.get_path("scripts")).resolve()
     filename = name + (".exe" if os.name == "nt" else "")
@@ -108,9 +91,6 @@ def _environment(scratch: Path) -> dict[str, str]:
     else:
         env["TMPDIR"] = str(scratch)
     return env
-
-
-_TEST_NAME = re.compile(r"[A-Za-z_$][A-Za-z0-9_$]*")
 
 
 _CONSTRAINT = re.compile(r"(\^|~|>=|<=|>|<|=)?\s*v?(\d+|[xX*])(?:\.(\d+|[xX*]))?(?:\.(\d+|[xX*]))?")
@@ -213,21 +193,6 @@ def _download(specs: list[str], scratch: Path) -> Path | None:
         solc_select.ARTIFACTS_DIR = kept
         HTTPAdapter.send = send
     return _compiler(specs, scratch)
-
-
-def _import_path(root: Path, source: Path, value: str) -> Path:
-    if not value or value.startswith("/") or ":" in value or "\\" in value:
-        raise ValueError("Solidity imports must be workspace-relative paths")
-    parent = source.parent if value.startswith(("./", "../")) else root
-    dependency = parent / value
-    normalized = Path(os.path.abspath(dependency))
-    resolved = dependency.resolve()
-    if not normalized.is_relative_to(root) or not resolved.is_relative_to(root):
-        raise ValueError("Solidity import resolves outside the workspace")
-    _relative(normalized.relative_to(root).as_posix())
-    if resolved != normalized:
-        raise ValueError("Solidity imports through links are unsupported")
-    return resolved
 
 
 def _no_switches(data: bytes) -> bytes:
@@ -351,93 +316,3 @@ def slither(path: str, *, workspace: str | Path) -> dict:
             return {"ok": True, "findings": _detectors(payload, target), "effects": effects}
     except (OSError, ValueError, RuntimeError) as exc:
         return _error("slither_error", str(exc))
-
-
-def _forge(root: Path, command: str, match_test: str | None = None) -> dict:
-    exe = _executable("forge", root)
-    if exe is None:
-        return _error("tool_missing", "forge is not installed or on PATH")
-    with TemporaryDirectory(prefix="cassandra-forge-") as tmp:
-        scratch = Path(tmp)
-        project = scratch / "project"
-        project.mkdir()
-        config_path = _path(root, "foundry.toml")
-        config = tomllib.loads(config_path.read_text(encoding="utf-8")) if config_path.is_file() else {}
-        profile = config.get("profile")
-        if isinstance(profile, dict) and isinstance(default := profile.get("default"), dict):
-            config.update(default)
-        settings = ['[profile.default]', 'ffi = false', 'fs_permissions = []', 'offline = true']
-        for key, default in (("src", "src"), ("test", "test"), ("script", "script"), ("libs", ["lib"])):
-            value = config.get(key, default)
-            paths = value if key == "libs" else [value]
-            for path in paths:
-                _path(root, path)
-            settings.append(f"{key} = {json.dumps(value)}")
-        for key in ("optimizer", "optimizer_runs", "via_ir", "evm_version"):
-            if isinstance(value := config.get(key), (bool, int, str)):
-                settings.append(f"{key} = {json.dumps(value)}")
-        remap_file = _path(root, "remappings.txt")
-        remappings = list(config.get("remappings", []))
-        if remap_file.is_file():
-            remappings.extend(remap_file.read_text(encoding="utf-8").splitlines())
-        remappings = [value.strip() for value in remappings if value.strip() and not value.lstrip().startswith("#")]
-        for remapping in remappings:
-            prefix, sep, target = remapping.partition("=")
-            if not prefix or not sep:
-                raise ValueError("Expected a Foundry remapping in prefix=path form")
-            _path(root, target)
-        settings.append(f"remappings = {json.dumps(remappings)}")
-
-        specs = []
-        for source in _files(root, skip_hidden=True):
-            if source.suffix != ".sol":
-                continue
-            target = project / source.relative_to(root)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            data = source.read_bytes()
-            target.write_bytes(data)
-            for kind, value in directives(data.decode("utf-8")):
-                if kind == "pragma":
-                    specs.append(value)
-                else:
-                    _import_path(project, target, value)
-        if (version := config.get("solc", config.get("solc_version"))) is not None:
-            if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+\.\d+", version):
-                return _error("invalid_config", "Custom compiler paths are unsupported; configure a solc version")
-            specs.append(version)
-        solc = _compiler(list(dict.fromkeys(specs)), scratch)
-        if solc is None:
-            return _error("compiler_missing", "Install a compatible compiler with solc-select install VERSION")
-        generated = project / "foundry.toml"
-        generated.write_text("\n".join(settings) + "\n", encoding="utf-8")
-        env = _environment(scratch)
-        env.update(FOUNDRY_CONFIG=str(generated), FOUNDRY_FFI="false", FOUNDRY_FS_PERMISSIONS="[]")
-        args = [command, "--root", str(project), "--offline", "--use", str(solc)]
-        if match_test is not None:
-            # Forge matches the full signature, e.g. test_drain().
-            args.extend(("--match-test", f"^{re.escape(match_test)}\\("))
-        result = _process.run(exe, args, project, env)
-        # Forge exits 0 when nothing matched, which must never read as a passing exploit.
-        if match_test is not None and result["ok"] and not re.search(
-                rf"\[PASS\] {re.escape(match_test)}\(", result["stdout"]):
-            return {**result, "ok": False, "error": "test_not_run",
-                    "message": f"No passing result for {match_test}"}
-        return result
-
-
-def forge_build(*, workspace: str | Path) -> dict:
-    """Build a staged Foundry project with FFI disabled."""
-    try:
-        return _forge(_root(workspace), "build")
-    except (OSError, TypeError, ValueError, RuntimeError) as exc:
-        return _error("forge_error", str(exc))
-
-
-def forge_test(match_test: str, *, workspace: str | Path) -> dict:
-    """Run a named Foundry test with FFI disabled."""
-    if not _TEST_NAME.fullmatch(match_test):
-        return _error("invalid_test_name", "Expected a Solidity test function name")
-    try:
-        return _forge(_root(workspace), "test", match_test)
-    except (OSError, TypeError, ValueError, RuntimeError) as exc:
-        return _error("forge_error", str(exc))

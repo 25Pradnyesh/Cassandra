@@ -13,7 +13,7 @@ uv run pytest
 cd web && npm ci && npm test && npm run build
 ```
 
-The tests call no AI model and cost nothing. Some skip themselves and say what they need: Foundry's `forge` on PATH, or
+The tests call no AI model and cost nothing. Some are skipped until you run
 `uv run python scripts/fetch_benchmark.py`. GitHub runs the same tests on Linux and Windows for every pull request.
 
 ## Rules

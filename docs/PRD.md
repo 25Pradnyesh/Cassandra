@@ -98,12 +98,12 @@ Retrieval adds context to the report. It does not feed the agents today, so it c
 | Part | Technology | Why this one | Status |
 |---|---|---|---|
 | Orchestration | LangGraph (parallel `Send`, retries, error handlers) | Failure routes are part of the graph | Built |
-| Tools | MCP server, 7 allowlisted tools on a staged copy | Same tools work from any MCP client | Built |
+| Tools | Slither MCP tool on a staged copy | Works from any MCP client | Built |
 | Hints | Slither | Free, deterministic, a fair baseline | Built |
 | Evidence check | Own Solidity scanner + exact quote match | Catches invented checks; does not prove the whole body was read (9.3) | Built |
 | Retrieval | bge-small + BM25 + reciprocal rank fusion, Qdrant | Best MRR of the four modes we measured | Built |
-| Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Runner built, writer planned |
-| Evals | SmartBugs Curated + clean controls, W&B offline | Labelled lines, one compile per case | Built |
+| Exploits | Foundry in a sandbox, shell access off | A bug that runs is not an opinion | Postponed until after v1 |
+| Evals | SmartBugs Curated + clean controls | Labelled lines, one compile per case | Built |
 | Fine-tuned triage model | Qwen2.5 1.5B–3B, QLoRA | Can a small free model do one agent's job? | Stretch, done: no, see [the result](../finetune/README.md#result) |
 | Web | React, Lenis, GSAP + small local API | Report reader and demo | Built |
 
@@ -192,9 +192,8 @@ Priority: **M** must for v1, **S** should, **C** could.
 
 ### Security and privacy
 - Source reaches the model as fenced, untrusted text. The model has no shell, browser or network tools.
-- Compilers and Foundry run on a staged copy, with a clean environment, time and output limits,
-  and shell access (`ffi`) forced off even if the project asks for it. The network is **not** blocked: a hostile
-  Foundry test can still reach it, so this must be closed before the exploit writer is connected.
+- Slither and the compiler run on a staged copy with a clean environment and time and output limits.
+  They can access the network.
 - The API binds to `127.0.0.1`, checks the `Host` and `Origin` headers, limits file size and runs one audit at a time.
 - Contract source is sent to the model provider behind the Codex login. The UI must say so before a run.
 

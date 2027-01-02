@@ -24,14 +24,6 @@ def create_server(workspace: str | Path):
     async def slither(path: str) -> dict:
         return await call(tools.slither, path)
 
-    @server.tool(description=tools.forge_build.__doc__, structured_output=True)
-    async def forge_build() -> dict:
-        return await call(tools.forge_build)
-
-    @server.tool(description=tools.forge_test.__doc__, structured_output=True)
-    async def forge_test(match_test: str) -> dict:
-        return await call(tools.forge_test, match_test)
-
     return server
 
 

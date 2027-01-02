@@ -29,8 +29,7 @@ findings on fixed files were not read. Details in the [evals README](../src/cass
    nothing is broken, the judge called the predictable lottery draw a note, not a bug.
 3. Exploit writing is postponed until after v1. Nothing called the checker (`exploit.py`), so it was removed; commit `85565d1` still has it. A review
    showed that it can confirm a bug that is not there and that tests can reach the network. Fix both before connecting it.
-   The Foundry tool (`_forge`) also needs: path checks after remapping, compiler choice from the needed files only, and a clear
-   error for a malformed `foundry.toml`.
+   The Foundry tool was removed too, and commit `5322d4d` still has it.
 4. Claim checker (`python -m cassandra_audit.claims`) and judge order test: done. Fine-tuning: done on 24 December.
    The small model went from 7 to 30 right out of 52, but always answering "no bug" gets 37, so Cassandra does not use it.
    See [finetune/](../finetune/README.md).

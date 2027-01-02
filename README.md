@@ -48,7 +48,7 @@ The two runs are separate, and a model does not repeat itself exactly, so wordin
 | Folder | What it does |
 |---|---|
 | `src/cassandra_audit/agents` | LangGraph pipeline, retries, failure routes, quote check |
-| `src/cassandra_audit/mcp_server` | Slither and Foundry MCP tools that work on a copy without shell access. Not cut off from the network ([details](src/cassandra_audit/mcp_server/README.md)) |
+| `src/cassandra_audit/mcp_server` | Slither MCP tool that works on a copy without shell access and can access the network ([details](src/cassandra_audit/mcp_server/README.md)) |
 | `src/cassandra_audit/rag` | Hybrid search over past audit findings ([details](src/cassandra_audit/rag/README.md)) |
 | `src/cassandra_audit/evals` | Benchmark, baseline and scoring ([details](src/cassandra_audit/evals/README.md)) |
 | `src/cassandra_audit/server.py`, `web/` | Local API and web page |
@@ -159,7 +159,7 @@ The local web page shows saved reports and can start live audits. It keeps the l
 source in `data/cache/reports/`.
 
 Tests: `uv run pytest`. They make no model calls. Some are skipped until you run `uv run solc-select install 0.4.25`
-and `uv run python scripts/fetch_benchmark.py`, and put Foundry's `forge` on PATH.
+and `uv run python scripts/fetch_benchmark.py`.
 
 ## Measured results
 

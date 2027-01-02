@@ -20,9 +20,10 @@ Every tool returns a JSON-compatible object with an `ok` field. Failures
 include an `error` code and either a `message` or captured command output.
 `slither` returns `findings` with `check`, `impact`, `confidence`, `function`,
 `lines`, and `description`.
-`forge_test(match_test)` matches a Solidity test name exactly and succeeds only if Forge printed a `[PASS]` line for it (Forge itself exits 0 when no test matched). Put `forge` on PATH or in `.venv/Scripts`; tested with 1.11.0.
 
-Install trusted compiler artifacts before using the tools. The offline tests
+The Foundry tool was removed, and commit `5322d4d` still has it.
+
+Install trusted compiler artifacts before using Slither. The offline tests
 use Solidity 0.4.25 and 0.8.28. Each Slither run picks an installed compiler
 that satisfies the target and its imports. The global solc selection stays
 untouched.
@@ -37,6 +38,4 @@ Compiler versions are installed separately with
 [solc-select](https://github.com/crytic/solc-select).
 
 - shortcut: Slither checks one file at a time. It follows the imports and remappings of its project, but only to files inside that project.
-- shortcut: Forge stages Solidity sources and a limited default profile, with a single compatible compiler. Expand the configuration allowlist when mixed-compiler projects or additional Foundry settings are needed.
-- shortcut: Forge disables FFI and filesystem cheatcode permissions and omits dotenv files and inherited secrets. Forge's offline flag governs compiler acquisition. Add an OS-level network restriction before running projects that require untrusted fork or RPC isolation.
 - shortcut: The workspace is assumed to remain stable during each call. Use filesystem snapshots or OS isolation for workspaces that can change adversarially during audits.
