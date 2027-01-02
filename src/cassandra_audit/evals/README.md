@@ -57,18 +57,20 @@ gpt-6.2-sol at medium effort, one run, 2027-01-02, commit `bfc78d6`. All 36 are 
   class: it rejected 6 and made 3 a note. So its strictness costs bugs here. By the label these are misses, whether or not the judge was right.
 - Mean input per audit: 36,793 tokens (29,733 to 73,203). Raw reports: `results/cassandra-holdout2.json`, without the quoted code.
 
-**Version with five agents, contracts it had never been run on (`holdout`)**
+**24 contracts that were unseen in the first run (`holdout`)**
 
 | Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
 |---|---|---|---|
 | Slither | 11 of 12 (95% CI 0.65–0.99) | 4 of 12 (0.14–0.61) | 4 of 12 |
-| **Cassandra** | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, 23 December, five agents | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, repeated 2 January, six agents and newest prompt | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 8 of 12 |
 
-One run per contract, 24 contracts picked by hash before any run. **This does not show that Cassandra beats Slither:**
+One run per contract and version, 24 contracts picked by hash before the first run. The repeat shows that the newer prompt did not get worse
+on these contracts. It is not a fresh test, because they had been used once. More clean contracts now carry a minor remark: 8, before 5. **This does not show that Cassandra beats Slither:**
 - The two tools differ by one bug, and all the intervals overlap.
 - Cassandra now files minor remarks as notes, which are not counted as flags. Slither has no such pile: all 4 of its
   flags are low severity. Hide its low-severity alerts and it scores 11 of 12 bugs and 0 of 12 clean flagged.
-- Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
+- Cassandra reads Slither's alerts. In December one of its 12 bugs came only from a Slither alert it passed on. In the repeat an agent reported all 12.
 - 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
   remember them. The clean ones were written for this project.
 
@@ -97,6 +99,10 @@ Holdout run: 2.16M input tokens for 24 contracts, mean 77 s with 4 jobs, no erro
 place: Cassandra 12 of 12, Slither 10 of 12. The severity cut for Slither was looked at after the run, not planned.
 Both `dev` and `fresh` were used to tune the current judge, so only `holdout` is a fair test of it, and it is now used up.
 The older version never ran on `holdout`, so the drop in false alarms is not measured like for like.
+
+Repeat of 2 January: commit `bfc78d6`, 0.81M input tokens, mean 33,620 per contract (26,454 to 67,605), mean 91 s. Right class and place 12 of 12.
+Audits cut off by the plan's usage limit were run again, finished ones were not. Both flags on clean contracts are on the same one. Raw reports:
+`results/cassandra-holdout-six-agents.json`, without the quoted code.
 
 `data/fresh` holds 8 pairs: a clean contract and the same contract with one planted bug. "Clean" is the
 author's judgement, so a finding there may be a real issue the author missed. The labels were fixed before the run.

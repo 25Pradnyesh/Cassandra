@@ -164,7 +164,7 @@ and `uv run python scripts/fetch_benchmark.py`.
 ## Measured results
 
 Cassandra's scores were measured before the engine fixes of 24 December 2026. Only the 26 December column of the last table is newer.
-Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt. The `holdout2` table below is the only bug-finding score made with the new prompt.
+Since 31 December agents must also quote the state variables and inheritance. Since 1 January 2027 they must also quote every state write and external call (not in version 1.1.0). Both changed their prompt. Only the `holdout2` table and the repeat of `holdout` below are bug-finding scores made with the new prompt.
 
 | Test | Result |
 |---|---|
@@ -176,18 +176,20 @@ Since 31 December agents must also quote the state variables and inheritance. Si
 | Same findings listed in reverse order | the judge changed its mind on 3 of 69, against 1 of 69 when simply asked twice. Since 2 January it always gets them in the same order |
 | Search over past bugs, 47 queries | recall@5 0.681, MRR 0.592, 57 ms |
 
-**Contracts it had never been run on (`holdout`), with five agents**
+**24 contracts that were unseen in the first run (`holdout`)**
 
 | Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
 |---|---|---|---|
 | Slither | 11 of 12 (95% CI 0.65–0.99) | 4 of 12 (0.14–0.61) | 4 of 12 |
-| **Cassandra** | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, 23 December, five agents | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, repeated 2 January, six agents and newest prompt | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 8 of 12 |
 
-One run per contract, 24 contracts picked by hash before any run. **This does not show that Cassandra beats Slither:**
+One run per contract and version, 24 contracts picked by hash before the first run. The repeat shows that the newer prompt did not get worse
+on these contracts. It is not a fresh test, because they had been used once. More clean contracts now carry a minor remark: 8, before 5. **This does not show that Cassandra beats Slither:**
 - The two tools differ by one bug, and all the intervals overlap.
 - Cassandra now files minor remarks as notes, which are not counted as flags. Slither has no such pile: all 4 of its
   flags are low severity. Hide its low-severity alerts and it scores 11 of 12 bugs and 0 of 12 clean flagged.
-- Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
+- Cassandra reads Slither's alerts. In December one of its 12 bugs came only from a Slither alert it passed on. In the repeat an agent reported all 12.
 - 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
   remember them. The clean ones were written for this project.
 

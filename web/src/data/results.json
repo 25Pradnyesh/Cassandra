@@ -213,6 +213,18 @@
         "cleanFlagged": 0,
         "clean": 0,
         "errors": 1
+      },
+      "holdout": {
+        "found": 12,
+        "labels": 12,
+        "recall": 1.0,
+        "ci95": [
+          0.757,
+          1.0
+        ],
+        "cleanFlagged": 1,
+        "clean": 12,
+        "errors": 0
       }
     }
   },

@@ -42,6 +42,7 @@ def main() -> None:
     # The current version has six agents. The splits above were run with five.
     for key, split, file in (("dev", "dev", "cassandra-dev-six-agents"), ("logic", "logic", "cassandra-logic"),
                              ("slitherLogic", "logic", "slither-logic"),
+                             ("holdout", "holdout", "cassandra-holdout-six-agents"),
                              ("holdout2", "holdout2", "cassandra-holdout2"),
                              ("slitherHoldout2", "holdout2", "slither-holdout2")):
         raw = json.loads((ROOT / f"results/{file}.json").read_text(encoding="utf-8"))["reports"]

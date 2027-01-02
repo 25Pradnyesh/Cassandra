@@ -62,7 +62,7 @@ const found = (name: string, s: Score, note?: string): Count => ({ name, hits: s
 const flagged = (name: string, s: Score, note?: string): Count => ({ name, hits: s.cleanFlagged, of: s.clean, note })
 
 export function Results() {
-  const { logic, slitherLogic, logicAfterReading, dev, holdout2, slitherHoldout2, slitherHoldout2NoLow } = sixAgents
+  const { logic, slitherLogic, logicAfterReading, dev, holdout, holdout2, slitherHoldout2, slitherHoldout2NoLow } = sixAgents
   const [cassandra, slither] = ['Cassandra', 'Slither'].map((tool) => (split: string) => saved(tool, split)) as [(s: string) => Score, (s: string) => Score]
   return (
     <section id="results" className="results wrap" aria-labelledby="results-title">
@@ -88,14 +88,14 @@ export function Results() {
       </ScoreSet>
 
       <ScoreSet
-        title="24 older unseen contracts"
-        version="Older version with five agents. 12 buggy contracts, 12 clean."
-        found={[found('Cassandra', cassandra('holdout')), found('Slither', slither('holdout'))]}
-        flagged={[flagged('Cassandra', cassandra('holdout')), flagged('Slither', slither('holdout'))]}
+        title="24 contracts, tested twice"
+        version="Unseen in December, with five agents. Repeated on 2 January with the newest version. 12 buggy contracts, 12 clean."
+        found={[found('Cassandra', holdout, 'January'), found('Cassandra', cassandra('holdout'), 'December'), found('Slither', slither('holdout'))]}
+        flagged={[flagged('Cassandra', holdout, 'January'), flagged('Cassandra', cassandra('holdout'), 'December'), flagged('Slither', slither('holdout'))]}
       >
         <p>
-          The tools differ by one bug. One of Cassandra's 12 came only from a Slither alert that it passed on. If its minor notes are
-          counted, Cassandra flags 5 of 12 clean contracts. If Slither's low-severity alerts are hidden, it flags none and still finds 11 bugs.
+          The tools differ by one bug. In December one of Cassandra's 12 came only from a Slither alert that it passed on. If its minor notes are
+          counted, Cassandra flags 8 of 12 clean contracts in January and 5 in December. If Slither's low-severity alerts are hidden, it flags none and still finds 11 bugs.
         </p>
         <p>8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may remember them.</p>
       </ScoreSet>

@@ -214,18 +214,19 @@ quotes. Asking for quotes did most of it (27 → 10); the check in code stopped 
 on 26 healthy functions. If one line of a function survives, the check can still be fooled.
 
 ### 9.4 Cassandra against Slither (2026-12-23)
-**Current version, contracts it had never been run on (`holdout`)**
+**24 contracts that were unseen in the first run (`holdout`)**
 
 | Tool | Bugs found, right class | Clean contracts flagged | Clean flagged, counting minor remarks |
 |---|---|---|---|
 | Slither | 11 of 12 (95% CI 0.65–0.99) | 4 of 12 (0.14–0.61) | 4 of 12 |
-| **Cassandra** | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, 23 December, five agents | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 5 of 12 |
+| **Cassandra**, repeated 2 January, six agents and newest prompt | 12 of 12 (0.76–1.00) | 1 of 12 (0.02–0.35) | 8 of 12 |
 
-One run per contract, 24 contracts picked by hash before any run. **This does not show that Cassandra beats Slither:**
+One run per contract and version, 24 contracts picked by hash before the first run. **This does not show that Cassandra beats Slither:**
 - The two tools differ by one bug, and all the intervals overlap.
 - Cassandra now files minor remarks as notes, which are not counted as flags. Slither has no such pile: all 4 of its
   flags are low severity. Hide its low-severity alerts and it scores 11 of 12 bugs and 0 of 12 clean flagged.
-- Cassandra reads Slither's alerts. One of its 12 bugs came only from a Slither alert it passed on.
+- Cassandra reads Slither's alerts. In December one of its 12 bugs came only from a Slither alert it passed on. In the repeat an agent reported all 12.
 - 8 of the 12 bugs are unchecked calls, which Slither is good at. The buggy contracts are public, so the model may
   remember them. The clean ones were written for this project.
 

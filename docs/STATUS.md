@@ -23,7 +23,7 @@ findings on fixed files were not read. Details in the [evals README](../src/cass
 
 ## Next, in order
 1. Fair test of the new judge: done, README "Measured results". It shows no clear advantage over Slither once
-   Slither's low-severity alerts are hidden. `holdout2` (2 January, newest prompt) says the same: 27 of 36 bugs, Slither 30, or 26 without low severity. All sets are used now: the next change needs new cases.
+   Slither's low-severity alerts are hidden. `holdout2` (2 January, newest prompt) says the same: 27 of 36 bugs, Slither 30, or 26 without low severity. `holdout`, repeated with that prompt: 12 of 12 again, 1 of 12 clean flagged again. All sets are used now: the next change needs new cases.
 2. The website was rebuilt on 24 December from the owner's two references: blue engravings, see [DESIGN.md](DESIGN.md).
    Its two sample audits were made again on 24 December with six agents, after the engine review. In the run where
    nothing is broken, the judge called the predictable lottery draw a note, not a bug.
