@@ -177,6 +177,42 @@
       "logicAfterReading": {
         "Cassandra": 7,
         "Slither": 0
+      },
+      "holdout2": {
+        "found": 27,
+        "labels": 36,
+        "recall": 0.75,
+        "ci95": [
+          0.589,
+          0.862
+        ],
+        "cleanFlagged": 0,
+        "clean": 0,
+        "errors": 0
+      },
+      "slitherHoldout2": {
+        "found": 30,
+        "labels": 36,
+        "recall": 0.833,
+        "ci95": [
+          0.681,
+          0.921
+        ],
+        "cleanFlagged": 0,
+        "clean": 0,
+        "errors": 1
+      },
+      "slitherHoldout2NoLow": {
+        "found": 26,
+        "labels": 36,
+        "recall": 0.722,
+        "ci95": [
+          0.56,
+          0.842
+        ],
+        "cleanFlagged": 0,
+        "clean": 0,
+        "errors": 1
       }
     }
   },
@@ -202,6 +238,11 @@
         "wrong": 0
       }
     ],
-    "others": { "lost": 25, "contracts": 3, "one": 5, "all": 1 }
+    "others": {
+      "lost": 25,
+      "contracts": 3,
+      "one": 5,
+      "all": 1
+    }
   }
 }

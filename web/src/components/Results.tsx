@@ -42,7 +42,7 @@ function Measure({ title, rows }: { title: string; rows: Count[] }) {
   )
 }
 
-function ScoreSet({ title, version, found, flagged, children }: { title: string; version: string; found: Count[]; flagged: Count[]; children: ReactNode }) {
+function ScoreSet({ title, version, found, flagged, children }: { title: string; version: string; found: Count[]; flagged?: Count[]; children: ReactNode }) {
   return (
     <article className="set">
       <div className="set-text">
@@ -52,7 +52,7 @@ function ScoreSet({ title, version, found, flagged, children }: { title: string;
       </div>
       <div>
         <Measure title="Bugs found, with the right class" rows={found} />
-        <Measure title="Clean contracts flagged (lower is better)" rows={flagged} />
+        {flagged && <Measure title="Clean contracts flagged (lower is better)" rows={flagged} />}
       </div>
     </article>
   )
@@ -62,7 +62,7 @@ const found = (name: string, s: Score, note?: string): Count => ({ name, hits: s
 const flagged = (name: string, s: Score, note?: string): Count => ({ name, hits: s.cleanFlagged, of: s.clean, note })
 
 export function Results() {
-  const { logic, slitherLogic, logicAfterReading, dev } = sixAgents
+  const { logic, slitherLogic, logicAfterReading, dev, holdout2, slitherHoldout2, slitherHoldout2NoLow } = sixAgents
   const [cassandra, slither] = ['Cassandra', 'Slither'].map((tool) => (split: string) => saved(tool, split)) as [(s: string) => Score, (s: string) => Score]
   return (
     <section id="results" className="results wrap" aria-labelledby="results-title">
@@ -73,7 +73,22 @@ export function Results() {
       </p>
 
       <ScoreSet
-        title="Contracts it had never been run on"
+        title="36 contracts it had never been run on"
+        version="Newest version with six agents, January 2027. 36 buggy contracts, no clean ones."
+        found={[found('Cassandra', holdout2), found('Slither', slitherHoldout2, 'all alerts'), found('Slither', slitherHoldout2NoLow, 'low-severity alerts hidden')]}
+      >
+        <p>
+          Slither with all its alerts found more than Cassandra. With its low-severity alerts hidden it found one fewer. The bands
+          overlap. Slither reported all 9 bugs that Cassandra missed, and Cassandra found 6 that Slither missed.
+        </p>
+        <p>
+          Of the 9 misses, Cassandra reported 3 in the right place as another kind of bug. It dismissed 5 or called them minor
+          because the contract as written can never receive or hold the money, and called 1 minor for another reason. The contracts are public, so the model may remember them.
+        </p>
+      </ScoreSet>
+
+      <ScoreSet
+        title="24 older unseen contracts"
         version="Older version with five agents. 12 buggy contracts, 12 clean."
         found={[found('Cassandra', cassandra('holdout')), found('Slither', slither('holdout'))]}
         flagged={[flagged('Cassandra', cassandra('holdout')), flagged('Slither', slither('holdout'))]}
@@ -87,7 +102,7 @@ export function Results() {
 
       <ScoreSet
         title="Money logic bugs"
-        version="Current version with six agents. 10 buggy contracts, and 10 clean copies without the bug."
+        version="Version of 23 December with six agents. 10 buggy contracts, and 10 clean copies without the bug."
         found={[
           found('Cassandra', logic, 'as scored'),
           { name: 'Cassandra', hits: logicAfterReading.Cassandra, of: logic.labels, note: 'wrong matches removed' },
@@ -106,7 +121,7 @@ export function Results() {
 
       <ScoreSet
         title="Known contracts"
-        version="Current version with six agents, next to the older one with five. 16 buggy contracts with 17 known bugs, 4 clean."
+        version="Version of 23 December with six agents, next to the older one with five. 16 buggy contracts with 17 known bugs, 4 clean."
         found={[found('Cassandra', dev, 'six agents'), found('Cassandra', cassandra('dev'), 'five agents'), found('Slither', slither('dev'))]}
         flagged={[flagged('Cassandra', dev, 'six agents'), flagged('Cassandra', cassandra('dev'), 'five agents'), flagged('Slither', slither('dev'))]}
       >
